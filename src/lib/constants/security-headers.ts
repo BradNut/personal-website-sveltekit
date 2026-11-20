@@ -35,4 +35,4 @@ export const BASELINE_SECURITY_HEADERS = {
  * One year, for this host only: `includeSubDomains` and `preload` would bind sibling hosts this app knows nothing
  * about. Browsers ignore the header over http (RFC 6797), and it is only sent over https anyway.
  */
-export const STRICT_TRANSPORT_SECURITY = 'max-age=31536000';
+export const STRICT_TRANSPORT_SECURITY_POLICY = 'max-age=31536000';

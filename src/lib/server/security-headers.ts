@@ -1,5 +1,5 @@
 import type { Handle } from '@sveltejs/kit/hooks';
-import { BASELINE_SECURITY_HEADERS, SecurityHeader, STRICT_TRANSPORT_SECURITY } from '#lib/constants/security-headers.ts';
+import { BASELINE_SECURITY_HEADERS, SecurityHeader, STRICT_TRANSPORT_SECURITY_POLICY } from '#lib/constants/security-headers.ts';
 
 /**
  * Sets the baseline headers, plus HSTS when the client reached us over https. Over http an HSTS header already present
@@ -9,7 +9,7 @@ function applySecurityHeaders(headers: Headers, overHttps: boolean): void {
   for (const [name, value] of Object.entries(BASELINE_SECURITY_HEADERS)) {
     headers.set(name, value);
   }
-  if (overHttps) headers.set(SecurityHeader.STRICT_TRANSPORT_SECURITY, STRICT_TRANSPORT_SECURITY);
+  if (overHttps) headers.set(SecurityHeader.STRICT_TRANSPORT_SECURITY, STRICT_TRANSPORT_SECURITY_POLICY);
   else headers.delete(SecurityHeader.STRICT_TRANSPORT_SECURITY);
 }
 

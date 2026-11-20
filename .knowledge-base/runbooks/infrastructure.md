@@ -164,7 +164,11 @@ Every page carries the policy, so **don't prerender pages**: adapter-node serves
 - `Permissions-Policy`, denying features the site never uses (camera, microphone, geolocation, payment and so on)
 - `Strict-Transport-Security: max-age=31536000`, this host only (no `includeSubDomains`/`preload`). Sent **only when `event.url` is https**, and removed otherwise. adapter-node takes the scheme from `ORIGIN` ([deployment](./deployment.md#request-origin)), so a local `ORIGIN=http://localhost:3000` gets no HSTS.
 
-A response with immutable headers (passed straight through from `fetch`) is copied so it can carry them too. After a deploy, check with:
+A response with immutable headers (passed straight through from `fetch`) is copied so it can carry them too.
+
+Outside `handle`, and so without these headers: files adapter-node serves directly (`static/` and the `/_app/immutable/` JS and CSS chunks), and SvelteKit's fallback 500 page if a hook itself throws. Add the headers at the proxy if those need them too.
+
+After a deploy, check with:
 
 ```bash
 curl -sI https://bradleyshellnut.com/ | grep -iE 'strict-transport|nosniff|referrer-policy|permissions-policy'
