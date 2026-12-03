@@ -7,8 +7,8 @@
 <nav aria-label="header navigation">
 	<NavigationMenu.Root>
 		<NavigationMenu.List>
-			{#each HEADER_NAV_LINKS as { label, href } (href)}
-				{@const active = isNavLinkActive(page.url.pathname, href)}
+			{#each HEADER_NAV_LINKS as { label, href, section } (href)}
+				{@const active = isNavLinkActive(page.url.pathname, section)}
 				<NavigationMenu.Item value={label.toLowerCase()}>
 					<NavigationMenu.Link
 						{href}

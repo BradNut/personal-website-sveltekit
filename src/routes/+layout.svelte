@@ -79,10 +79,6 @@
 	}
 
 	main {
-		&:focus {
-			outline: none;
-		}
-
 		display: flex;
 		flex-direction: column;
 		margin: 0 auto;
@@ -94,6 +90,10 @@
 		}
 
 		box-sizing: border-box;
+
+		&:focus {
+			outline: none;
+		}
 	}
 
 	:global(p) {

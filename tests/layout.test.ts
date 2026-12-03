@@ -1,8 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { FAKE_WALLABAG } from './helpers/fake-wallabag/fixture.ts';
-
-const HEADER_NAV = 'nav[aria-label="header navigation"]';
-const FOOTER_NAV = 'nav[aria-label="footer navigation"]';
+import { ACTIVE_CLASS, expectOnlyCurrentHeaderLink, FOOTER_NAV, HEADER_NAV, HOME_URL } from './helpers/layout-nav-tests.ts';
 
 test.describe('Layout head', () => {
   test('sets theme-color with the name attribute browsers read', async ({ page }) => {
@@ -52,17 +50,35 @@ test.describe('Articles navigation', () => {
     for (const path of ['/articles/1', '/articles/2']) {
       await page.goto(path);
       const headerLink = page.locator(HEADER_NAV).getByRole('link', { name: 'Articles', exact: true });
-      await expect(headerLink).toHaveClass(/(^|\s)active(\s|$)/);
-      await expect(headerLink).toHaveAttribute('aria-current', 'page');
-      await expect(page.locator(`${HEADER_NAV} [aria-current="page"]`)).toHaveCount(1);
+      await expect(headerLink).toHaveClass(ACTIVE_CLASS);
+      await expectOnlyCurrentHeaderLink(page, 'Articles');
 
       const footerLink = page.locator(FOOTER_NAV).getByRole('link', { name: 'Favorite Articles', exact: true });
-      await expect(footerLink).toHaveClass(/(^|\s)active(\s|$)/);
+      await expect(footerLink).toHaveClass(ACTIVE_CLASS);
     }
   });
 
-  test('goes to the first page of the article list', async ({ page }) => {
+  for (const width of [320, 375, 700] as const) {
+    test(`all header links fit a ${width}px-wide screen without sideways scrolling`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/about');
+
+      for (const link of await page.locator(HEADER_NAV).getByRole('link').all()) {
+        await expect(link).toBeInViewport({ ratio: 1 });
+      }
+      const overflows = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+      expect(overflows).toBe(false);
+
+      // The header stacks: the nav sits below the logo rather than squeezed beside it.
+      const logo = await page.locator('header > *').first().boundingBox();
+      const nav = await page.locator(HEADER_NAV).boundingBox();
+      expect(nav && logo && nav.y >= logo.y + logo.height).toBe(true);
+    });
+  }
+
+  test('links straight to the first page of the article list', async ({ page }) => {
     await page.goto('/about');
+    await expect(page.locator(HEADER_NAV).getByRole('link', { name: 'Articles', exact: true })).toHaveAttribute('href', '/articles/1');
     await page.locator(HEADER_NAV).getByRole('link', { name: 'Articles', exact: true }).click();
     await expect(page).toHaveURL(/\/articles\/1\/?$/);
   });
@@ -75,6 +91,6 @@ test.describe('Error page', () => {
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sorry page not found! 🤷🏼');
     await page.getByRole('link', { name: 'Go back home' }).click();
-    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/?$/);
+    await expect(page).toHaveURL(HOME_URL);
   });
 });

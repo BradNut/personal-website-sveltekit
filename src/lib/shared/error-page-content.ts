@@ -1,9 +1,5 @@
 import { StatusCodes } from '#lib/constants/status-codes.ts';
-
-export type ErrorPageContent = {
-  heading: string;
-  message: string;
-};
+import type { ErrorPageContent } from '#lib/types/error-page-content.ts';
 
 const TRY_AGAIN_LATER = 'Please try again later.';
 

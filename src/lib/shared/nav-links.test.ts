@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEADER_NAV_LINKS, isNavLinkActive } from './nav-links.ts';
+import { ARTICLES_NAV_LINK, HEADER_NAV_LINKS, isNavLinkActive } from './nav-links.ts';
 
 describe('isNavLinkActive', () => {
   it('marks Home active only on the site root', () => {
@@ -39,9 +39,19 @@ describe('HEADER_NAV_LINKS', () => {
     expect(HEADER_NAV_LINKS.map(({ label, href }) => [label, href])).toEqual([
       ['Home', '/'],
       ['About', '/about'],
-      ['Articles', '/articles'],
+      ['Articles', '/articles/1'],
       ['Portfolio', '/portfolio'],
       ['Uses', '/uses'],
     ]);
+  });
+
+  it('marks each link active on the page it links to', () => {
+    for (const { href, section } of HEADER_NAV_LINKS) {
+      expect(isNavLinkActive(href, section)).toBe(true);
+    }
+  });
+
+  it('links Articles to the first page but keeps the whole article list as its section', () => {
+    expect(ARTICLES_NAV_LINK).toEqual({ label: 'Articles', href: '/articles/1', section: '/articles' });
   });
 });

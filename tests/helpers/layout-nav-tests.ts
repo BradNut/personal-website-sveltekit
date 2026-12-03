@@ -1,10 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
 
-const HEADER_NAV = 'nav[aria-label="header navigation"]';
-const FOOTER_NAV = 'footer nav[aria-label="footer navigation"]';
-const NAV_AREAS = [HEADER_NAV, FOOTER_NAV];
+export const HEADER_NAV = 'nav[aria-label="header navigation"]';
+export const FOOTER_NAV = 'footer nav[aria-label="footer navigation"]';
+/** A nav link styled as the reader's current section. */
+export const ACTIVE_CLASS = /(^|\s)active(\s|$)/;
 /** The site root only: `/\/?$/` would match every URL, so the assertion would pass before navigating. */
-const HOME_URL = /^https?:\/\/[^/]+\/?$/;
+export const HOME_URL = /^https?:\/\/[^/]+\/?$/;
+const NAV_AREAS = [HEADER_NAV, FOOTER_NAV];
 
 const HEADER_ROUTES = [
   { name: 'Home', url: HOME_URL },
@@ -44,6 +46,12 @@ async function clickFooterLink(page: Page, name: string) {
   await link.click();
 }
 
+/** Asserts `name` is the one header link exposed to assistive tech as the current page. */
+export async function expectOnlyCurrentHeaderLink(page: Page, name: string) {
+  await expect(page.locator(HEADER_NAV).getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator(`${HEADER_NAV} [aria-current="page"]`)).toHaveCount(1);
+}
+
 /**
  * Registers the header/footer navigation tests shared by every top-level page.
  * Call inside a `test.describe` block.
@@ -76,10 +84,9 @@ export function registerLayoutNavTests({ path, activeLink, hoverLink }: LayoutNa
     for (const area of NAV_AREAS) {
       const link = page.locator(area).getByRole('link', { name: activeLink, exact: true });
       await expect(link).toBeVisible();
-      await expect(link).toHaveClass(/(^|\s)active(\s|$)/);
+      await expect(link).toHaveClass(ACTIVE_CLASS);
     }
-    await expect(page.locator(HEADER_NAV).getByRole('link', { name: activeLink, exact: true })).toHaveAttribute('aria-current', 'page');
-    await expect(page.locator(`${HEADER_NAV} [aria-current="page"]`)).toHaveCount(1);
+    await expectOnlyCurrentHeaderLink(page, activeLink);
   });
 
   test('header navigation shows expected links', async ({ page }) => {
