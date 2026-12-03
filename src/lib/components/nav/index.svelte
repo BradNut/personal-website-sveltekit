@@ -1,54 +1,26 @@
 <script lang="ts">
-	
 	import { NavigationMenu } from "bits-ui";
-import { page } from "$app/state";
+	import { HEADER_NAV_LINKS, isNavLinkActive } from "#lib/shared/nav-links.ts";
+	import { page } from "$app/state";
 </script>
 
 <nav aria-label="header navigation">
 	<NavigationMenu.Root>
 		<NavigationMenu.List>
-			<NavigationMenu.Item value="home">
-				<NavigationMenu.Link
-					href="/"
-					active={page.url.pathname === "/"}
-					class={page.url.pathname === "/" ? "active" : ""}
-					data-umami-event="Navigation"
-					data-umami-event-page="Home">Home</NavigationMenu.Link
-				>
-			</NavigationMenu.Item>
-			<NavigationMenu.Item value="about">
-				<NavigationMenu.Link
-					href="/about"
-					active={page.url.pathname === "/about"}
-					class={page.url.pathname === "/about" ? "active" : ""}
-					data-umami-event="Navigation"
-					data-umami-event-page="About"
-				>
-					About
-				</NavigationMenu.Link>
-			</NavigationMenu.Item>
-			<NavigationMenu.Item value="portfolio">
-				<NavigationMenu.Link
-					href="/portfolio"
-					active={page.url.pathname === "/portfolio"}
-					class={page.url.pathname === "/portfolio" ? "active" : ""}
-					data-umami-event="Navigation"
-					data-umami-event-page="Portfolio"
-				>
-					Portfolio
-				</NavigationMenu.Link>
-			</NavigationMenu.Item>
-			<NavigationMenu.Item value="uses">
-				<NavigationMenu.Link
-					href="/uses"
-					active={page.url.pathname === "/uses"}
-					class={page.url.pathname === "/uses" ? "active" : ""}
-					data-umami-event="Navigation"
-					data-umami-event-page="Uses"
-				>
-					Uses
-				</NavigationMenu.Link>
-			</NavigationMenu.Item>
+			{#each HEADER_NAV_LINKS as { label, href } (href)}
+				{@const active = isNavLinkActive(page.url.pathname, href)}
+				<NavigationMenu.Item value={label.toLowerCase()}>
+					<NavigationMenu.Link
+						{href}
+						{active}
+						class={active ? "active" : ""}
+						data-umami-event="Navigation"
+						data-umami-event-page={label}
+					>
+						{label}
+					</NavigationMenu.Link>
+				</NavigationMenu.Item>
+			{/each}
 		</NavigationMenu.List>
 	</NavigationMenu.Root>
 </nav>
@@ -56,11 +28,10 @@ import { page } from "$app/state";
 <style lang="postcss">
 	nav {
 		display: grid;
-		grid-template-columns: repeat(4, auto);
 		justify-content: right;
 		align-content: center;
 
-		@media (max-width: 650px) {
+		@media (max-width: 700px) {
 			justify-content: center;
 		}
 
@@ -69,9 +40,10 @@ import { page } from "$app/state";
 
 		& :global(ul) {
 			list-style: none;
-			display: grid;
-			grid-template-columns: repeat(4, auto);
-			gap: 0 25px;
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 1rem 25px;
 		}
 
 		& :global(li) {

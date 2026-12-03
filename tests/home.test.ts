@@ -24,7 +24,7 @@ test.describe('Home page', () => {
     // Check for NavigationMenu.Item wrappers (li elements)
     const items = headerNav.locator('ul > li');
     const itemCount = await items.count();
-    expect(itemCount).toBe(4);
+    expect(itemCount).toBe(5);
 
     // Check that each item contains a NavigationMenu.Link
     for (let i = 0; i < itemCount; i++) {

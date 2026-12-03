@@ -9,11 +9,14 @@ const HOME_URL = /^https?:\/\/[^/]+\/?$/;
 const HEADER_ROUTES = [
   { name: 'Home', url: HOME_URL },
   { name: 'About', url: /\/about\/?$/ },
+  // `/articles` redirects to the first page of the article list.
+  { name: 'Articles', url: /\/articles(\/\d+)?\/?$/ },
   { name: 'Portfolio', url: /\/portfolio\/?$/ },
   { name: 'Uses', url: /\/uses\/?$/ },
 ] as const;
 
-const FOOTER_LINKS = [...HEADER_ROUTES.map((r) => r.name), 'Privacy', 'Favorite Articles'];
+// The footer labels the article list "Favorite Articles" instead of "Articles".
+const FOOTER_LINKS = [...HEADER_ROUTES.map((r) => r.name).filter((name) => name !== 'Articles'), 'Privacy', 'Favorite Articles'];
 
 type LayoutNavOptions = {
   /** Route the tests start on, e.g. '/about'. */
@@ -75,6 +78,8 @@ export function registerLayoutNavTests({ path, activeLink, hoverLink }: LayoutNa
       await expect(link).toBeVisible();
       await expect(link).toHaveClass(/(^|\s)active(\s|$)/);
     }
+    await expect(page.locator(HEADER_NAV).getByRole('link', { name: activeLink, exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator(`${HEADER_NAV} [aria-current="page"]`)).toHaveCount(1);
   });
 
   test('header navigation shows expected links', async ({ page }) => {
