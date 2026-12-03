@@ -23,7 +23,7 @@
 		<h2 id="details-heading">More deets</h2>
 		<p>
 			I graduated from Cal Poly San Luis Obispo in 2013 with a Bachelor's degree
-			in Computer Engineering.{" "}
+			in Computer Engineering.
 			<span class="emoji" title="Software + Hardware"> 💻 </span>
 		</p>
 		<p>

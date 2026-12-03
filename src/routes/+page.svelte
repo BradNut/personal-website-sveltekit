@@ -30,7 +30,7 @@
 		SvelteKit, Next.js, and Gatsby.
 	</p>
 	<p>
-		Or you may find me jamming out to music 🎶, hiking ⛰️, making{" "}
+		Or you may find me jamming out to music 🎶, hiking ⛰️, making
 		<a target="_blank" href="https://kindredcocktails.com" rel="noreferrer">
 			cocktails
 		</a>
