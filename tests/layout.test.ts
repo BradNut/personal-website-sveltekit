@@ -45,7 +45,8 @@ test.describe('Skip link', () => {
 
 test.describe('Articles navigation', () => {
   test('stays active on every page of the article list', async ({ page }) => {
-    test.skip(FAKE_WALLABAG.publishedPages < 2, 'needs a second page of articles');
+    // Precondition: the fake Wallabag fixture must publish a second page for this test to mean anything.
+    expect(FAKE_WALLABAG.publishedPages).toBeGreaterThanOrEqual(2);
 
     for (const path of ['/articles/1', '/articles/2']) {
       await page.goto(path);

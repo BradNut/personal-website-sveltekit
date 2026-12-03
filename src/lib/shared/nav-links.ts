@@ -12,13 +12,20 @@ export const HEADER_NAV_LINKS = [
   { label: 'Uses', href: '/uses', section: '/uses' },
 ] as const satisfies readonly NavLink[];
 
+/** Drops trailing slashes but keeps the root `/`. A loop, not a regex, so long paths can't backtrack. */
+function withoutTrailingSlashes(pathname: string): string {
+  let end = pathname.length;
+  while (end > 1 && pathname[end - 1] === '/') end--;
+  return pathname.slice(0, end);
+}
+
 /**
  * Whether the reader is inside a site section.
  * Home (`/`) matches only the site root; every other section also matches its sub-pages,
  * so Articles stays active on every page of the article list.
  */
 export function isNavLinkActive(pathname: string, section: string): boolean {
-  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  const path = withoutTrailingSlashes(pathname);
   if (section === '/') return path === '/';
   return path === section || path.startsWith(`${section}/`);
 }

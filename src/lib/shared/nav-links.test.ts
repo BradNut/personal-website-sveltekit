@@ -18,9 +18,10 @@ describe('isNavLinkActive', () => {
     expect(isNavLinkActive('/articles/12', '/articles')).toBe(true);
   });
 
-  it('ignores a trailing slash', () => {
+  it('ignores trailing slashes', () => {
     expect(isNavLinkActive('/articles/', '/articles')).toBe(true);
-    expect(isNavLinkActive('/about/', '/about')).toBe(true);
+    expect(isNavLinkActive('/about//', '/about')).toBe(true);
+    expect(isNavLinkActive('//', '/')).toBe(true);
   });
 
   it('does not match a path that only shares a prefix', () => {

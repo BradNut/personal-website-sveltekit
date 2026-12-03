@@ -81,11 +81,9 @@ export function registerLayoutNavTests({ path, activeLink, hoverLink }: LayoutNa
 
   test(`current page (${activeLink}) link is active in header and footer`, async ({ page }) => {
     await page.goto(path);
-    for (const area of NAV_AREAS) {
-      const link = page.locator(area).getByRole('link', { name: activeLink, exact: true });
-      await expect(link).toBeVisible();
-      await expect(link).toHaveClass(ACTIVE_CLASS);
-    }
+    const links = NAV_AREAS.map((area) => page.locator(area).getByRole('link', { name: activeLink, exact: true }));
+    await Promise.all(links.map((link) => expect(link).toBeVisible()));
+    await Promise.all(links.map((link) => expect(link).toHaveClass(ACTIVE_CLASS)));
     await expectOnlyCurrentHeaderLink(page, activeLink);
   });
 
