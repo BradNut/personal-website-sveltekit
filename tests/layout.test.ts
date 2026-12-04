@@ -14,6 +14,40 @@ test.describe('Layout head', () => {
     await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', 'width=device-width, initial-scale=1');
   });
 
+  test('links an SVG favicon with a raster fallback, an apple-touch-icon and the manifest', async ({ page, request }) => {
+    await page.goto('/');
+    const head = page.locator('head');
+
+    const links = [
+      { selector: 'link[rel="icon"][type="image/svg+xml"]', contentType: /^image\/svg\+xml/ },
+      { selector: 'link[rel="icon"]:not([type="image/svg+xml"])', contentType: /^image\/(x-icon|vnd\.microsoft\.icon)/ },
+      { selector: 'link[rel="apple-touch-icon"][sizes="180x180"]', contentType: /^image\/png/ },
+      { selector: 'link[rel="manifest"]', contentType: /^application\/manifest\+json/ },
+    ];
+
+    for (const { selector, contentType } of links) {
+      await expect(head.locator(selector)).toHaveCount(1);
+      const href = (await head.locator(selector).getAttribute('href')) ?? '';
+      const response = await request.get(new URL(href, page.url()).href);
+      expect(response.status(), href).toBe(200);
+      expect(response.headers()['content-type'], href).toMatch(contentType);
+    }
+  });
+
+  test('serves every icon the manifest lists', async ({ page, request }) => {
+    await page.goto('/');
+    const manifestHref = (await page.locator('head link[rel="manifest"]').getAttribute('href')) ?? '';
+    const manifestUrl = new URL(manifestHref, page.url());
+    const manifest = await (await request.get(manifestUrl.href)).json();
+
+    expect(manifest.icons.length).toBeGreaterThan(0);
+    for (const icon of manifest.icons as { src: string; type: string }[]) {
+      const response = await request.get(new URL(icon.src, manifestUrl).href);
+      expect(response.status(), icon.src).toBe(200);
+      expect(response.headers()['content-type'], icon.src).toMatch(new RegExp(`^${icon.type.replace('+', '\\+')}`));
+    }
+  });
+
   test('loads the analytics script in a production build', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('head script[data-website-id="test-umami-id"]')).toHaveAttribute('src', 'https://umami.test/script.js');
