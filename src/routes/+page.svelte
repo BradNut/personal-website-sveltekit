@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Articles from "#lib/components/articles.svelte";
 	import Bandcamp from "#lib/components/bandcamp.svelte";
+	import ExternalLink from "#lib/components/external-link.svelte";
 	import type { Album } from "#lib/types/album.ts";
 	import type { Article, ArticlePageLoad } from "#lib/types/article.ts";
 
@@ -31,30 +32,29 @@
 	</p>
 	<p>
 		Or you may find me jamming out to music 🎶, hiking ⛰️, making
-		<a target="_blank" href="https://kindredcocktails.com" rel="noreferrer">
-			cocktails
-		</a>
+		<ExternalLink
+			linkData={{ href: "https://kindredcocktails.com", ariaLabel: "cocktails" }}
+			textData={{ text: "cocktails", showIcon: false }}
+		/>
 		🍸, or having fun with my cats. 🐈
 	</p>
 	<p>
 		Check me out on
-		<a
-			href={`https://www.linkedin.com/in/${userNames.linkedIn}`}
-			target="_blank"
-			aria-label="Contact through LinkedIn"
-			rel="noreferrer"
-		>
-			LinkedIn
-		</a>
+		<ExternalLink
+			linkData={{
+				href: `https://www.linkedin.com/in/${userNames.linkedIn}`,
+				ariaLabel: "LinkedIn",
+			}}
+			textData={{ text: "LinkedIn", showIcon: false }}
+		/>
 		,
-		<a
-			href={`https://www.github.com/${userNames.github}`}
-			target="_blank"
-			aria-label="Contact through Github"
-			rel="noreferrer"
-		>
-			Github
-		</a>
+		<ExternalLink
+			linkData={{
+				href: `https://www.github.com/${userNames.github}`,
+				ariaLabel: "Github",
+			}}
+			textData={{ text: "Github", showIcon: false }}
+		/>
 		, or read more <a href="/about">about me</a>.
 	</p>
 	<hr />

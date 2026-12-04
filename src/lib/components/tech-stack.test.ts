@@ -16,23 +16,21 @@ describe('TechStack', () => {
     expect(targets.every((t) => t === '_blank')).toBe(true);
   });
 
-  it('renders Svelte link with correct href and accessible name', () => {
+  it('renders Svelte link with correct href and title', () => {
     const { body } = render(TechStack, { props: {} });
     expect(body).toContain('href="https://svelte.dev"');
-    expect(body).toContain('aria-label="Svelte"');
     expect(body).toContain('title="Svelte"');
   });
 
-  it('renders Docker link with correct href and accessible name', () => {
+  it('renders Docker link with correct href and title', () => {
     const { body } = render(TechStack, { props: {} });
     expect(body).toContain('href="https://www.docker.com/"');
-    expect(body).toContain('aria-label="Docker"');
     expect(body).toContain('title="Docker"');
   });
 
-  it('renders an SVG path per entry', () => {
+  it('renders a logo SVG path per entry', () => {
     const { body } = render(TechStack, { props: {} });
-    const paths = body.match(/<path\s/g);
+    const paths = body.match(/<path fill="currentColor"/g);
     expect(paths).toHaveLength(7);
   });
 
@@ -41,5 +39,12 @@ describe('TechStack', () => {
     for (const label of ['Svelte', 'Hono', 'TypeScript', 'Drizzle ORM', 'React', 'Next.js', 'Docker']) {
       expect(body).toContain(label);
     }
+  });
+
+  it('marks every link as opening in a new tab, visually and for screen readers', () => {
+    const { body } = render(TechStack, { props: {} });
+    expect(body.match(/class="new-tab-indicator/g)).toHaveLength(7);
+    expect(body.match(/\(opens in a new tab\)/g)).toHaveLength(7);
+    expect(body.match(/rel="noopener noreferrer"/g)).toHaveLength(7);
   });
 });
