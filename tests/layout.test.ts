@@ -27,13 +27,13 @@ test.describe('Layout head', () => {
     await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', 'width=device-width, initial-scale=1');
   });
 
-  test('links an SVG favicon with a raster fallback, an apple-touch-icon and the manifest', async ({ page, request }) => {
+  test('links the favicon, an apple-touch-icon and the manifest', async ({ page, request }) => {
     await page.goto('/');
     const head = page.locator('head');
 
     const links = [
-      { selector: 'link[rel="icon"][type="image/svg+xml"]', contentTypes: ['image/svg+xml'] },
-      { selector: 'link[rel="icon"]:not([type="image/svg+xml"])', contentTypes: ['image/x-icon', 'image/vnd.microsoft.icon'] },
+      // The animated GIF must be the only rel="icon": Firefox picks any SVG or ICO icon over it.
+      { selector: 'link[rel="icon"]', contentTypes: ['image/gif'] },
       { selector: 'link[rel="apple-touch-icon"][sizes="180x180"]', contentTypes: ['image/png'] },
       { selector: 'link[rel="manifest"]', contentTypes: ['application/manifest+json'] },
     ];
