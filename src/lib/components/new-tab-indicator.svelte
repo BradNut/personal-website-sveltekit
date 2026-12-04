@@ -2,13 +2,13 @@
 	import { ArrowUpRight } from "@lucide/svelte";
 	import { NEW_TAB_ANNOUNCEMENT } from "#lib/shared/new-tab.ts";
 
-	type Props = {
+	interface Props {
 		/**
 		 * Renders the announcement as visually hidden text. Turn it off when the link's
 		 * `aria-label` already carries it, since `aria-label` replaces the link's content.
 		 */
 		announce?: boolean;
-	};
+	}
 
 	const { announce = true }: Props = $props();
 </script>

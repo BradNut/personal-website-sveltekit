@@ -6,6 +6,7 @@
 
 <div class="tech-list">
   {#each techStack as entry (entry.label)}
+    <!-- Hand-written: ExternalLink only takes plain text, not this logo-over-label column -->
     <a
       href={entry.href}
       title={entry.label}

@@ -8,6 +8,7 @@
 </script>
 
 <div class="albumStyles">
+  <!-- Hand-written: ExternalLink only takes plain text, not artwork and headings -->
   <a
     class="album-link"
     title={`Link to ${album.title} by ${album.artist}`}

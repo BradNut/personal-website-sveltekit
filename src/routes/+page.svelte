@@ -33,7 +33,7 @@
 	<p>
 		Or you may find me jamming out to music 🎶, hiking ⛰️, making
 		<ExternalLink
-			linkData={{ href: "https://kindredcocktails.com", ariaLabel: "Kindred Cocktails" }}
+			linkData={{ href: "https://kindredcocktails.com", ariaLabel: "cocktails" }}
 			textData={{ text: "cocktails", showIcon: false }}
 		/>
 		🍸, or having fun with my cats. 🐈
@@ -43,7 +43,7 @@
 		<ExternalLink
 			linkData={{
 				href: `https://www.linkedin.com/in/${userNames.linkedIn}`,
-				ariaLabel: "Contact through LinkedIn",
+				ariaLabel: "LinkedIn",
 			}}
 			textData={{ text: "LinkedIn", showIcon: false }}
 		/>
@@ -51,7 +51,7 @@
 		<ExternalLink
 			linkData={{
 				href: `https://www.github.com/${userNames.github}`,
-				ariaLabel: "Contact through Github",
+				ariaLabel: "Github",
 			}}
 			textData={{ text: "Github", showIcon: false }}
 		/>

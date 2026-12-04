@@ -66,13 +66,13 @@
 		`${linkData?.clazz || ""} ${textLocationClass} ${linkDecoration}`.trim(),
 	);
 	const target = $derived(linkData.target ?? NEW_TAB_TARGET);
-	const newTab = $derived(opensInNewTab(target));
-	const rel = $derived(newTab ? newTabRel(linkData.rel) : (linkData.rel ?? "noreferrer"));
+	const opensNewTab = $derived(opensInNewTab(target));
+	const rel = $derived(opensNewTab ? newTabRel(linkData.rel) : (linkData.rel ?? "noreferrer"));
 	/** The link's name without the new-tab announcement; also the analytics label, so events stay comparable. */
 	const baseLabel = $derived(
 		`Open ${linkData?.ariaLabel ?? linkData?.title ?? linkData?.href} externally`,
 	);
-	const ariaLabel = $derived(newTab ? `${baseLabel} ${NEW_TAB_ANNOUNCEMENT}` : baseLabel);
+	const ariaLabel = $derived(opensNewTab ? `${baseLabel} ${NEW_TAB_ANNOUNCEMENT}` : baseLabel);
 	const trackingEvent = $derived(linkData.trackingEvent ?? "External Link Click");
 	/** Text rendered before the icon (`top`, `left`) or after it (`bottom`, `right`). */
 	const textBefore = $derived(location === "top" || location === "left" ? textData?.text : undefined);
@@ -81,7 +81,7 @@
 	const showsDefaultIcon = $derived(
 		Boolean(textData?.showIcon) && safeIconData.type === "icon" && safeIconData.icon === ExternalLink,
 	);
-	const showNewTabIndicator = $derived(newTab && !showsDefaultIcon);
+	const showNewTabIndicator = $derived(opensNewTab && !showsDefaultIcon);
 	const titleAttribute = $derived(
 		linkData?.title && linkData.title !== baseLabel ? linkData.title : undefined,
 	);
