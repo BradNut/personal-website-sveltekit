@@ -1,5 +1,12 @@
 <script lang="ts">
 	import { ExternalLink } from "@lucide/svelte";
+	import NewTabIndicator from "#lib/components/new-tab-indicator.svelte";
+	import {
+		NEW_TAB_ANNOUNCEMENT,
+		NEW_TAB_TARGET,
+		newTabRel,
+		opensInNewTab,
+	} from "#lib/shared/new-tab.ts";
 	import type { ProjectLink } from "#lib/types/external-link-type.ts";
 	import type {
 		ExternalLinkType,
@@ -25,8 +32,7 @@
 			? {
 					href: rawProps.projectLink.href,
 					ariaLabel: rawProps.projectLink.ariaLabel,
-					target: "_blank" as const,
-					rel: "noopener",
+					target: NEW_TAB_TARGET,
 				}
 			: rawProps.linkData,
 	);
@@ -48,7 +54,8 @@
 		},
 	);
 
-	const textLocationClass = $derived(`text-${textData?.location ?? "left"}`);
+	const location = $derived(textData?.location ?? "left");
+	const textLocationClass = $derived(`text-${location}`);
 
 	const linkDecoration = $derived(
 		linkData?.textDecoration && linkData?.textDecoration === "none"
@@ -58,19 +65,25 @@
 	const linkClass = $derived(
 		`${linkData?.clazz || ""} ${textLocationClass} ${linkDecoration}`.trim(),
 	);
-	const ariaLabel = $derived(
+	const target = $derived(linkData.target ?? NEW_TAB_TARGET);
+	const newTab = $derived(opensInNewTab(target));
+	const rel = $derived(newTab ? newTabRel(linkData.rel) : (linkData.rel ?? "noreferrer"));
+	/** The link's name without the new-tab announcement; also the analytics label, so events stay comparable. */
+	const baseLabel = $derived(
 		`Open ${linkData?.ariaLabel ?? linkData?.title ?? linkData?.href} externally`,
 	);
+	const ariaLabel = $derived(newTab ? `${baseLabel} ${NEW_TAB_ANNOUNCEMENT}` : baseLabel);
 	const trackingEvent = $derived(linkData.trackingEvent ?? "External Link Click");
-	/** Text rendered before the icon (`top`, `left`) or after it (`bottom`, `right`); none when no location is set. */
-	const textBefore = $derived(
-		textData?.location === "top" || textData?.location === "left" ? textData.text : undefined,
+	/** Text rendered before the icon (`top`, `left`) or after it (`bottom`, `right`). */
+	const textBefore = $derived(location === "top" || location === "left" ? textData?.text : undefined);
+	const textAfter = $derived(location === "bottom" || location === "right" ? textData?.text : undefined);
+	/** The default icon already reads as "opens elsewhere", so a second arrow beside it adds nothing. */
+	const showsDefaultIcon = $derived(
+		Boolean(textData?.showIcon) && safeIconData.type === "icon" && safeIconData.icon === ExternalLink,
 	);
-	const textAfter = $derived(
-		textData?.location === "bottom" || textData?.location === "right" ? textData.text : undefined,
-	);
+	const showNewTabIndicator = $derived(newTab && !showsDefaultIcon);
 	const titleAttribute = $derived(
-		linkData?.title && linkData.title !== ariaLabel ? linkData.title : undefined,
+		linkData?.title && linkData.title !== baseLabel ? linkData.title : undefined,
 	);
 </script>
 
@@ -100,11 +113,11 @@
 	aria-label={ariaLabel}
 	title={titleAttribute}
 	href={linkData.href}
-	rel={linkData.rel ?? "noreferrer"}
-	target={linkData.target ?? "_blank"}
+	{rel}
+	{target}
 	data-umami-event={trackingEvent}
 	data-umami-event-url={linkData.href}
-	data-umami-event-label={ariaLabel}
+	data-umami-event-label={baseLabel}
 >
 	{#if textBefore}
 		{textBefore}
@@ -114,6 +127,9 @@
 	{/if}
 	{#if textAfter}
 		{textAfter}
+	{/if}
+	{#if showNewTabIndicator}
+		<NewTabIndicator announce={false} />
 	{/if}
 </a>
 
@@ -138,7 +154,9 @@
 		align-items: center;
 		place-content: center;
 		gap: 0.5rem;
-		transition: all 0.2s ease;
+		transition:
+			color 0.2s ease,
+			transform 0.2s ease;
 
 		&:hover {
 			transform: translateY(-1px);
@@ -147,6 +165,11 @@
 
 		&:active {
 			transform: translateY(0);
+		}
+
+		/* Sit the arrow against the text rather than a full flex gap away */
+		& :global(.new-tab-indicator) {
+			margin-inline-start: -0.35rem;
 		}
 	}
 

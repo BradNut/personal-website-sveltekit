@@ -153,8 +153,8 @@ test.describe('Home page', () => {
 
   test('has social/contact links', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('link', { name: 'Contact through LinkedIn', exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Contact through Github', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open Contact through LinkedIn externally (opens in a new tab)', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open Contact through Github externally (opens in a new tab)', exact: true })).toBeVisible();
   });
 
   test('small viewport: Bandcamp grid 2x3 above Articles', async ({ page }) => {

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import NewTabIndicator from "#lib/components/new-tab-indicator.svelte";
+  import { NEW_TAB_REL, NEW_TAB_TARGET } from "#lib/shared/new-tab.ts";
   import type { Album } from "#lib/types/album.ts";
   import LazyImage from "./lazy-image.svelte";
 
@@ -6,27 +8,27 @@
 </script>
 
 <div class="albumStyles">
-  <figure>
-    <a
-      title={`Link to ${album.title} by ${album.artist}`}
-      target="_blank"
-      href={album.url}
-      rel="noreferrer"
-    >
+  <a
+    class="album-link"
+    title={`Link to ${album.title} by ${album.artist}`}
+    target={NEW_TAB_TARGET}
+    href={album.url}
+    rel={NEW_TAB_REL}
+  >
+    <figure>
+      <!-- Decorative: the title and artist below name the link -->
       <LazyImage
         clazz="album-artwork"
         src={album.artwork}
         width={230}
         height={230}
-        alt={`Album art for ${album.title}`}
+        alt=""
       />
-    </a>
-  </figure>
-  <a target="_blank" href={album.url} rel="noreferrer">
+    </figure>
     <h3>
       {album.title.length > 20 ? `${album.title.slice(0, 20)}...` : album.title}
     </h3>
-    <h3>{album.artist}</h3>
+    <h3>{album.artist}<NewTabIndicator /></h3>
   </a>
 </div>
 
@@ -36,6 +38,10 @@
     justify-content: center;
     text-align: center;
     transition: transform 0.3s ease;
+
+    & .album-link {
+      display: block;
+    }
 
     & figure {
       margin-left: auto;
