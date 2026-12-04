@@ -40,8 +40,9 @@
     text-align: center;
     transition: transform 0.3s ease;
 
+    /* A grid, so the figure stays a grid item: its auto margins then shrink it to the artwork and center it */
     & .album-link {
-      display: block;
+      display: grid;
     }
 
     & figure {

@@ -302,4 +302,26 @@ test.describe('Home page', () => {
     const alignItems = await albumCards.first().evaluate((el) => getComputedStyle(el).alignItems);
     expect(alignItems).toBe('center');
   });
+
+  test('mobile layout: album artwork is centered in its card, whatever the title length', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto('/');
+    const albumCards = page.locator('.albumStyles');
+    if ((await albumCards.count()) === 0) {
+      test.skip();
+      return;
+    }
+
+    const offsets = await albumCards.evaluateAll((cards) =>
+      cards.map((card) => {
+        const cardBox = card.getBoundingClientRect();
+        const artBox = card.querySelector('.album-artwork')?.getBoundingClientRect();
+        if (!artBox) return Number.POSITIVE_INFINITY;
+        return Math.abs(artBox.left - cardBox.left - (cardBox.right - artBox.right));
+      }),
+    );
+    for (const offset of offsets) {
+      expect(offset).toBeLessThanOrEqual(1);
+    }
+  });
 });
