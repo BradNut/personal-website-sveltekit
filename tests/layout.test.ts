@@ -1,6 +1,19 @@
-import { expect, test } from '@playwright/test';
+import { type APIRequestContext, expect, test } from '@playwright/test';
 import { FAKE_WALLABAG } from './helpers/fake-wallabag/fixture.ts';
 import { ACTIVE_CLASS, expectOnlyCurrentHeaderLink, FOOTER_NAV, HEADER_NAV, HOME_URL } from './helpers/layout-nav-tests.ts';
+
+interface WebAppManifest {
+  theme_color: string;
+  icons: { src: string; type: string }[];
+}
+
+/** Asserts the URL responds 200 with one of the given media types (ignoring any `; charset` suffix). */
+async function expectServed(request: APIRequestContext, url: URL, contentTypes: string[]) {
+  const response = await request.get(url.href);
+  expect(response.status(), url.pathname).toBe(200);
+  const mediaType = response.headers()['content-type']?.split(';')[0].trim();
+  expect(contentTypes, url.pathname).toContain(mediaType);
+}
 
 test.describe('Layout head', () => {
   test('sets theme-color with the name attribute browsers read', async ({ page }) => {
@@ -19,32 +32,29 @@ test.describe('Layout head', () => {
     const head = page.locator('head');
 
     const links = [
-      { selector: 'link[rel="icon"][type="image/svg+xml"]', contentType: /^image\/svg\+xml/ },
-      { selector: 'link[rel="icon"]:not([type="image/svg+xml"])', contentType: /^image\/(x-icon|vnd\.microsoft\.icon)/ },
-      { selector: 'link[rel="apple-touch-icon"][sizes="180x180"]', contentType: /^image\/png/ },
-      { selector: 'link[rel="manifest"]', contentType: /^application\/manifest\+json/ },
+      { selector: 'link[rel="icon"][type="image/svg+xml"]', contentTypes: ['image/svg+xml'] },
+      { selector: 'link[rel="icon"]:not([type="image/svg+xml"])', contentTypes: ['image/x-icon', 'image/vnd.microsoft.icon'] },
+      { selector: 'link[rel="apple-touch-icon"][sizes="180x180"]', contentTypes: ['image/png'] },
+      { selector: 'link[rel="manifest"]', contentTypes: ['application/manifest+json'] },
     ];
 
-    for (const { selector, contentType } of links) {
+    for (const { selector, contentTypes } of links) {
       await expect(head.locator(selector)).toHaveCount(1);
       const href = (await head.locator(selector).getAttribute('href')) ?? '';
-      const response = await request.get(new URL(href, page.url()).href);
-      expect(response.status(), href).toBe(200);
-      expect(response.headers()['content-type'], href).toMatch(contentType);
+      await expectServed(request, new URL(href, page.url()), contentTypes);
     }
   });
 
-  test('serves every icon the manifest lists', async ({ page, request }) => {
+  test('serves every icon the manifest lists, and its theme color matches the page', async ({ page, request }) => {
     await page.goto('/');
     const manifestHref = (await page.locator('head link[rel="manifest"]').getAttribute('href')) ?? '';
     const manifestUrl = new URL(manifestHref, page.url());
-    const manifest = await (await request.get(manifestUrl.href)).json();
+    const manifest: WebAppManifest = await (await request.get(manifestUrl.href)).json();
 
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', manifest.theme_color);
     expect(manifest.icons.length).toBeGreaterThan(0);
-    for (const icon of manifest.icons as { src: string; type: string }[]) {
-      const response = await request.get(new URL(icon.src, manifestUrl).href);
-      expect(response.status(), icon.src).toBe(200);
-      expect(response.headers()['content-type'], icon.src).toMatch(new RegExp(`^${icon.type.replace('+', '\\+')}`));
+    for (const icon of manifest.icons) {
+      await expectServed(request, new URL(icon.src, manifestUrl), [icon.type]);
     }
   });
 

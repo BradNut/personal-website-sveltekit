@@ -1,3 +1,4 @@
+import { MANIFEST_MAX_AGE } from '#lib/constants/cache-control.ts';
 import { BACKGROUND_COLOR, THEME_COLOR } from '#lib/constants/theme.ts';
 import type { RequestHandler } from './$types';
 
@@ -18,5 +19,5 @@ const manifest = {
 
 export const GET: RequestHandler = () =>
   new Response(JSON.stringify(manifest), {
-    headers: { 'content-type': 'application/manifest+json', 'cache-control': 'max-age=86400' },
+    headers: { 'content-type': 'application/manifest+json', 'cache-control': MANIFEST_MAX_AGE },
   });
