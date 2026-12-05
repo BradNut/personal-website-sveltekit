@@ -7,7 +7,10 @@
 	 * Colors have two layers (docs/adr/0002-color-scheme-via-light-dark-role-tokens.md).
 	 * Palette tokens name a color and are used only by the role tokens below.
 	 * Role tokens name a job; components use role tokens only (enforced by scripts/check-color-tokens.mjs).
+	 * This block holds the dark values, the default Color Scheme and the fallback for browsers
+	 * without light-dark(). The @supports block below gives each role its light and dark values.
 	 */
+	color-scheme: dark;
 
 	/* Palette */
 	--white: #ffffff;
@@ -20,6 +23,11 @@
 	--darkGrey: #272727;
 	--silver: #c5c5c5;
 	--slate: #6b7280;
+	--nearBlack: #1f1f1f;
+	--sand: #ebe8e3;
+	--linen: #d0cdc8;
+	--stone: #8c8c8c;
+	--amber: #7a4f00;
 
 	/* Roles: surfaces */
 	--background: var(--lighterDark);
@@ -41,7 +49,7 @@
 	--linkColor: var(--white);
 	--disabledTextColor: var(--slate);
 	--selectionBg: var(--white);
-	--selectionText: var(--background);
+	--selectionText: var(--lighterDark);
 
 	/* Roles: accent */
 	/* A fill with --onAccentFill text on it: the Current Page, the skip link, default badges. */
@@ -56,7 +64,6 @@
 	--hairlineColor: var(--silver);
 	--scrollbarThumb: var(--lightGrey);
 	--scrollbarTrack: var(--darkGrey);
-
 
 	/* Type */
 	--headingFont: 'Fira Code', monospace;
@@ -98,6 +105,48 @@
       --large: 960px;
       --wide: 1200px;
     */
+}
+
+/*
+ * Light and dark values for every role: light-dark(<light>, <dark>), picked by `color-scheme`.
+ * All light text, accent and focus colors meet WCAG AA on every light surface. The shell yellow is
+ * only a fill behind dark text in the light scheme (about 1.5:1 on light surfaces); the amber
+ * carries text, lines and focus.
+ */
+@supports (color: light-dark(#000, #fff)) {
+	/* Dark stays the default without a stated preference: `color-scheme: dark light` would let the browser
+	   pick light, because keyword order is not a preference. */
+	@media (prefers-color-scheme: light) {
+		:root {
+			color-scheme: light;
+		}
+	}
+
+	:root {
+
+		--background: light-dark(var(--lightShade), var(--lighterDark));
+		--cardBg: light-dark(var(--white), var(--darkGrey));
+		--headerBackground: light-dark(var(--sand), var(--darkGrey));
+		--footerBackground: light-dark(var(--sand), var(--darkGrey));
+		--overlayFaint: light-dark(rgba(0, 0, 0, 0.02), rgba(255, 255, 255, 0.02));
+		--overlaySoft: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.05));
+		--overlayStrong: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.1));
+
+		--textColor: light-dark(var(--black), var(--lightGrey));
+		--bodyCopyColor: light-dark(var(--nearBlack), var(--lightShade));
+		--headingColor: light-dark(var(--lighterDark), var(--white));
+		--linkColor: light-dark(var(--lighterDark), var(--white));
+		--selectionBg: light-dark(var(--lighterDark), var(--white));
+		--selectionText: light-dark(var(--lightShade), var(--lighterDark));
+
+		--accentStroke: light-dark(var(--amber), var(--shellYellow));
+		--focusRing: light-dark(var(--amber), var(--shellYellow));
+
+		--lineColor: light-dark(var(--stone), var(--grey));
+		--hairlineColor: light-dark(var(--linen), var(--silver));
+		--scrollbarThumb: light-dark(var(--stone), var(--lightGrey));
+		--scrollbarTrack: light-dark(var(--sand), var(--darkGrey));
+	}
 }
 
 html {
@@ -247,4 +296,17 @@ figure {
 /* Last item will never have margin bottom */
 .card > *:last-child {
 	margin-bottom: 0;
+}
+
+/* Readers who prefer reduced motion get every state change at once: no animations, transitions or
+   smooth scrolling. View transitions and the page loading indicator are skipped in script. */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
 }

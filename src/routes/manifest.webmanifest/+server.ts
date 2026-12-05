@@ -8,7 +8,7 @@ const manifest = {
   short_name: 'Shellnut',
   start_url: '/',
   display: 'standalone',
-  theme_color: THEME_COLOR,
+  theme_color: THEME_COLOR.dark,
   background_color: BACKGROUND_COLOR,
   icons: [
     { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' },

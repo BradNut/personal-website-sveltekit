@@ -10,8 +10,9 @@ The site was dark only. Issue #154 adds a light Color Scheme that follows the re
 ## Decision
 
 - Colors have two layers. Palette tokens are defined and used only in `src/styles/global.pcss`. Components use role tokens only (`--headingColor`, `--linkColor`, `--focusRing`, ...). A guard script fails any component that uses a palette token or a literal color. `social-image-card.svelte` is exempt because the social preview image is always dark.
-- Each role token is declared as `light-dark(<light>, <dark>)`, with `color-scheme: dark light` on `:root` and a dark-only fallback declaration before it for browsers without `light-dark()`.
-- The planned toggle sets `color-scheme` on `<html>` through a `data-color-scheme` attribute that `hooks.server.ts` renders from a cookie. It uses no inline script and does not use `mode-watcher`.
+- Each role token is declared as `light-dark(<light>, <dark>)` inside `@supports (color: light-dark(...))`. Outside it, `:root` declares the dark values, which are the default and the fallback for browsers without `light-dark()` (a duplicate declaration can't be the fallback: an unsupported value in a custom property still replaces the earlier one).
+- `:root` has `color-scheme: dark`, switched to `light` only by `@media (prefers-color-scheme: light)`. `color-scheme: dark light` would let browsers pick light when the reader states no preference: keyword order is not a preference.
+- The planned toggle sets `color-scheme` on `<html>` through a `data-color-scheme` attribute that `hooks.server.ts` renders from a cookie, with selectors (`:root[data-color-scheme]`) specific enough to beat the media query. It uses no inline script and does not use `mode-watcher`.
 - In the light scheme the shell yellow is a fill behind dark text only. A dark amber carries link text, focus outlines and the nav underline, because the yellow is about 1.5:1 on a light background.
 - The web manifest stays dark: manifests have no per-scheme colors that browsers support.
 
@@ -24,5 +25,5 @@ The site was dark only. Issue #154 adds a light Color Scheme that follows the re
 ## Consequences
 
 - Adding a color to a component means adding or reusing a role token in `global.pcss` with both light and dark values.
-- The toggle ticket changes no colors: it adds the control, the cookie, the hook and two `[data-color-scheme]` rules.
+- The toggle ticket changes no colors: it adds the control, the cookie, the hook and two `:root[data-color-scheme]` rules.
 - Pages rendered from the cookie differ per reader, so any shared HTML cache must not serve one reader's Color Scheme to another.
