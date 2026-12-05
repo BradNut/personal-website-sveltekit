@@ -5,6 +5,7 @@
 	import { MetaTags } from "svelte-meta-tags";
 	import { COLOR_SCHEME_STORAGE_KEY } from "#lib/constants/color-scheme.ts";
 	import { THEME_COLOR } from "#lib/constants/theme.ts";
+	import { shouldAnimateNavigation } from "#lib/util/view-transition.ts";
 	import { onNavigate } from "$app/navigation";
 	import { page } from "$app/state";
 	import Analytics from "../lib/components/analytics/index.svelte";
@@ -18,9 +19,9 @@
 
 	let { children }: Props = $props();
 
-	onNavigate(async (navigation) => {
-		if (navigation.shallow && navigation.type === "goto") return;
-		if (!document.startViewTransition || prefersReducedMotion.current) return;
+	onNavigate((navigation) => {
+		const context = { supported: Boolean(document.startViewTransition), reducedMotion: prefersReducedMotion.current };
+		if (!shouldAnimateNavigation(navigation, context)) return;
 
 		return new Promise((oldStateCaptureResolve) => {
 			document.startViewTransition(async () => {
