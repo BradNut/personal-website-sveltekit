@@ -79,7 +79,7 @@ test.describe('Uses page', () => {
     await expect(devSection).toBeVisible();
 
     const expectedLinks = [
-      /Open\s+Bradley Shellnut Computer Setup\s+externally/i,
+      /Open\s+Computer Setup Info for Bradley Shellnut\s+externally/i,
       /Open\s+Dotfiles\s+externally/i,
       /Open\s+Ghostty\s+externally/i,
       /Open\s+Starship\s+externally/i,
