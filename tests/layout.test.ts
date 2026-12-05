@@ -1,6 +1,19 @@
-import { expect, test } from '@playwright/test';
+import { type APIRequestContext, expect, test } from '@playwright/test';
 import { FAKE_WALLABAG } from './helpers/fake-wallabag/fixture.ts';
 import { ACTIVE_CLASS, expectOnlyCurrentHeaderLink, FOOTER_NAV, HEADER_NAV, HOME_URL } from './helpers/layout-nav-tests.ts';
+
+interface WebAppManifest {
+  theme_color: string;
+  icons: { src: string; type: string }[];
+}
+
+/** Asserts the URL responds 200 with one of the given media types (ignoring any `; charset` suffix). */
+async function expectServed(request: APIRequestContext, url: URL, contentTypes: string[]) {
+  const response = await request.get(url.href);
+  expect(response.status(), url.pathname).toBe(200);
+  const mediaType = response.headers()['content-type']?.split(';')[0].trim();
+  expect(contentTypes, url.pathname).toContain(mediaType);
+}
 
 test.describe('Layout head', () => {
   test('sets theme-color with the name attribute browsers read', async ({ page }) => {
@@ -12,6 +25,37 @@ test.describe('Layout head', () => {
   test('sets an initial scale on the viewport', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', 'width=device-width, initial-scale=1');
+  });
+
+  test('links the favicon, an apple-touch-icon and the manifest', async ({ page, request }) => {
+    await page.goto('/');
+    const head = page.locator('head');
+
+    const links = [
+      // The animated GIF must be the only rel="icon": Firefox picks any SVG or ICO icon over it.
+      { selector: 'link[rel="icon"]', contentTypes: ['image/gif'] },
+      { selector: 'link[rel="apple-touch-icon"][sizes="180x180"]', contentTypes: ['image/png'] },
+      { selector: 'link[rel="manifest"]', contentTypes: ['application/manifest+json'] },
+    ];
+
+    for (const { selector, contentTypes } of links) {
+      await expect(head.locator(selector)).toHaveCount(1);
+      const href = (await head.locator(selector).getAttribute('href')) ?? '';
+      await expectServed(request, new URL(href, page.url()), contentTypes);
+    }
+  });
+
+  test('serves every icon the manifest lists, and its theme color matches the page', async ({ page, request }) => {
+    await page.goto('/');
+    const manifestHref = (await page.locator('head link[rel="manifest"]').getAttribute('href')) ?? '';
+    const manifestUrl = new URL(manifestHref, page.url());
+    const manifest: WebAppManifest = await (await request.get(manifestUrl.href)).json();
+
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', manifest.theme_color);
+    expect(manifest.icons.length).toBeGreaterThan(0);
+    for (const icon of manifest.icons) {
+      await expectServed(request, new URL(icon.src, manifestUrl), [icon.type]);
+    }
   });
 
   test('loads the analytics script in a production build', async ({ page }) => {
