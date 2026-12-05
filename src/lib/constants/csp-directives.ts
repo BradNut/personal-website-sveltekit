@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Config } from '@sveltejs/kit/vite';
 
 /** Kit 3 doesn't export its directives type, so take it from the `csp` option it belongs to. */
@@ -33,6 +34,9 @@ type Origin = `${string}://${string}.${string}`;
  * Wallabag article images are not allowed: the articles list renders no preview images, and
  * the Wallabag hostname must not be published (it would ship in this header).
  *
+ * - **Inline scripts** (`inlineScripts`): the Color Scheme first-paint script (`lib/shared/color-scheme-script.ts`)
+ *   is allowed by its SHA-256 hash, the same way SvelteKit allows its own bootstrap script.
+ *
  * Never put secret values here: the policy is sent to every browser as a response header.
  */
 
@@ -52,7 +56,14 @@ export type CspOptions = {
   sentryDsn?: string;
   /** Adds the local Spotlight sidecar to `connect-src`. */
   development?: boolean;
+  /** The exact text of inline `<script>` elements the site renders itself; each is allowed by its hash. */
+  inlineScripts?: readonly string[];
 };
+
+/** A `script-src` hash source for an inline script's exact text. */
+export function scriptHash(script: string): `sha256-${string}` {
+  return `sha256-${createHash('sha256').update(script, 'utf8').digest('base64')}`;
+}
 
 /** The origin of a configured URL, or nothing when it is unset or not a URL (e.g. empty locally). */
 function originOf(url: string | undefined): Origin[] {
@@ -65,7 +76,7 @@ function originOf(url: string | undefined): Origin[] {
   }
 }
 
-export function createCspDirectives({ umamiUrl, sentryDsn, development = false }: CspOptions = {}): CspDirectives {
+export function createCspDirectives({ umamiUrl, sentryDsn, development = false, inlineScripts = [] }: CspOptions = {}): CspDirectives {
   const umami = originOf(umamiUrl);
   const sentry = originOf(sentryDsn);
 
@@ -75,7 +86,7 @@ export function createCspDirectives({ umamiUrl, sentryDsn, development = false }
     'object-src': ['none'],
     'form-action': ['self'],
     'frame-ancestors': ['self'],
-    'script-src': ['self', ...umami],
+    'script-src': ['self', ...inlineScripts.map(scriptHash), ...umami],
     'connect-src': ['self', ...umami, ...sentry, ...(development ? [SPOTLIGHT_ORIGIN] : [])],
     'img-src': ['self', 'data:', BANDCAMP_IMAGE_ORIGIN],
     'style-src': ['self', 'unsafe-inline'],
