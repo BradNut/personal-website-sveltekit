@@ -25,8 +25,12 @@ _Avoid_: Selected page, active page
 ### Appearance
 
 **Color Scheme**:
-Whether the site renders light or dark. Dark is the default. The reader's OS setting chooses it, unless the reader has picked one with the color scheme toggle.
+Whether the site renders light or dark. It follows the reader's Color Scheme Choice, or their OS setting when the choice is System. Dark is the default when the OS states no preference.
 _Avoid_: Theme, mode, light version, dark mode
+
+**Color Scheme Choice**:
+The option a reader picked in the color scheme toggle: Light, Dark or System. It is remembered in the reader's browser.
+_Avoid_: Mode, theme preference, setting
 
 **System Color Scheme**:
 The toggle option that leaves the choice to the reader's OS setting instead of fixing it to Light or Dark.

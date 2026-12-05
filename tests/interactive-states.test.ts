@@ -54,13 +54,12 @@ test.describe('Interactive states: global link transition', () => {
     const bodyLink = page.locator('.home p a').first();
     await expect(bodyLink).toBeVisible();
 
-    const transition = await bodyLink.evaluate((el) => {
-      return getComputedStyle(el).transition;
-    });
+    // Poll: on hydration mode-watcher turns every transition off for a frame
+    const transition = () => bodyLink.evaluate((el) => getComputedStyle(el).transition);
 
     // Transition should include color
-    expect(transition).toContain('color');
-    expect(transition).toMatch(/0\.\d+s/);
+    await expect.poll(transition).toContain('color');
+    expect(await transition()).toMatch(/0\.\d+s/);
   });
 });
 
@@ -181,12 +180,11 @@ test.describe('Interactive states: footer nav transition', () => {
     const footerLink = page.locator('footer nav[aria-label="footer navigation"] a').first();
     await expect(footerLink).toBeVisible();
 
-    const transition = await footerLink.evaluate((el) => {
-      return getComputedStyle(el).transition;
-    });
+    // Poll: on hydration mode-watcher turns every transition off for a frame
+    const transition = () => footerLink.evaluate((el) => getComputedStyle(el).transition);
 
-    expect(transition).toContain('color');
-    expect(transition).toMatch(/0\.\d+s/);
+    await expect.poll(transition).toContain('color');
+    expect(await transition()).toMatch(/0\.\d+s/);
   });
 });
 
@@ -198,14 +196,14 @@ test.describe('Interactive states: ContactHub color transition', () => {
     const hubIcon = page.locator('.hub-icon').first();
     await expect(hubIcon).toBeVisible();
 
-    const transitionProperty = await hubIcon.evaluate((el) => {
-      return getComputedStyle(el).transitionProperty;
-    });
-
-    // Should include both transform and color (or 'all' which covers both)
-    const coversColorAndTransform =
-      transitionProperty === 'all' || (transitionProperty.includes('color') && transitionProperty.includes('transform'));
-    expect(coversColorAndTransform).toBeTruthy();
+    // Should include both transform and color (or 'all' which covers both). Poll: on hydration
+    // mode-watcher turns every transition off for a frame
+    await expect
+      .poll(async () => {
+        const transitionProperty = await hubIcon.evaluate((el) => getComputedStyle(el).transitionProperty);
+        return transitionProperty === 'all' || (transitionProperty.includes('color') && transitionProperty.includes('transform'));
+      })
+      .toBe(true);
   });
 
   test('every social hub icon hovers to the accent, never a low-contrast brand color', async ({ page }) => {

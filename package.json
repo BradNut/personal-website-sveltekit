@@ -67,6 +67,7 @@
     "@sveltejs/kit": "^3.4.1",
     "bits-ui": "2.22.0",
     "ioredis": "^6.1.1",
+    "mode-watcher": "^1.1.0",
     "satori": "^0.63.2",
     "satori-html": "^0.3.2",
     "scrape-it": "^6.1.17",

@@ -1,8 +1,11 @@
 <script lang="ts">
 	import "../styles/styles.pcss";
+	import { ModeWatcher } from "mode-watcher";
 	import { prefersReducedMotion } from "svelte/motion";
 	import { MetaTags } from "svelte-meta-tags";
+	import { COLOR_SCHEME_STORAGE_KEY } from "#lib/constants/color-scheme.ts";
 	import { THEME_COLOR } from "#lib/constants/theme.ts";
+	import { shouldAnimateNavigation } from "#lib/util/view-transition.ts";
 	import { onNavigate } from "$app/navigation";
 	import { page } from "$app/state";
 	import Analytics from "../lib/components/analytics/index.svelte";
@@ -16,9 +19,9 @@
 
 	let { children }: Props = $props();
 
-	onNavigate(async (navigation) => {
-		if (navigation.shallow && navigation.type === "goto") return;
-		if (!document.startViewTransition || prefersReducedMotion.current) return;
+	onNavigate((navigation) => {
+		const context = { supported: Boolean(document.startViewTransition), reducedMotion: prefersReducedMotion.current };
+		if (!shouldAnimateNavigation(navigation, context)) return;
 
 		return new Promise((oldStateCaptureResolve) => {
 			document.startViewTransition(async () => {
@@ -40,6 +43,9 @@
 	<meta name="theme-color" content={THEME_COLOR.light} media="(prefers-color-scheme: light)" />
 </svelte:head>
 
+<!-- Remembers the Color Scheme Choice. The first-paint script (lib/shared/color-scheme-script.ts) replaces its
+     head script, which a hash-based CSP can't allow; the toggle sets theme-color for both media tags. -->
+<ModeWatcher disableHeadScriptInjection modeStorageKey={COLOR_SCHEME_STORAGE_KEY} darkClassNames={[]} />
 <Analytics />
 
 <PageLoadingIndicator />
