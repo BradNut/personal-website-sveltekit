@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ARTICLES_PER_PAGE, FAKE_WALLABAG } from './helpers/fake-wallabag/fixture.ts';
+import { ARTICLES_PER_PAGE, FAKE_WALLABAG } from './helpers/fake-services/fixture.ts';
 
 test.describe('Articles page', () => {
   test('mobile layout: columns grid is a single column and fits viewport', async ({ page }) => {

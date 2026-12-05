@@ -57,9 +57,9 @@ export async function expectOnlyCurrentHeaderLink(page: Page, name: string) {
  * Call inside a `test.describe` block.
  */
 export function registerLayoutNavTests({ path, activeLink, hoverLink }: LayoutNavOptions) {
-  test('header/footer links hover: color becomes shellYellow', async ({ page }) => {
+  test('header/footer links hover: color becomes the accent', async ({ page }) => {
     await page.goto(path);
-    const shellYellow = await resolveCssColor(page, 'var(--shellYellow)');
+    const accent = await resolveCssColor(page, 'var(--accentStroke)');
 
     for (const area of NAV_AREAS) {
       const nav = page.locator(area);
@@ -74,7 +74,7 @@ export function registerLayoutNavTests({ path, activeLink, hoverLink }: LayoutNa
       await page.waitForTimeout(300);
       const after = await link.evaluate((el) => getComputedStyle(el).color);
 
-      expect(after).toBe(shellYellow);
+      expect(after).toBe(accent);
       expect(after).not.toBe(before);
     }
   });

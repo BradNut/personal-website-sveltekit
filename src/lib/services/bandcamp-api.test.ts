@@ -8,6 +8,7 @@ vi.mock('varlock/env', () => ({
   ENV: {
     USE_REDIS_CACHE: true,
     REDIS_URI: 'redis://test-host:6379',
+    BANDCAMP_URL: 'https://bandcamp.com',
     BANDCAMP_USERNAME: 'testuser',
   },
 }));
@@ -77,6 +78,15 @@ describe('fetchAlbums', () => {
     expect(result.albums[0].artist).toBe('Test Artist');
     expect(result.cacheControl).toBe('max-age=43200');
     expect(redisSetWithExpiry).toHaveBeenCalledOnce();
+  });
+
+  it("scrapes the username's collection page under BANDCAMP_URL", async () => {
+    redisGet.mockResolvedValueOnce(null);
+    scrapeItMock.mockResolvedValueOnce({ data: { collectionItems: [makeAlbum()] } });
+
+    await fetchAlbums();
+
+    expect(scrapeItMock).toHaveBeenCalledWith('https://bandcamp.com/testuser', expect.any(Object));
   });
 
   it('returns empty albums with no-cache and skips store when scrape is empty', async () => {

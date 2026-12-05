@@ -14,6 +14,7 @@ Reference: `.env.schema` (varlock; types and validation for every variable below
 | `WALLABAG_CLIENT_SECRET` | `<secret>` | Wallabag OAuth client secret. |
 | `WALLABAG_USERNAME` | `<user>` | Wallabag account username. |
 | `WALLABAG_PASSWORD` | `<pass>` | Wallabag account password. |
+| `BANDCAMP_URL` | `https://bandcamp.com` | Where the collection page is scraped from. Defaults to Bandcamp; e2e runs point it at the fake services server. |
 | `BANDCAMP_USERNAME` | `<username>` | Bandcamp profile username for scraping. |
 | `REDIS_URI` | `<redis-uri>` | Redis connection URI. |
 | `USE_REDIS_CACHE` | `true` | Enable Redis caching. Always `true` in prod. |

@@ -158,7 +158,7 @@
 
 <style lang="postcss">
 	:global(.privacy-separator) {
-		background-color: var(--lightHairLine);
+		background-color: var(--hairlineColor);
 		width: 100%;
 		height: 1px;
 		border: none;

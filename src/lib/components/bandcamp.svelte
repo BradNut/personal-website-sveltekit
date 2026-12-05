@@ -36,20 +36,20 @@
 			overflow-y: auto;
 
 			scrollbar-width: thin;
-			scrollbar-color: var(--lightGrey) var(--darkGrey);
+			scrollbar-color: var(--scrollbarThumb) var(--scrollbarTrack);
 
 			&::-webkit-scrollbar {
 				width: 12px;
 			}
 
 			&::-webkit-scrollbar-track {
-				background: var(--darkGrey);
+				background: var(--scrollbarTrack);
 			}
 
 			&::-webkit-scrollbar-thumb {
-				background-color: var(--lightGrey);
+				background-color: var(--scrollbarThumb);
 				border-radius: 6px;
-				border: 3px solid var(--darkGrey);
+				border: 3px solid var(--scrollbarTrack);
 			}
 
 			grid-template-columns: minmax(0, 1fr);

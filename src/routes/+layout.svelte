@@ -67,8 +67,8 @@
 		left: 1rem;
 		z-index: 100;
 		padding: 0.75rem 1.5rem;
-		background: var(--shellYellow);
-		color: var(--buttonTextColor);
+		background: var(--accentFill);
+		color: var(--onAccentFill);
 		font-weight: 700;
 		text-decoration: none;
 		transform: translateY(-200%);
@@ -98,11 +98,11 @@
 
 	:global(p) {
 		word-wrap: normal;
-		color: var(--lightShade);
+		color: var(--bodyCopyColor);
 	}
 
 	:global(li) {
 		word-wrap: normal;
-		color: var(--lightShade);
+		color: var(--bodyCopyColor);
 	}
 </style>

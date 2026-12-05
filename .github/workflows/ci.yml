@@ -40,7 +40,7 @@ env:
   SENTRY_BACKEND_URL: https://sentry-backend.test
 
 jobs:
-  # Biome plus the pinned actions/images guard and its tests.
+  # Biome plus the pinned actions/images and color-token guards and their tests.
   lint:
     name: Lint (Biome)
     runs-on: ubuntu-latest
@@ -50,6 +50,7 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm lint
       - run: pnpm check:pinned-refs
+      - run: pnpm check:color-tokens
       - run: pnpm test:scripts
 
   # Fails on any high or critical production advisory. Moderates and lows stay visible in the output but
