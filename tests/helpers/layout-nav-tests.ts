@@ -40,6 +40,14 @@ function resolveCssColor(page: Page, value: string): Promise<string> {
   }, value);
 }
 
+/**
+ * Opens `path` and waits until the client router has loaded. In WebKit, a click that lands while
+ * SvelteKit is still hydrating can be dropped, so the URL never changes.
+ */
+async function gotoHydrated(page: Page, path: string) {
+  await page.goto(path, { waitUntil: 'networkidle' });
+}
+
 async function clickFooterLink(page: Page, name: string) {
   const link = page.getByRole('navigation', { name: 'footer navigation' }).getByRole('link', { name, exact: true });
   await link.scrollIntoViewIfNeeded();
@@ -97,7 +105,7 @@ export function registerLayoutNavTests({ path, activeLink, hoverLink }: LayoutNa
   });
 
   test(`header navigation links go to correct routes (from ${path})`, async ({ page }) => {
-    await page.goto(path);
+    await gotoHydrated(page, path);
     const headerNav = page.locator(HEADER_NAV);
 
     // Visit every other page, then return to the starting page.
@@ -119,7 +127,7 @@ export function registerLayoutNavTests({ path, activeLink, hoverLink }: LayoutNa
   });
 
   test(`footer navigation links go to correct routes (from ${path})`, async ({ page }) => {
-    await page.goto(path);
+    await gotoHydrated(page, path);
 
     await clickFooterLink(page, 'Privacy');
     await expect(page).toHaveURL(/\/privacy\/?$/);
