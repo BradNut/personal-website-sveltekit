@@ -1,7 +1,7 @@
 <script lang="ts">
 	import "../styles/styles.pcss";
 	import { MetaTags } from "svelte-meta-tags";
-	import { dev } from "$app/env";
+	import { THEME_COLOR } from "#lib/constants/theme.ts";
 	import { onNavigate } from "$app/navigation";
 	import { page } from "$app/state";
 	import Analytics from "../lib/components/analytics/index.svelte";
@@ -14,8 +14,6 @@
 	}
 
 	let { children }: Props = $props();
-
-	const production = !dev || import.meta.env.NODE_ENV !== "production";
 
 	onNavigate(async (navigation) => {
 		if (navigation.shallow && navigation.type === "goto") return;
@@ -33,24 +31,24 @@
 		titleTemplate: "%s | Bradley Shellnut",
 		additionalMetaTags: [
 			{
-				property: "theme-color",
-				content: "#272727",
+				name: "theme-color",
+				content: THEME_COLOR,
 			},
 		],
 		...page.data.metaTagsChild,
 	});
 </script>
 
-{#if production}
-	<Analytics />
-{/if}
+<Analytics />
 
 <PageLoadingIndicator />
 <MetaTags {...metaTags} />
 
+<a class="skip-link" href="#main-content">Skip to content</a>
+
 <div class="wrapper">
 	<Header />
-	<main>
+	<main id="main-content" tabindex="-1">
 		{@render children?.()}
 	</main>
 	<Footer />
@@ -61,6 +59,23 @@
 		display: grid;
 		grid-template-rows: auto 1fr auto;
 		min-height: 100vh;
+	}
+
+	.skip-link {
+		position: absolute;
+		top: 1rem;
+		left: 1rem;
+		z-index: 100;
+		padding: 0.75rem 1.5rem;
+		background: var(--shellYellow);
+		color: var(--buttonTextColor);
+		font-weight: 700;
+		text-decoration: none;
+		transform: translateY(-200%);
+
+		&:focus-visible {
+			transform: none;
+		}
 	}
 
 	main {
@@ -75,6 +90,10 @@
 		}
 
 		box-sizing: border-box;
+
+		&:focus {
+			outline: none;
+		}
 	}
 
 	:global(p) {

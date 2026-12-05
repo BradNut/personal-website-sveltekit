@@ -24,7 +24,7 @@ test.describe('Home page', () => {
     // Check for NavigationMenu.Item wrappers (li elements)
     const items = headerNav.locator('ul > li');
     const itemCount = await items.count();
-    expect(itemCount).toBe(4);
+    expect(itemCount).toBe(5);
 
     // Check that each item contains a NavigationMenu.Link
     for (let i = 0; i < itemCount; i++) {
@@ -153,8 +153,8 @@ test.describe('Home page', () => {
 
   test('has social/contact links', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('link', { name: 'Contact through LinkedIn', exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Contact through Github', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open LinkedIn externally (opens in a new tab)', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open Github externally (opens in a new tab)', exact: true })).toBeVisible();
   });
 
   test('small viewport: Bandcamp grid 2x3 above Articles', async ({ page }) => {
@@ -301,5 +301,27 @@ test.describe('Home page', () => {
     await page.setViewportSize({ width: 550, height: 900 });
     const alignItems = await albumCards.first().evaluate((el) => getComputedStyle(el).alignItems);
     expect(alignItems).toBe('center');
+  });
+
+  test('mobile layout: album artwork is centered in its card, whatever the title length', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto('/');
+    const albumCards = page.locator('.albumStyles');
+    if ((await albumCards.count()) === 0) {
+      test.skip();
+      return;
+    }
+
+    const offsets = await albumCards.evaluateAll((cards) =>
+      cards.map((card) => {
+        const cardBox = card.getBoundingClientRect();
+        const artBox = card.querySelector('.album-artwork')?.getBoundingClientRect();
+        if (!artBox) return Number.POSITIVE_INFINITY;
+        return Math.abs(artBox.left - cardBox.left - (cardBox.right - artBox.right));
+      }),
+    );
+    for (const offset of offsets) {
+      expect(offset).toBeLessThanOrEqual(1);
+    }
   });
 });

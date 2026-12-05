@@ -27,7 +27,7 @@ class RedisService {
 
   /**
    * Created on first use rather than at import: SvelteKit imports server modules while
-   * analysing routes during `vite build`, where the Redis host is unreachable.
+   * analyzing routes during `vite build`, where the Redis host is unreachable.
    */
   private get redis(): Redis | null {
     if (this.client === undefined) {

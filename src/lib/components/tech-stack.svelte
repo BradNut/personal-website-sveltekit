@@ -1,15 +1,17 @@
 <script lang="ts">
+  import NewTabIndicator from '#lib/components/new-tab-indicator.svelte';
+  import { NEW_TAB_REL, NEW_TAB_TARGET } from '#lib/shared/new-tab.ts';
   import { techStack } from '#lib/shared/tech-stack.ts';
 </script>
 
 <div class="tech-list">
   {#each techStack as entry (entry.label)}
+    <!-- Hand-written: ExternalLink only takes plain text, not this logo-over-label column -->
     <a
       href={entry.href}
-      aria-label={entry.label}
       title={entry.label}
-      target="_blank"
-      rel="noopener noreferrer"
+      target={NEW_TAB_TARGET}
+      rel={NEW_TAB_REL}
       class="tech-list-item"
     >
       <svg
@@ -21,7 +23,7 @@
       >
         <path fill="currentColor" d={entry.iconPath} />
       </svg>
-      <span>{entry.label}</span>
+      <span>{entry.label}<NewTabIndicator /></span>
     </a>
   {/each}
 </div>

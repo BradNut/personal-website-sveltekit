@@ -1,26 +1,31 @@
 import { expect, type Page, test } from '@playwright/test';
 
-const HEADER_NAV = 'nav[aria-label="header navigation"]';
-const FOOTER_NAV = 'footer nav[aria-label="footer navigation"]';
-const NAV_AREAS = [HEADER_NAV, FOOTER_NAV];
+export const HEADER_NAV = 'nav[aria-label="header navigation"]';
+export const FOOTER_NAV = 'footer nav[aria-label="footer navigation"]';
+/** A nav link styled as the reader's current section. */
+export const ACTIVE_CLASS = /(^|\s)active(\s|$)/;
 /** The site root only: `/\/?$/` would match every URL, so the assertion would pass before navigating. */
-const HOME_URL = /^https?:\/\/[^/]+\/?$/;
+export const HOME_URL = /^https?:\/\/[^/]+\/?$/;
+const NAV_AREAS = [HEADER_NAV, FOOTER_NAV];
 
 const HEADER_ROUTES = [
   { name: 'Home', url: HOME_URL },
   { name: 'About', url: /\/about\/?$/ },
+  // `/articles` redirects to the first page of the article list.
+  { name: 'Articles', url: /\/articles(\/\d+)?\/?$/ },
   { name: 'Portfolio', url: /\/portfolio\/?$/ },
   { name: 'Uses', url: /\/uses\/?$/ },
 ] as const;
 
-const FOOTER_LINKS = [...HEADER_ROUTES.map((r) => r.name), 'Privacy', 'Favorite Articles'];
+// The footer labels the article list "Favorite Articles" instead of "Articles".
+const FOOTER_LINKS = [...HEADER_ROUTES.map((r) => r.name).filter((name) => name !== 'Articles'), 'Privacy', 'Favorite Articles'];
 
 type LayoutNavOptions = {
   /** Route the tests start on, e.g. '/about'. */
   path: string;
   /** Header link that should carry the `active` class on this page. */
   activeLink: (typeof HEADER_ROUTES)[number]['name'];
-  /** Header/footer link used for the hover-colour check. */
+  /** Header/footer link used for the hover-color check. */
   hoverLink: string;
 };
 
@@ -39,6 +44,12 @@ async function clickFooterLink(page: Page, name: string) {
   const link = page.getByRole('navigation', { name: 'footer navigation' }).getByRole('link', { name, exact: true });
   await link.scrollIntoViewIfNeeded();
   await link.click();
+}
+
+/** Asserts `name` is the one header link exposed to assistive tech as the current page. */
+export async function expectOnlyCurrentHeaderLink(page: Page, name: string) {
+  await expect(page.locator(HEADER_NAV).getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator(`${HEADER_NAV} [aria-current="page"]`)).toHaveCount(1);
 }
 
 /**
@@ -70,11 +81,10 @@ export function registerLayoutNavTests({ path, activeLink, hoverLink }: LayoutNa
 
   test(`current page (${activeLink}) link is active in header and footer`, async ({ page }) => {
     await page.goto(path);
-    for (const area of NAV_AREAS) {
-      const link = page.locator(area).getByRole('link', { name: activeLink, exact: true });
-      await expect(link).toBeVisible();
-      await expect(link).toHaveClass(/(^|\s)active(\s|$)/);
-    }
+    const links = NAV_AREAS.map((area) => page.locator(area).getByRole('link', { name: activeLink, exact: true }));
+    await Promise.all(links.map((link) => expect(link).toBeVisible()));
+    await Promise.all(links.map((link) => expect(link).toHaveClass(ACTIVE_CLASS)));
+    await expectOnlyCurrentHeaderLink(page, activeLink);
   });
 
   test('header navigation shows expected links', async ({ page }) => {

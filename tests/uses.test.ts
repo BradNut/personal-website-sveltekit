@@ -48,7 +48,7 @@ test.describe('Uses page', () => {
     // Collapse. The content uses `hidden="until-found"` (content-visibility: hidden),
     // which WebKit still reports as a laid-out box for descendants. Assert the
     // accordion's ARIA/data state rather than pixel visibility so the toggle
-    // behaviour is verified consistently across engines.
+    // behavior is verified consistently across engines.
     await devTrigger.click();
     await expect(devTrigger).toHaveAttribute('aria-expanded', 'false');
     await expect(devContent).toHaveAttribute('data-state', 'closed');

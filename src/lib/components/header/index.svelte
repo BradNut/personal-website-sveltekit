@@ -25,7 +25,7 @@
 		}
 	}
 
-	@media (max-width: 650px) {
+	@media (max-width: 700px) {
 		header {
 			align-content: center;
 			display: grid;

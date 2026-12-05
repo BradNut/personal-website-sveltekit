@@ -3,7 +3,7 @@
 </script>
 
 <p>
-	For the past few years I've been working towards moving my data to
+	For the past few years I've been working toward moving my data to
 	self-hosted systems and systems I trust to hold my data.
 </p>
 

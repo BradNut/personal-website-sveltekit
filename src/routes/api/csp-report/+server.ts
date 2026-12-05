@@ -8,7 +8,7 @@ const MAX_FIELD_LENGTH = 120;
 
 type CspReport = Partial<Record<'document-uri' | 'effective-directive' | 'violated-directive' | 'blocked-uri', unknown>>;
 
-/** Newlines, escape codes and other control characters, which could forge or colour log lines. */
+/** Newlines, escape codes and other control characters, which could forge or color log lines. */
 const CONTROL_CHARACTERS = /\p{Cc}+/gu;
 
 function field(value: unknown): string {
