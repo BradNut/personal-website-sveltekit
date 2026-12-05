@@ -16,9 +16,11 @@ async function expectServed(request: APIRequestContext, url: URL, contentTypes: 
 }
 
 test.describe('Layout head', () => {
-  test('sets theme-color with the name attribute browsers read', async ({ page }) => {
+  test('sets one theme-color per Color Scheme with the name attribute browsers read', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#272727');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveCount(2);
+    await expect(page.locator('meta[name="theme-color"][media="(prefers-color-scheme: dark)"]')).toHaveAttribute('content', '#272727');
+    await expect(page.locator('meta[name="theme-color"][media="(prefers-color-scheme: light)"]')).toHaveAttribute('content', '#ebe8e3');
     await expect(page.locator('meta[property="theme-color"]')).toHaveCount(0);
   });
 
@@ -45,13 +47,14 @@ test.describe('Layout head', () => {
     }
   });
 
-  test('serves every icon the manifest lists, and its theme color matches the page', async ({ page, request }) => {
+  test('serves every icon the manifest lists, and its theme color matches the dark page', async ({ page, request }) => {
     await page.goto('/');
     const manifestHref = (await page.locator('head link[rel="manifest"]').getAttribute('href')) ?? '';
     const manifestUrl = new URL(manifestHref, page.url());
     const manifest: WebAppManifest = await (await request.get(manifestUrl.href)).json();
 
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', manifest.theme_color);
+    // The manifest has no per-scheme colors, so it follows the default dark Color Scheme
+    await expect(page.locator('meta[name="theme-color"][media="(prefers-color-scheme: dark)"]')).toHaveAttribute('content', manifest.theme_color);
     expect(manifest.icons.length).toBeGreaterThan(0);
     for (const icon of manifest.icons) {
       await expectServed(request, new URL(icon.src, manifestUrl), [icon.type]);
@@ -137,5 +140,11 @@ test.describe('Error page', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sorry page not found! 🤷🏼');
     await page.getByRole('link', { name: 'Go back home' }).click();
     await expect(page).toHaveURL(HOME_URL);
+  });
+
+  test('has a document title naming the error', async ({ page }) => {
+    await page.goto('/this-page-does-not-exist');
+    await expect(page).toHaveTitle('Sorry page not found! 🤷🏼 | Bradley Shellnut');
+    await expect(page.locator('head title')).toHaveCount(1);
   });
 });

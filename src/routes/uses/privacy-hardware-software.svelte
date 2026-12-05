@@ -32,7 +32,7 @@
 	<ul>
 		<li>
 			<ExternalLink
-				linkData={{ href: "https://synology.com/", ariaLabel: "Synology NAS" }}
+				linkData={{ href: "https://synology.com/", ariaLabel: "Synology DS918+ NAS" }}
 				textData={{ text: "Synology DS918+", showIcon: true, location: "left" }}
 			/>
 		</li>

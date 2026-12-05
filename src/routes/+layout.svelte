@@ -1,5 +1,6 @@
 <script lang="ts">
 	import "../styles/styles.pcss";
+	import { prefersReducedMotion } from "svelte/motion";
 	import { MetaTags } from "svelte-meta-tags";
 	import { THEME_COLOR } from "#lib/constants/theme.ts";
 	import { onNavigate } from "$app/navigation";
@@ -17,7 +18,7 @@
 
 	onNavigate(async (navigation) => {
 		if (navigation.shallow && navigation.type === "goto") return;
-		if (!document.startViewTransition) return;
+		if (!document.startViewTransition || prefersReducedMotion.current) return;
 
 		return new Promise((oldStateCaptureResolve) => {
 			document.startViewTransition(async () => {
@@ -29,15 +30,15 @@
 
 	let metaTags = $derived({
 		titleTemplate: "%s | Bradley Shellnut",
-		additionalMetaTags: [
-			{
-				name: "theme-color",
-				content: THEME_COLOR,
-			},
-		],
 		...page.data.metaTagsChild,
 	});
 </script>
+
+<svelte:head>
+	<!-- One per Color Scheme; MetaTags can't type the media attribute. -->
+	<meta name="theme-color" content={THEME_COLOR.dark} media="(prefers-color-scheme: dark)" />
+	<meta name="theme-color" content={THEME_COLOR.light} media="(prefers-color-scheme: light)" />
+</svelte:head>
 
 <Analytics />
 

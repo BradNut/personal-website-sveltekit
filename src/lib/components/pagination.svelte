@@ -90,6 +90,9 @@
     &[data-selected] {
       background-color: var(--accentFill);
       color: var(--onAccentFill);
+      /* The edge, not the fill, carries the 3:1 non-text contrast: the yellow fill is about 1.5:1 on light
+         surfaces. In the dark scheme the edge matches the fill. */
+      box-shadow: inset 0 0 0 1px var(--accentStroke);
     }
 
     /* Hover tints the text and draws an inset edge, so it can't be mistaken for the Current Page and
