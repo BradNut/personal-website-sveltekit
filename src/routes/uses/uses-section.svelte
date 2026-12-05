@@ -47,7 +47,7 @@
 		gap: 1rem;
 		font-family: var(--headingFont);
 		font-size: var(--h2);
-		color: var(--white);
+		color: var(--headingColor);
 		background: transparent;
 		border: 1px solid var(--lineColor);
 		border-radius: var(--borderRadius);
@@ -56,8 +56,8 @@
 		transition: color 0.2s ease, border-color 0.2s ease;
 
 		&:hover {
-			color: var(--linkHover);
-			border-color: var(--linkHover);
+			color: var(--accentStroke);
+			border-color: var(--accentStroke);
 		}
 	}
 

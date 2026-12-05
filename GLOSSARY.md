@@ -21,3 +21,13 @@ _Avoid_: Valid tag, article tag
 **Current Page**:
 The page of the article list a reader is viewing. It is the only pagination item that looks selected. Hovering over or clicking any other item, including Previous and Next, never makes that item look like the Current Page.
 _Avoid_: Selected page, active page
+
+### Appearance
+
+**Color Scheme**:
+Whether the site renders light or dark. Dark is the default. The reader's OS setting chooses it, unless the reader has picked one with the color scheme toggle.
+_Avoid_: Theme, mode, light version, dark mode
+
+**System Color Scheme**:
+The toggle option that leaves the choice to the reader's OS setting instead of fixing it to Light or Dark.
+_Avoid_: Auto, default

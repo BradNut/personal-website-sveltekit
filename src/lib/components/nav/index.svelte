@@ -62,7 +62,7 @@
 				height: 2px;
 				bottom: -5px;
 				left: 0;
-				background: var(--linkHover);
+				background: var(--accentStroke);
 				transition: transform 0.3s ease;
 				transform: scale(0);
 			}

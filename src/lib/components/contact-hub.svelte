@@ -153,7 +153,7 @@
 	:global(.email-contact) {
 		color: var(--textColor);
 		&:hover {
-			color: var(--linkHover);
+			color: var(--accentStroke);
 		}
 	}
 </style>

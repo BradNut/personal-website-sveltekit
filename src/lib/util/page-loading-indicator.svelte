@@ -68,7 +68,7 @@
 
 <style lang="postcss">
 	.progress {
-		background: var(--lightGrey);
+		background: var(--textColor);
 		position: fixed;
 		top: 0;
 		left: 0;
@@ -91,7 +91,7 @@
 
 	:global(.loader-icon) {
 		animation: spin 1s linear infinite;
-		color: var(--lightGrey);
+		color: var(--textColor);
 	}
 
 	@keyframes spin {

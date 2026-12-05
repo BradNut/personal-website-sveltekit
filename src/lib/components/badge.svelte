@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	type Variant = 'default' | 'secondary' | 'outline' | 'destructive';
+	type Variant = 'default' | 'outline';
 
 	interface Props {
 		variant?: Variant;
@@ -36,23 +36,13 @@
 	}
 
 	.badge-default {
-		background-color: var(--linkHover);
-		color: var(--buttonTextColor);
-	}
-
-	.badge-secondary {
-		background-color: var(--cardBg);
-		color: var(--textColor);
+		background-color: var(--accentFill);
+		color: var(--onAccentFill);
 	}
 
 	.badge-outline {
 		background-color: transparent;
-		color: var(--linkHover);
-		border: 1px solid var(--linkHover);
-	}
-
-	.badge-destructive {
-		background-color: #ef4444;
-		color: var(--white);
+		color: var(--accentStroke);
+		border: 1px solid var(--accentStroke);
 	}
 </style>

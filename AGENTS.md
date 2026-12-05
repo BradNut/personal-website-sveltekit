@@ -10,8 +10,9 @@ Personal website. SvelteKit 3, Svelte 5, TypeScript strict, Bits UI. Styling: Po
 - `pnpm lint`: `biome check .`, the same check CI runs. `pnpm format` formats in place.
 - `pnpm test:unit`: Vitest. `pnpm test:integration`: Playwright. `pnpm test:scripts`: repo guard scripts.
 - `pnpm check:pinned-refs`: GitHub Actions and images are pinned to digests.
+- `pnpm check:color-tokens`: components use role color tokens, not palette tokens or literal colors.
 
-Git hooks in `.githooks/` (enabled by `pnpm install`): `commit-msg` enforces Conventional Commits, `pre-commit` runs the env-file guard, `varlock scan`, Biome and the pinned-refs guard on staged files, and `pre-push` runs `pnpm check`.
+Git hooks in `.githooks/` (enabled by `pnpm install`): `commit-msg` enforces Conventional Commits, `pre-commit` runs the env-file guard, `varlock scan`, Biome and the pinned-refs and color-token guards on staged files, and `pre-push` runs `pnpm check`.
 
 ## Where to Look
 

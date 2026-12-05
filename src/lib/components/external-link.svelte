@@ -160,7 +160,7 @@
 
 		&:hover {
 			transform: translateY(-1px);
-			color: var(--shellYellow);
+			color: var(--accentStroke);
 		}
 
 		&:active {
@@ -179,12 +179,12 @@
 
 	.text-decoration-underline {
 		text-decoration: underline;
-		text-decoration-color: var(--shellYellow);
+		text-decoration-color: var(--accentStroke);
 	}
 
 	.show-icon {
 		&:hover {
-			color: var(--shellYellow);
+			color: var(--accentStroke);
 		}
 	}
 </style>
