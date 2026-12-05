@@ -1,8 +1,8 @@
 import * as Sentry from '@sentry/sveltekit';
 import { type Handle, type HandleServerError, sequence } from '@sveltejs/kit/hooks';
 import { ENV } from 'varlock/env';
+import { handleColorSchemeScript } from '#lib/server/color-scheme-script-handle.ts';
 import { handleProbeRequest } from '#lib/server/probe-request.ts';
-import { COLOR_SCHEME_SCRIPT, COLOR_SCHEME_SCRIPT_PLACEHOLDER } from '#lib/shared/color-scheme-script.ts';
 import { reportError } from '#lib/shared/error-reporter.ts';
 import { dev } from '$app/env';
 
@@ -14,12 +14,6 @@ Sentry.init({
   // Bugsink only needs the error; request/response bodies add size without helping debug.
   dataCollection: { httpBodies: [] },
 });
-
-/** Puts the Color Scheme first-paint script into every page; its hash is in the CSP's `script-src`. */
-export const handleColorSchemeScript: Handle = ({ event, resolve }) =>
-  resolve(event, {
-    transformPageChunk: ({ html }) => html.replace(COLOR_SCHEME_SCRIPT_PLACEHOLDER, () => `<script>${COLOR_SCHEME_SCRIPT}</script>`),
-  });
 
 export const handle: Handle = sequence(handleProbeRequest, handleColorSchemeScript, Sentry.sentryHandle());
 

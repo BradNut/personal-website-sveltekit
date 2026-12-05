@@ -24,8 +24,7 @@ vi.mock('$app/env', () => ({
   dev: false,
 }));
 
-import { COLOR_SCHEME_SCRIPT, COLOR_SCHEME_SCRIPT_PLACEHOLDER } from '#lib/shared/color-scheme-script.ts';
-import { handleColorSchemeScript, handleError } from './hooks.server';
+import { handleError } from './hooks.server';
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -55,30 +54,5 @@ describe('server handleError', () => {
 
     expect(captureExceptionMock).not.toHaveBeenCalled();
     expect(result).toEqual({ message: 'Whoops!' });
-  });
-});
-
-describe('handleColorSchemeScript', () => {
-  type HandleInput = Parameters<typeof handleColorSchemeScript>[0];
-  type ResolveOptions = NonNullable<Parameters<HandleInput['resolve']>[1]>;
-
-  async function transform(html: string) {
-    let options: ResolveOptions | undefined;
-    const resolve = vi.fn(async (_event: unknown, resolveOptions?: ResolveOptions) => {
-      options = resolveOptions;
-      return new Response('');
-    }) as unknown as HandleInput['resolve'];
-    await handleColorSchemeScript({ event: {} as HandleInput['event'], resolve });
-    return options?.transformPageChunk?.({ html, done: true });
-  }
-
-  it('replaces the placeholder with the exact script text the CSP hash covers', async () => {
-    const html = await transform(`<body>${COLOR_SCHEME_SCRIPT_PLACEHOLDER}<div></div></body>`);
-
-    expect(html).toBe(`<body><script>${COLOR_SCHEME_SCRIPT}</script><div></div></body>`);
-  });
-
-  it('leaves chunks without the placeholder unchanged', async () => {
-    expect(await transform('<p>$& and $1 stay literal</p>')).toBe('<p>$& and $1 stay literal</p>');
   });
 });
