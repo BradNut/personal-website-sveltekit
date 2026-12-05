@@ -15,7 +15,7 @@ The Tech Stack grid on the about page has a fixed, uniform layout: icon above, l
 
 ## Reasoning
 
-`ExternalLink`'s interface complexity is not justified for a fixed-layout grid. Routing through it would require constructing the full prop triple for each entry with no behavioural gain — the prop-mapping cost equals the implementation. Rendering directly keeps the component to ~10 lines of markup with no external dependency.
+`ExternalLink`'s interface complexity is not justified for a fixed-layout grid. Routing through it would require constructing the full prop triple for each entry with no behavioral gain — the prop-mapping cost equals the implementation. Rendering directly keeps the component to ~10 lines of markup with no external dependency.
 
 ## Consequences
 

@@ -24,7 +24,7 @@ describe('newTabRel', () => {
     expect(newTabRel('noreferrer')).toBe('noreferrer noopener');
   });
 
-  it('does not duplicate tokens and normalises whitespace', () => {
+  it('does not duplicate tokens and normalizes whitespace', () => {
     expect(newTabRel('  noopener   noreferrer ')).toBe('noopener noreferrer');
   });
 });
