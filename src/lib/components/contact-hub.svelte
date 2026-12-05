@@ -114,46 +114,14 @@
 		}
 	}
 
+	/* Every service hovers to the accent: brand colors such as X's black fail contrast on the footer. */
 	:global(.hub-icon) {
+		color: var(--textColor);
 		transition: transform 0.2s cubic-bezier(0.65, 0, 0.35, 1), color 0.2s ease;
 		&:hover {
+			color: var(--accentStroke);
 			transition: transform 0.4s cubic-bezier(0.65, 0, 0.35, 1), color 0.2s ease;
 			transform: translateY(-4px);
-		}
-	}
-
-	:global(.x-contact) {
-		color: var(--textColor);
-		&:hover {
-			color: var(--xColor);
-		}
-	}
-
-	:global(.linkedIn-contact) {
-		color: var(--textColor);
-		&:hover {
-			color: var(--linkedInColor);
-		}
-	}
-
-	:global(.github-contact) {
-		color: var(--textColor);
-		&:hover {
-			color: var(--githubColor);
-		}
-	}
-
-	:global(.bluesky-contact) {
-		color: var(--textColor);
-		&:hover {
-			color: var(--blueskyColor);
-		}
-	}
-
-	:global(.email-contact) {
-		color: var(--textColor);
-		&:hover {
-			color: var(--accentStroke);
 		}
 	}
 </style>

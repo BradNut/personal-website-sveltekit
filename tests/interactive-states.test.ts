@@ -207,6 +207,18 @@ test.describe('Interactive states: ContactHub color transition', () => {
       transitionProperty === 'all' || (transitionProperty.includes('color') && transitionProperty.includes('transform'));
     expect(coversColorAndTransform).toBeTruthy();
   });
+
+  test('every social hub icon hovers to the accent, never a low-contrast brand color', async ({ page }) => {
+    await page.goto('/');
+    const accent = await resolveColor(page, '--accentStroke');
+    const icons = page.locator('footer .hub-icon');
+    expect(await icons.count()).toBeGreaterThan(0);
+
+    for (const icon of await icons.all()) {
+      await icon.hover();
+      await expect.poll(() => colorOf(icon)).toBe(accent);
+    }
+  });
 });
 
 test.describe('Interactive states: pagination current page', () => {
