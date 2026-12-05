@@ -36,6 +36,7 @@ Locate code with CodeGraph (`codegraph_explore`) first when the repo is indexed,
 - **Tests**: happy paths plus negative/edge cases.
 - **Lazy infra**: external connections (Redis) open on first use, never at import.
 - **Naming**: kebab-case files; PascalCase for component, type and interface symbols ([TypeScript](docs/agents/typescript.md#naming)).
+- **American English**: `color`, `center`, `behavior`, `-ize` in code, comments, docs, commits and PR text. Existing identifiers (e.g. `--lightGrey`) keep their names.
 
 ## Agent Skills
 
