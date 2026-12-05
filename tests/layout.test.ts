@@ -1,5 +1,5 @@
 import { type APIRequestContext, expect, test } from '@playwright/test';
-import { FAKE_WALLABAG } from './helpers/fake-wallabag/fixture.ts';
+import { FAKE_WALLABAG } from './helpers/fake-services/fixture.ts';
 import { ACTIVE_CLASS, expectOnlyCurrentHeaderLink, FOOTER_NAV, HEADER_NAV, HOME_URL } from './helpers/layout-nav-tests.ts';
 
 interface WebAppManifest {

@@ -1,3 +1,4 @@
+import { albums, BANDCAMP_USERNAME } from './albums.mjs';
 import { entries, entriesTagged } from './entries.mjs';
 
 /** Articles per page in e2e runs; the Playwright web server pins `PAGE_SIZE` to this. */
@@ -17,4 +18,12 @@ export const FAKE_WALLABAG = {
   publishedPages: Math.ceil(returnedEntries.length / ARTICLES_PER_PAGE),
   /** Titles of entries in `entries.json` the fake does not return for the requested tag; none may be published. */
   unpublishedTitles: entries.filter((entry) => !returnedEntries.includes(entry)).map((entry) => entry.title),
+} as const;
+
+/** The fake Bandcamp collection the e2e app server scrapes, served by the same server as the fake Wallabag. */
+export const FAKE_BANDCAMP = {
+  url: FAKE_WALLABAG.url,
+  username: BANDCAMP_USERNAME,
+  /** The albums the home page shows: the first six of the collection. */
+  shownAlbums: albums.slice(0, 6),
 } as const;

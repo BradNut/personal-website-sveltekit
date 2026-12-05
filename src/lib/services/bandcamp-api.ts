@@ -17,7 +17,7 @@ export type AlbumsResult = {
 async function scrapeAlbums(): Promise<Album[]> {
   const { data }: ScrapeResult<BandCampResults> = await retryWithBackoff(
     async () =>
-      await scrapeIt(`https://bandcamp.com/${ENV.BANDCAMP_USERNAME}`, {
+      await scrapeIt(new URL(ENV.BANDCAMP_USERNAME, ENV.BANDCAMP_URL).href, {
         collectionItems: {
           listItem: '.collection-item-container',
           data: {

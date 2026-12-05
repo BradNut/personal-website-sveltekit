@@ -14,6 +14,7 @@ Use these rules for test work.
 - Route tests sit in the route folder without the `+` (`page.server.test.ts`, `server.test.ts`).
 - Playwright specs live in `tests/`; shared helpers in `tests/helpers/`.
 - Redis-backed code is tested against `src/lib/server/testing/fake-ioredis.ts`, never a real Redis.
+- E2E runs never reach Wallabag or Bandcamp: Playwright starts `tests/helpers/fake-services/server.mjs`, which serves fixed articles and albums, and points `WALLABAG_URL` and `BANDCAMP_URL` at it. Assert against the exports of `fixture.ts`.
 
 ## Coverage expectations
 
