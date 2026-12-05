@@ -25,7 +25,7 @@ type LayoutNavOptions = {
   path: string;
   /** Header link that should carry the `active` class on this page. */
   activeLink: (typeof HEADER_ROUTES)[number]['name'];
-  /** Header/footer link used for the hover-colour check. */
+  /** Header/footer link used for the hover-color check. */
   hoverLink: string;
 };
 

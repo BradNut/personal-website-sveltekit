@@ -15,16 +15,16 @@ A person, platform, or company Bradley has learned from outside of work. Listed 
 A topic a learning source taught Bradley. Named after the thing learned, not the format it was learned in, so a subject is usually a technology or a discipline. Distinct from an article Tag, which classifies someone else's writing rather than describing what Bradley was taught.
 
 ### Notable Work
-The one thing a learning source is worth being pointed at for beyond their home page — a platform they built, a flagship course, or a standout episode. Optional, and at most one per source: it exists to credit the work, not to catalogue everything a source has produced.
+The one thing a learning source is worth being pointed at for beyond their home page — a platform they built, a flagship course, or a standout episode. Optional, and at most one per source: it exists to credit the work, not to catalog everything a source has produced.
 
 ### Reportable Error
 An unexpected failure that indicates a real defect in the website or its integrations, and therefore should create an error-tracking event.
 
 ### Route Miss
-A request for a path the website does not serve. A route miss is expected HTTP behaviour and is not a reportable error.
+A request for a path the website does not serve. A route miss is expected HTTP behavior and is not a reportable error.
 
 ### Probe Request
-A route miss whose path resembles automated scanner or bot behaviour, such as requests for PHP files or other common exploit targets. A probe request is a special case of route miss and is not a reportable error.
+A route miss whose path resembles automated scanner or bot behavior, such as requests for PHP files or other common exploit targets. A probe request is a special case of route miss and is not a reportable error.
 
 ### Expected HTTP Error
-An intentional HTTP error response that represents normal application behaviour rather than a defect. Expected HTTP errors are not reportable errors.
+An intentional HTTP error response that represents normal application behavior rather than a defect. Expected HTTP errors are not reportable errors.

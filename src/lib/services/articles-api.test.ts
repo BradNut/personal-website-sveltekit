@@ -179,7 +179,7 @@ describe('fetchArticles', () => {
     const result = await fetchArticles({ page: '1', limit: '10' });
 
     expect(result.articles).toEqual([]);
-    // Only published articles count towards pagination
+    // Only published articles count toward pagination
     expect(result.totalArticles).toBe(0);
     expect(redisSetWithExpiry).not.toHaveBeenCalled();
   });
