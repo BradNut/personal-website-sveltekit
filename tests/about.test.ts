@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { boxShadowOf, resolveColor } from './helpers/computed-style.ts';
 import { registerLayoutNavTests } from './helpers/layout-nav-tests';
 
 test.describe('About page', () => {
@@ -9,20 +10,12 @@ test.describe('About page', () => {
 
   registerLayoutNavTests({ path: '/about', activeLink: 'About', hoverLink: 'Portfolio' });
 
-  test('tech list hover changes color to shellYellow', async ({ page }) => {
+  test('tech list hover changes color to the accent', async ({ page }) => {
     await page.goto('/about');
     const techList = page.locator('.tech-list');
     await expect(techList).toBeVisible();
 
-    // Resolve the actual computed rgb color value for --shellYellow in the browser context
-    const shellYellow = await page.evaluate(() => {
-      const probe = document.createElement('div');
-      probe.style.color = 'var(--shellYellow)';
-      document.body.appendChild(probe);
-      const color = getComputedStyle(probe).color;
-      probe.remove();
-      return color;
-    });
+    const accent = await resolveColor(page, '--accentStroke');
 
     const names = ['Svelte', 'Hono', 'TypeScript', 'Drizzle ORM', 'React', 'Next.js', 'Docker'];
     for (const name of names) {
@@ -35,8 +28,8 @@ test.describe('About page', () => {
       await page.waitForTimeout(300);
       const after = await link.evaluate((el) => getComputedStyle(el as Element).color);
 
-      expect(before).not.toBe(shellYellow);
-      expect(after).toBe(shellYellow);
+      expect(before).not.toBe(accent);
+      expect(after).toBe(accent);
     }
   });
 
@@ -62,6 +55,26 @@ test.describe('About page', () => {
     const list = page.locator('ul.learning-sources');
     await expect(list).toBeVisible();
     await expect(list.locator('> li.source-card')).toHaveCount(6);
+  });
+
+  test('learning source cards keep their compact spacing and do not lift on hover', async ({ page }) => {
+    await page.goto('/about');
+    const card = page.locator('ul.learning-sources > li.source-card').first();
+    const style = () =>
+      card.evaluate((el) => {
+        const { paddingTop, paddingLeft, rowGap, transform } = getComputedStyle(el);
+        return { paddingTop, paddingLeft, rowGap, transform };
+      });
+
+    const before = await style();
+    const shadowBefore = await boxShadowOf(card);
+    const rem = await page.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).fontSize));
+    // Tighter than the global .card's 1.5rem padding and 1rem gap
+    expect(before).toMatchObject({ paddingTop: `${rem}px`, paddingLeft: `${rem}px`, rowGap: `${rem / 2}px` });
+
+    await card.hover();
+    expect((await style()).transform).toBe(before.transform);
+    expect(await boxShadowOf(card)).toBe(shadowBefore);
   });
 
   test('learning source links point to expected URLs', async ({ page }) => {

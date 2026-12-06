@@ -6,7 +6,7 @@
 	My development setup has been documented here: <ExternalLink
 			linkData={{
 				href: "https://github.com/BradNut/computer-setup-info/blob/master/environment/Environment.md",
-				ariaLabel: "Bradley Shellnut Computer Setup",
+				ariaLabel: "Computer Setup Info for Bradley Shellnut",
 			}}
 			textData={{
 				text: "Computer Setup Info",

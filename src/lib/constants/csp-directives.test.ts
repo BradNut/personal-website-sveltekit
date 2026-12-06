@@ -1,5 +1,6 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { BANDCAMP_IMAGE_ORIGIN, CSP_REPORT_PATH, createCspDirectives, SPOTLIGHT_ORIGIN } from './csp-directives.ts';
+import { BANDCAMP_IMAGE_ORIGIN, CSP_REPORT_PATH, createCspDirectives, SPOTLIGHT_ORIGIN, scriptHash } from './csp-directives.ts';
 
 const umamiUrl = 'https://umami.test/script.js';
 const sentryDsn = 'https://publickey@bugsink.test/1';
@@ -55,5 +56,19 @@ describe('createCspDirectives', () => {
 
   it('sends violation reports to the report endpoint', () => {
     expect(createCspDirectives()['report-uri']).toEqual([CSP_REPORT_PATH]);
+  });
+});
+
+describe('inline script hashes', () => {
+  it('allows each inline script by the SHA-256 hash of its exact text', () => {
+    const script = 'console.log("hi");';
+    const expected = `sha256-${createHash('sha256').update(script).digest('base64')}`;
+
+    expect(scriptHash(script)).toBe(expected);
+    expect(createCspDirectives({ inlineScripts: [script] })['script-src']).toEqual(['self', expected]);
+  });
+
+  it('changes the hash when the script text changes at all', () => {
+    expect(scriptHash('a();')).not.toBe(scriptHash('a(); '));
   });
 });

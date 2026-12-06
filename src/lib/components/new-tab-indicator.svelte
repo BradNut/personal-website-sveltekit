@@ -21,7 +21,10 @@
 </span>
 
 <style lang="postcss">
+	/* Positioned so the hidden announcement is placed and clipped inside the link, even in a scroll box.
+	   Otherwise it anchors to the page and can stick out past the footer (the phone album list did). */
 	.new-tab-indicator {
+		position: relative;
 		display: inline-flex;
 		align-self: flex-start;
 		vertical-align: super;

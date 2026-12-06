@@ -79,7 +79,7 @@ test.describe('Uses page', () => {
     await expect(devSection).toBeVisible();
 
     const expectedLinks = [
-      /Open\s+Bradley Shellnut Computer Setup\s+externally/i,
+      /Open\s+Computer Setup Info for Bradley Shellnut\s+externally/i,
       /Open\s+Dotfiles\s+externally/i,
       /Open\s+Ghostty\s+externally/i,
       /Open\s+Starship\s+externally/i,
@@ -113,11 +113,11 @@ test.describe('Uses page: accordion trigger states', () => {
 
     const borderOf = () => trigger.evaluate((el) => getComputedStyle(el).borderTopColor);
     expect(await backgroundOf(trigger)).toBe('rgba(0, 0, 0, 0)');
-    const linkHover = await resolveColor(page, '--linkHover');
-    expect(await borderOf()).not.toBe(linkHover);
+    const accent = await resolveColor(page, '--accentStroke');
+    expect(await borderOf()).not.toBe(accent);
 
     await trigger.hover();
-    await expect.poll(borderOf).toBe(linkHover);
+    await expect.poll(borderOf).toBe(accent);
     expect(await backgroundOf(trigger)).toBe('rgba(0, 0, 0, 0)');
   });
 });

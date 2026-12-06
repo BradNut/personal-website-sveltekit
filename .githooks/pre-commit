@@ -1,5 +1,5 @@
 #!/bin/sh
-# Fast checks on staged files only: env-file guard, varlock secret scan, Biome format + lint, then the pinned-refs guard.
+# Fast checks on staged files only: env-file guard, varlock secret scan, Biome format + lint, then the pinned-refs and color-token guards.
 set -e
 cd "$(git rev-parse --show-toplevel)"
 
@@ -15,3 +15,4 @@ node_modules/.bin/biome check --staged --no-errors-on-unmatched --colors=off || 
 }
 
 node scripts/check-pinned-refs.mjs
+node scripts/check-color-tokens.mjs

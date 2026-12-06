@@ -6,7 +6,8 @@ test.describe('App shell', () => {
       await page.emulateMedia({ colorScheme });
       await page.goto('/');
 
-      await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+      // mode-watcher (the Color Scheme Choice) always writes an empty data-theme; no theme may be set in it
+      expect(await page.locator('html').getAttribute('data-theme')).toBeFalsy();
       expect(await page.evaluate(() => localStorage.getItem('theme'))).toBeNull();
     });
   }

@@ -76,7 +76,7 @@
 		padding: 0.2rem;
 		font-weight: 600;
 		text-align: center;
-		color: var(--lightShade);
+		color: var(--bodyCopyColor);
 	}
 
 	.footer-list {
@@ -93,7 +93,7 @@
 		transition: color 0.2s ease;
 
 		&:hover {
-			color: var(--linkHover);
+			color: var(--accentStroke);
 		}
 	}
 </style>

@@ -25,7 +25,7 @@
 	} = $props();
 </script>
 
-<div class="portfolio">
+<div class="portfolio card">
 	<div class="portfolio-picture">
 		<h2>{name}</h2>
 		<enhanced:img {src} {style} {alt} fetchpriority={fetchPriority} {loading} />
@@ -56,9 +56,6 @@
 		margin: 2rem auto;
 		gap: 2rem;
 		padding: 1.5rem;
-		background: rgba(255, 255, 255, 0.02);
-		border-radius: 12px;
-		border: 1px solid rgba(255, 255, 255, 0.05);
 
 		@media (width <= 1200px) {
 			grid-template-columns: minmax(200px, 500px);
@@ -87,8 +84,8 @@
 	}
 
 	:global(.project-links a) {
-		background: rgba(255, 255, 255, 0.05);
-		border: 1px solid rgba(255, 255, 255, 0.1);
+		background: var(--overlaySoft);
+		border: 1px solid var(--overlayStrong);
 		border-radius: 8px;
 		padding: 0.75rem 1.25rem;
 		font-weight: 500;
@@ -98,10 +95,10 @@
 		gap: 0.75rem;
 
 		&:hover {
-			background: rgba(255, 255, 255, 0.1);
-			border-color: var(--shellYellow);
+			background: var(--overlayStrong);
+			border-color: var(--accentStroke);
 			transform: translateY(-2px);
-			box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+			box-shadow: var(--level-hover);
 		}
 
 		&:active {

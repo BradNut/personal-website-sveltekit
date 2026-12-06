@@ -60,7 +60,7 @@
 					height: 2px;
 					bottom: -0.5px;
 					left: 0px;
-					background: var(--linkHover);
+					background: var(--accentStroke);
 					transition: transform 0.3s ease 0s;
 					transform: scale(var(--scale));
 				}

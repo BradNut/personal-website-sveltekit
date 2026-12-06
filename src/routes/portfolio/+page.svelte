@@ -124,13 +124,13 @@
 
 	:global([data-state="active"]) {
 		span {
-			border-bottom: 2px solid var(--shellYellow);
+			border-bottom: 2px solid var(--accentStroke);
 		}
 	}
 
 	:global([data-state="inactive"]) {
 		span {
-			border-bottom: 2px solid var(--white);
+			border-bottom: 2px solid var(--headingColor);
 		}
 	}
 
@@ -140,7 +140,7 @@
 
 	:global(.portfolio-details h3) {
 		margin-bottom: 0.75rem;
-		color: var(--shellYellow);
+		color: var(--accentStroke);
 	}
 
 	:global(.portfolio-details ul) {

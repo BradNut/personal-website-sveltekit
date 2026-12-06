@@ -150,7 +150,7 @@
 		<li>
 			Custom NAS Server used as a <ExternalLink
 				textData={{ text: "Plex Machine", showIcon: true, location: "left" }}
-				linkData={{ href: "https://www.plex.tv/", ariaLabel: "Plex" }}
+				linkData={{ href: "https://www.plex.tv/", ariaLabel: "Plex Machine" }}
 			/>
 		</li>
 	</ul>
@@ -158,7 +158,7 @@
 
 <style lang="postcss">
 	:global(.privacy-separator) {
-		background-color: var(--lightHairLine);
+		background-color: var(--hairlineColor);
 		width: 100%;
 		height: 1px;
 		border: none;

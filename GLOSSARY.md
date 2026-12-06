@@ -21,3 +21,21 @@ _Avoid_: Valid tag, article tag
 **Current Page**:
 The page of the article list a reader is viewing. It is the only pagination item that looks selected. Hovering over or clicking any other item, including Previous and Next, never makes that item look like the Current Page.
 _Avoid_: Selected page, active page
+
+### Appearance
+
+**Color Scheme**:
+Whether the site renders light or dark. It follows the reader's Color Scheme Choice, or their OS setting when the choice is System. Dark is the default when the OS states no preference.
+_Avoid_: Theme, mode, light version, dark mode
+
+**Color Scheme Choice**:
+The option a reader picked in the color scheme toggle: Light, Dark or System. It is remembered in the reader's browser.
+_Avoid_: Mode, theme preference, setting
+
+**System Color Scheme**:
+The toggle option that leaves the choice to the reader's OS setting instead of fixing it to Light or Dark.
+_Avoid_: Auto, default
+
+**Card**:
+A raised surface that holds one item, such as an article, a Learning Source, a project or an album, so it reads as separate from the page and from its neighbors. Every card shares the same look in both Color Schemes. Each kind of card sets its own content layout.
+_Avoid_: Tile, box, panel

@@ -1,7 +1,9 @@
-// A dependency-free stand-in for the Wallabag API, run by Playwright as a web server so e2e tests see a
-// fixed set of favorite articles. Articles are fetched server-side, so `page.route` cannot mock them.
-// Usage: node tests/helpers/fake-wallabag/server.mjs <port>
+// A dependency-free stand-in for the Wallabag API and a Bandcamp collection page, run by Playwright as a
+// web server so e2e tests see a fixed set of favorite articles and albums. Both are fetched server-side,
+// so `page.route` cannot mock them.
+// Usage: node tests/helpers/fake-services/server.mjs <port>
 import { createServer } from 'node:http';
+import { BANDCAMP_USERNAME, collectionPage } from './albums.mjs';
 import { entriesTagged } from './entries.mjs';
 
 const ACCESS_TOKEN = 'fake-wallabag-access-token';
@@ -52,6 +54,12 @@ const server = createServer((request, response) => {
     return;
   }
 
+  if (request.method === 'GET' && url.pathname === `/${BANDCAMP_USERNAME}`) {
+    response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    response.end(collectionPage());
+    return;
+  }
+
   // Playwright polls this to know the server is up
   if (request.method === 'GET' && url.pathname === '/healthz') {
     response.writeHead(204);
@@ -64,7 +72,7 @@ const server = createServer((request, response) => {
 
 const port = Number(process.argv[2]);
 if (!Number.isInteger(port) || port < 1) {
-  console.error('Usage: node tests/helpers/fake-wallabag/server.mjs <port>');
+  console.error('Usage: node tests/helpers/fake-services/server.mjs <port>');
   process.exit(1);
 }
-server.listen(port, '127.0.0.1', () => console.info(`Fake Wallabag listening on http://127.0.0.1:${port}`));
+server.listen(port, '127.0.0.1', () => console.info(`Fake services listening on http://127.0.0.1:${port}`));

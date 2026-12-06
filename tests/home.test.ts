@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { FAKE_BANDCAMP } from './helpers/fake-services/fixture.ts';
 import { registerLayoutNavTests } from './helpers/layout-nav-tests';
 
 test.describe('Home page', () => {
@@ -40,13 +41,30 @@ test.describe('Home page', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'Favorite Articles' })).toBeVisible();
   });
 
-  test('renders Bandcamp albums (max 6)', async ({ page }) => {
+  test('renders the first six Bandcamp albums', async ({ page }) => {
     await page.goto('/');
-    const albumImages = page.locator('.albumsStyles .album-artwork');
-    const count = await albumImages.count();
-    // In CI, external APIs may not be available, so we allow 0 albums
-    expect(count).toBeGreaterThanOrEqual(0);
-    expect(count).toBeLessThanOrEqual(6);
+    const albums = page.locator('.albumsStyles .album-link');
+    await expect(albums).toHaveCount(FAKE_BANDCAMP.shownAlbums.length);
+    for (const [index, album] of FAKE_BANDCAMP.shownAlbums.entries()) {
+      await expect(albums.nth(index)).toHaveAttribute('href', album.url);
+      await expect(albums.nth(index)).toContainText(album.artist);
+    }
+  });
+
+  test.describe('on a phone', () => {
+    // Below 575px wide the album list becomes a scroll box
+    test.use({ viewport: { width: 412, height: 839 } });
+
+    test('the page ends at the footer, with nothing from the album scroll box below it', async ({ page }) => {
+      await page.goto('/', { waitUntil: 'networkidle' });
+      await expect(page.locator('.albumsStyles .album-link')).toHaveCount(FAKE_BANDCAMP.shownAlbums.length);
+
+      const { pageHeight, footerBottom } = await page.evaluate(() => ({
+        pageHeight: document.documentElement.scrollHeight,
+        footerBottom: Math.ceil(document.querySelector('footer')?.getBoundingClientRect().bottom ?? 0) + window.scrollY,
+      }));
+      expect(pageHeight).toBeLessThanOrEqual(footerBottom);
+    });
   });
 
   test('renders the three newest favorite article cards', async ({ page }) => {

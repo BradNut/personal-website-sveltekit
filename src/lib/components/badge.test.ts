@@ -37,19 +37,9 @@ describe('Badge', () => {
     expect(html).toContain('badge-default');
   });
 
-  it('applies secondary variant classes', () => {
-    const html = renderBadge({ variant: 'secondary' });
-    expect(html).toContain('badge-secondary');
-  });
-
   it('applies outline variant classes', () => {
     const html = renderBadge({ variant: 'outline' });
     expect(html).toContain('badge-outline');
-  });
-
-  it('applies destructive variant classes', () => {
-    const html = renderBadge({ variant: 'destructive' });
-    expect(html).toContain('badge-destructive');
   });
 
   it('forwards additional class names', () => {

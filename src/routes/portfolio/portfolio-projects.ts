@@ -74,7 +74,7 @@ export const portfolioProjects: PortfolioProject[] = [
     alt: 'Picture of NextJS Wedding Website',
     style: 'max-height: 550px;',
     externalLinks: [
-      link('external', 'View Site', 'View live wedding site demo', 'https://weddingsite-six.vercel.app/'),
+      link('external', 'View Site', 'View Site: live wedding site demo', 'https://weddingsite-six.vercel.app/'),
       link('github', 'GitHub repository', 'View GitHub repository for the wedding site', 'https://github.com/BradNut/weddingsite'),
     ],
     techStack: [
@@ -100,7 +100,7 @@ export const portfolioProjects: PortfolioProject[] = [
       link(
         'github',
         'Link to an archive snapshot',
-        'Archive of bradleyshellnut.com',
+        'Link to an archive snapshot of bradleyshellnut.com',
         'https://web.archive.org/web/20201205233507/https://bradleyshellnut.com/about',
       ),
     ],

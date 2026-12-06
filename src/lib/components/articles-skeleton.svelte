@@ -40,12 +40,15 @@ const placeholders = $derived.by(() => Array.from({ length: count }));
     padding: 0.25rem 0.5rem;
   }
   .skeleton {
+    display: grid;
+    gap: 1rem;
+    max-width: var(--cardWidthMax);
     position: relative;
     overflow: hidden;
     border-radius: 8px;
     padding: 1rem;
-    border: 1px solid var(--grey, #e5e7eb);
-    background: #0f172a0d;
+    border: 1px solid var(--lineColor);
+    background: var(--skeletonBg);
   }
 
   .skeleton-text {
@@ -54,9 +57,9 @@ const placeholders = $derived.by(() => Array.from({ length: count }));
     border-radius: 6px;
     background: linear-gradient(
       90deg,
-      rgba(148, 163, 184, 0.18) 0%,
-      rgba(148, 163, 184, 0.35) 50%,
-      rgba(148, 163, 184, 0.18) 100%
+      var(--skeletonShimmer) 0%,
+      var(--skeletonShimmerPeak) 50%,
+      var(--skeletonShimmer) 100%
     );
     background-size: 200% 100%;
     animation: shimmer 1.2s ease-in-out infinite;

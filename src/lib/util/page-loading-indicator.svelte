@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { LoaderCircle } from "@lucide/svelte";
+	import { prefersReducedMotion } from "svelte/motion";
 	import { beforeNavigate, onNavigate } from "$app/navigation";
 
 	let visible = $state(false);
@@ -12,8 +13,9 @@
 	const increment = 1;
 	let interval: ReturnType<typeof setInterval> | null = null;
 
+	// The indicator is non-essential motion, so readers who prefer reduced motion never see it.
 	beforeNavigate(({ shallow, type }) => {
-		if (shallow && type === 'goto') return;
+		if ((shallow && type === 'goto') || prefersReducedMotion.current) return;
 
 		// Start the progress bar immediately when navigation begins
 		visible = true;
@@ -36,7 +38,7 @@
 	});
 
 	onNavigate((navigation) => {
-		if (navigation.shallow && navigation.type === 'goto') return;
+		if ((navigation.shallow && navigation.type === 'goto') || prefersReducedMotion.current) return;
 
 		let start = performance.now();
 
@@ -68,7 +70,7 @@
 
 <style lang="postcss">
 	.progress {
-		background: var(--lightGrey);
+		background: var(--textColor);
 		position: fixed;
 		top: 0;
 		left: 0;
@@ -91,7 +93,7 @@
 
 	:global(.loader-icon) {
 		animation: spin 1s linear infinite;
-		color: var(--lightGrey);
+		color: var(--textColor);
 	}
 
 	@keyframes spin {

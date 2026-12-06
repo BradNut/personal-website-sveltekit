@@ -43,7 +43,7 @@
 		</p>
 		<ul class="learning-sources">
 			{#each learningSources as source (source.name)}
-				<li class="source-card">
+				<li class="card source-card">
 					<h3 class="source-name">
 						<ExternalLink
 							textData={{ text: source.name, showIcon: true, location: "left" }}
@@ -122,7 +122,7 @@
 	}
 
 	:global(.about-separator) {
-		background-color: var(--lightHairLine);
+		background-color: var(--hairlineColor);
 		width: 100%;
 		height: 1px;
 		border: none;
@@ -169,13 +169,12 @@
 		}
 	}
 
+	/* The surface comes from the global .card; this is the learning source card's own, compact layout */
 	.source-card {
 		display: grid;
 		align-content: start;
 		gap: 0.5rem;
 		padding: 1rem;
-		background-color: var(--cardBg);
-		border-radius: var(--borderRadius);
 	}
 
 	.source-name {

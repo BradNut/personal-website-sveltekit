@@ -40,6 +40,14 @@ function resolveCssColor(page: Page, value: string): Promise<string> {
   }, value);
 }
 
+/**
+ * Opens `path` and waits until the client router has loaded. In WebKit, a click that lands while
+ * SvelteKit is still hydrating can be dropped, so the URL never changes.
+ */
+async function gotoHydrated(page: Page, path: string) {
+  await page.goto(path, { waitUntil: 'networkidle' });
+}
+
 async function clickFooterLink(page: Page, name: string) {
   const link = page.getByRole('navigation', { name: 'footer navigation' }).getByRole('link', { name, exact: true });
   await link.scrollIntoViewIfNeeded();
@@ -57,9 +65,9 @@ export async function expectOnlyCurrentHeaderLink(page: Page, name: string) {
  * Call inside a `test.describe` block.
  */
 export function registerLayoutNavTests({ path, activeLink, hoverLink }: LayoutNavOptions) {
-  test('header/footer links hover: color becomes shellYellow', async ({ page }) => {
+  test('header/footer links hover: color becomes the accent', async ({ page }) => {
     await page.goto(path);
-    const shellYellow = await resolveCssColor(page, 'var(--shellYellow)');
+    const accent = await resolveCssColor(page, 'var(--accentStroke)');
 
     for (const area of NAV_AREAS) {
       const nav = page.locator(area);
@@ -74,7 +82,7 @@ export function registerLayoutNavTests({ path, activeLink, hoverLink }: LayoutNa
       await page.waitForTimeout(300);
       const after = await link.evaluate((el) => getComputedStyle(el).color);
 
-      expect(after).toBe(shellYellow);
+      expect(after).toBe(accent);
       expect(after).not.toBe(before);
     }
   });
@@ -97,7 +105,7 @@ export function registerLayoutNavTests({ path, activeLink, hoverLink }: LayoutNa
   });
 
   test(`header navigation links go to correct routes (from ${path})`, async ({ page }) => {
-    await page.goto(path);
+    await gotoHydrated(page, path);
     const headerNav = page.locator(HEADER_NAV);
 
     // Visit every other page, then return to the starting page.
@@ -119,7 +127,7 @@ export function registerLayoutNavTests({ path, activeLink, hoverLink }: LayoutNa
   });
 
   test(`footer navigation links go to correct routes (from ${path})`, async ({ page }) => {
-    await page.goto(path);
+    await gotoHydrated(page, path);
 
     await clickFooterLink(page, 'Privacy');
     await expect(page).toHaveURL(/\/privacy\/?$/);

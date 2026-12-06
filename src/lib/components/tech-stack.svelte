@@ -57,7 +57,7 @@
     text-decoration: none;
 
     &:hover {
-      color: var(--shellYellow);
+      color: var(--accentStroke);
     }
 
     & svg {

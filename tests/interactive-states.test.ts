@@ -3,22 +3,22 @@ import { expect, test } from '@playwright/test';
 import { backgroundOf, boxShadowOf, colorOf, resolveColor, TRANSPARENT } from './helpers/computed-style.ts';
 
 /**
- * Hovering a pagination item tints its text and edge yellow but never fills it, so it can't be
+ * Hovering a pagination item tints its text and edge with the accent but never fills it, so it can't be
  * mistaken for the Current Page, and the edge is drawn inside the item so its size doesn't change.
  */
 async function expectHoverAccent(page: Page, item: Locator) {
-  const yellow = await resolveColor(page, '--shellYellow');
+  const accent = await resolveColor(page, '--accentStroke');
   const before = await item.boundingBox();
 
   await item.hover();
-  await expect.poll(() => colorOf(item)).toBe(yellow);
+  await expect.poll(() => colorOf(item)).toBe(accent);
   expect(await backgroundOf(item)).toBe(TRANSPARENT);
-  expect(await boxShadowOf(item)).toContain(`${yellow} 0px 0px 0px 1px inset`);
+  expect(await boxShadowOf(item)).toContain(`${accent} 0px 0px 0px 1px inset`);
   expect(await item.boundingBox()).toEqual(before);
 }
 
 test.describe('Interactive states: focus-visible ring', () => {
-  test('Tab to a link shows focus-visible outline with shellYellow color', async ({ page }) => {
+  test('Tab to a link shows focus-visible outline in the focus ring color', async ({ page }) => {
     await page.goto('/');
 
     // Tab to first focusable link
@@ -42,16 +42,7 @@ test.describe('Interactive states: focus-visible ring', () => {
     // Outline offset should be 2px
     expect(styles.outlineOffset).toBe('2px');
 
-    // Resolve shellYellow to compare
-    const shellYellow = await page.evaluate(() => {
-      const probe = document.createElement('div');
-      probe.style.color = 'var(--shellYellow)';
-      document.body.appendChild(probe);
-      const color = getComputedStyle(probe).color;
-      probe.remove();
-      return color;
-    });
-    expect(styles.outlineColor).toBe(shellYellow);
+    expect(styles.outlineColor).toBe(await resolveColor(page, '--focusRing'));
   });
 });
 
@@ -63,13 +54,12 @@ test.describe('Interactive states: global link transition', () => {
     const bodyLink = page.locator('.home p a').first();
     await expect(bodyLink).toBeVisible();
 
-    const transition = await bodyLink.evaluate((el) => {
-      return getComputedStyle(el).transition;
-    });
+    // Poll: on hydration mode-watcher turns every transition off for a frame
+    const transition = () => bodyLink.evaluate((el) => getComputedStyle(el).transition);
 
     // Transition should include color
-    expect(transition).toContain('color');
-    expect(transition).toMatch(/0\.\d+s/);
+    await expect.poll(transition).toContain('color');
+    expect(await transition()).toMatch(/0\.\d+s/);
   });
 });
 
@@ -190,12 +180,11 @@ test.describe('Interactive states: footer nav transition', () => {
     const footerLink = page.locator('footer nav[aria-label="footer navigation"] a').first();
     await expect(footerLink).toBeVisible();
 
-    const transition = await footerLink.evaluate((el) => {
-      return getComputedStyle(el).transition;
-    });
+    // Poll: on hydration mode-watcher turns every transition off for a frame
+    const transition = () => footerLink.evaluate((el) => getComputedStyle(el).transition);
 
-    expect(transition).toContain('color');
-    expect(transition).toMatch(/0\.\d+s/);
+    await expect.poll(transition).toContain('color');
+    expect(await transition()).toMatch(/0\.\d+s/);
   });
 });
 
@@ -207,19 +196,31 @@ test.describe('Interactive states: ContactHub color transition', () => {
     const hubIcon = page.locator('.hub-icon').first();
     await expect(hubIcon).toBeVisible();
 
-    const transitionProperty = await hubIcon.evaluate((el) => {
-      return getComputedStyle(el).transitionProperty;
-    });
+    // Should include both transform and color (or 'all' which covers both). Poll: on hydration
+    // mode-watcher turns every transition off for a frame
+    await expect
+      .poll(async () => {
+        const transitionProperty = await hubIcon.evaluate((el) => getComputedStyle(el).transitionProperty);
+        return transitionProperty === 'all' || (transitionProperty.includes('color') && transitionProperty.includes('transform'));
+      })
+      .toBe(true);
+  });
 
-    // Should include both transform and color (or 'all' which covers both)
-    const coversColorAndTransform =
-      transitionProperty === 'all' || (transitionProperty.includes('color') && transitionProperty.includes('transform'));
-    expect(coversColorAndTransform).toBeTruthy();
+  test('every social hub icon hovers to the accent, never a low-contrast brand color', async ({ page }) => {
+    await page.goto('/');
+    const accent = await resolveColor(page, '--accentStroke');
+    const icons = page.locator('footer .hub-icon');
+    expect(await icons.count()).toBeGreaterThan(0);
+
+    for (const icon of await icons.all()) {
+      await icon.hover();
+      await expect.poll(() => colorOf(icon)).toBe(accent);
+    }
   });
 });
 
 test.describe('Interactive states: pagination current page', () => {
-  test('current page is filled yellow with dark bold text', async ({ page }) => {
+  test('current page is filled with the accent and dark bold text', async ({ page }) => {
     await page.goto('/articles/1');
     const current = page.locator('.top-pagination [data-pagination-page][aria-current="page"]');
     await expect(current).toHaveCount(1);
@@ -228,12 +229,12 @@ test.describe('Interactive states: pagination current page', () => {
       const cs = getComputedStyle(el);
       return { background: cs.backgroundColor, color: cs.color, weight: cs.fontWeight };
     });
-    expect(styles.background).toBe(await resolveColor(page, '--shellYellow'));
-    expect(styles.color).toBe(await resolveColor(page, '--black'));
+    expect(styles.background).toBe(await resolveColor(page, '--accentFill'));
+    expect(styles.color).toBe(await resolveColor(page, '--onAccentFill'));
     expect(styles.weight).toBe('700');
   });
 
-  test('hovering a non-current page shows yellow text and edge without looking like the Current Page', async ({ page }) => {
+  test('hovering a non-current page shows accent text and edge without looking like the Current Page', async ({ page }) => {
     await page.goto('/articles/1');
     const other = page.locator('.top-pagination [data-pagination-page]:not([aria-current])').first();
     await expect(other).not.toHaveAttribute('aria-current');
@@ -265,13 +266,13 @@ test.describe('Interactive states: pagination current page', () => {
     const current = top.locator('[aria-current="page"]');
     await expect(current).toHaveText('2');
 
-    const yellow = await resolveColor(page, '--shellYellow');
-    await expect.poll(() => backgroundOf(current)).toBe(yellow);
+    const fill = await resolveColor(page, '--accentFill');
+    await expect.poll(() => backgroundOf(current)).toBe(fill);
     expect(await backgroundOf(next)).toBe(TRANSPARENT);
     expect(
       await top
         .locator('[data-pagination-prev], [data-pagination-next], [data-pagination-page]')
-        .evaluateAll((els, fill) => els.filter((el) => getComputedStyle(el).backgroundColor === fill).length, yellow),
+        .evaluateAll((els, accentFill) => els.filter((el) => getComputedStyle(el).backgroundColor === accentFill).length, fill),
     ).toBe(1);
   });
 
@@ -291,7 +292,7 @@ test.describe('Interactive states: pagination prev/next hover', () => {
     { name: 'next', path: '/articles/2', selector: '[data-pagination-next]' },
     { name: 'previous', path: '/articles/2', selector: '[data-pagination-prev]' },
   ]) {
-    test(`enabled ${name} button on ${path} shows yellow text and edge on hover, never a fill`, async ({ page }) => {
+    test(`enabled ${name} button on ${path} shows accent text and edge on hover, never a fill`, async ({ page }) => {
       await page.goto(path);
       const button = page.locator(`.top-pagination ${selector}`);
       await expect(button).toBeEnabled();
@@ -381,7 +382,7 @@ test.describe('Interactive states: pagination layout', () => {
 });
 
 test.describe('Interactive states: pagination focus', () => {
-  test('keyboard focus draws a yellow outline inside the button', async ({ page }) => {
+  test('keyboard focus draws a focus ring outline inside the button', async ({ page }) => {
     await page.goto('/articles/2');
     const prev = page.locator('.top-pagination [data-pagination-prev]');
     await prev.focus();
@@ -400,13 +401,13 @@ test.describe('Interactive states: pagination focus', () => {
       };
     });
     expect(outline.style).toBe('solid');
-    expect(outline.color).toBe(await resolveColor(page, '--shellYellow'));
+    expect(outline.color).toBe(await resolveColor(page, '--focusRing'));
     expect(outline.width).toBeGreaterThanOrEqual(2);
     // Inside the button, so the bar's border and rounded corners can't hide it
     expect(outline.offset).toBeLessThanOrEqual(-outline.width);
   });
 
-  test('keyboard focus on the Current Page stays visible against its yellow fill', async ({ page }) => {
+  test('keyboard focus on the Current Page stays visible against its accent fill', async ({ page }) => {
     await page.goto('/articles/2');
     const current = page.locator('.top-pagination [aria-current="page"]');
     await current.focus();
@@ -419,7 +420,7 @@ test.describe('Interactive states: pagination focus', () => {
       return { outline: cs.outlineColor, fill: cs.backgroundColor };
     });
     expect(outline).not.toBe(fill);
-    expect(outline).toBe(await resolveColor(page, '--black'));
+    expect(outline).toBe(await resolveColor(page, '--onAccentFill'));
   });
 
   test('a mouse click leaves no outline on the clicked button', async ({ page }) => {
