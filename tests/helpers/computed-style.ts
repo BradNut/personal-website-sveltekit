@@ -29,3 +29,20 @@ export function colorOf(locator: Locator): Promise<string> {
 export function boxShadowOf(locator: Locator): Promise<string> {
   return locator.evaluate((el) => getComputedStyle(el).boxShadow);
 }
+
+/** The element's computed `border-radius`. */
+export function borderRadiusOf(locator: Locator): Promise<string> {
+  return locator.evaluate((el) => getComputedStyle(el).borderRadius);
+}
+
+/** The computed surface (shadow, fill, radius) of a bare element with `className`, e.g. the global `card`. */
+export function surfaceOfClass(page: Page, className: string): Promise<{ boxShadow: string; backgroundColor: string; borderRadius: string }> {
+  return page.evaluate((name) => {
+    const probe = document.createElement('div');
+    probe.className = name;
+    document.body.appendChild(probe);
+    const { boxShadow, backgroundColor, borderRadius } = getComputedStyle(probe);
+    probe.remove();
+    return { boxShadow, backgroundColor, borderRadius };
+  }, className);
+}
