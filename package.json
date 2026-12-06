@@ -25,13 +25,15 @@
     "organize": "biome check --write --formatter-enabled=false --linter-enabled=false .",
     "storybook": "storybook dev -p 6006",
     "test:integration": "playwright test",
-    "test:unit": "ENVIRONMENT=test vitest"
+    "test:unit": "ENVIRONMENT=test vitest",
+    "test:perf": "node scripts/lighthouse.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@biomejs/biome": "^2.6.10",
     "@chromatic-com/storybook": "^5.6.1",
     "@internationalized/date": "^3.12.4",
+    "@lhci/cli": "^0.16.1",
     "@playwright/test": "^1.65.2",
     "@storybook/addon-a11y": "^10.6.10",
     "@storybook/addon-docs": "^10.6.10",

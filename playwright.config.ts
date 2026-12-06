@@ -1,5 +1,6 @@
 import type { PlaywrightTestConfig } from '@playwright/test';
-import { ARTICLES_PER_PAGE, FAKE_BANDCAMP, FAKE_WALLABAG } from './tests/helpers/fake-services/fixture.ts';
+import { E2E_SERVER_ENV } from './tests/helpers/e2e-env.ts';
+import { FAKE_WALLABAG } from './tests/helpers/fake-services/fixture.ts';
 
 const config: PlaywrightTestConfig = {
   webServer: [
@@ -14,28 +15,8 @@ const config: PlaywrightTestConfig = {
       timeout: 180_000,
       // Never reuse a running server: it could be reading real Wallabag data instead of the fake.
       reuseExistingServer: false,
-      // Overrides any shell or CI value, so e2e always reads the fake Wallabag's and Bandcamp's fixtures with Redis off.
-      // Every other value varlock requires is a fake, non-secret one (as in CI), so a plain local run needs no vault.
-      env: {
-        ENVIRONMENT: 'test',
-        BANDCAMP_URL: FAKE_BANDCAMP.url,
-        BANDCAMP_USERNAME: FAKE_BANDCAMP.username,
-        PUBLIC_SITE_URL: 'https://example.test',
-        PUBLIC_URL: 'https://localhost:5173',
-        PUBLIC_SENTRY_URL: 'https://sentry.test',
-        PUBLIC_UMAMI_URL: 'https://umami.test/script.js',
-        PUBLIC_UMAMI_ID: 'test-umami-id',
-        REDIS_URI: 'redis://localhost:6379',
-        SENTRY_AUTH_TOKEN: 'test-sentry-token',
-        SENTRY_BACKEND_URL: 'https://sentry-backend.test',
-        WALLABAG_URL: FAKE_WALLABAG.url,
-        WALLABAG_CLIENT_ID: 'fake-client-id',
-        WALLABAG_CLIENT_SECRET: 'fake-client-secret',
-        WALLABAG_USERNAME: 'fake-user',
-        WALLABAG_PASSWORD: 'fake-password',
-        PAGE_SIZE: `${ARTICLES_PER_PAGE}`,
-        USE_REDIS_CACHE: 'false',
-      },
+      // The fake services' env, with Redis off (see e2e-env.ts).
+      env: E2E_SERVER_ENV,
     },
   ],
   testDir: 'tests',

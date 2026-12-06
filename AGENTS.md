@@ -9,6 +9,7 @@ Personal website. SvelteKit 3, Svelte 5, TypeScript strict, Bits UI. Styling: Po
 - `pnpm check`: `svelte-kit sync` + `svelte-check` (loads env through varlock).
 - `pnpm lint`: `biome check .`, the same check CI runs. `pnpm format` formats in place.
 - `pnpm test:unit`: Vitest. `pnpm test:integration`: Playwright. `pnpm test:scripts`: repo guard scripts.
+- `pnpm test:perf`: builds, serves against the fake services and runs Lighthouse CI (mobile and desktop) with the thresholds in `lighthouserc.json`; reports in `.lighthouseci/`.
 - `pnpm check:pinned-refs`: GitHub Actions and images are pinned to digests.
 - `pnpm check:color-tokens`: components use role color tokens, not palette tokens or literal colors.
 
