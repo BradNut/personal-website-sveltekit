@@ -7,6 +7,13 @@ Use these rules for test work.
 - Unit tests: `pnpm test:unit` (Vitest, `ENVIRONMENT=test` so varlock loads `.env.test`)
 - Integration tests: `pnpm test:integration` (Playwright)
 - Repo guard scripts: `pnpm test:scripts` (`node --test`)
+- Performance: `pnpm test:perf` (Lighthouse CI, `scripts/lighthouse.mjs`)
+
+## Performance and accessibility
+
+- Accessibility is gated by the axe sweep in `tests/color-scheme.test.ts`: every route meets WCAG 2.2 AA in both Color Schemes. Add new routes to its `PAGES`.
+- `pnpm test:perf` builds the site with the e2e env (`tests/helpers/e2e-env.ts`), serves it against the fake services and runs Lighthouse three times per route on mobile and desktop. `lighthouserc.json` holds the routes and the thresholds (category scores, LCP, CLS, TBT), asserted on the median run. Open `.lighthouseci/<form factor>/*.html` for the full reports.
+- Umami and Sentry load a stub from the fake services during Lighthouse runs, so the real analytics script's cost and INP only show in field data (PageSpeed Insights or CrUX for the live site).
 
 ## File layout
 

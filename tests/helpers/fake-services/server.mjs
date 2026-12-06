@@ -1,6 +1,7 @@
 // A dependency-free stand-in for the Wallabag API and a Bandcamp collection page, run by Playwright as a
 // web server so e2e tests see a fixed set of favorite articles and albums. Both are fetched server-side,
-// so `page.route` cannot mock them.
+// so `page.route` cannot mock them. Lighthouse runs also load a stub Umami script and post Sentry envelopes
+// here (see `scripts/lighthouse.mjs`), so the browser logs no errors for analytics hosts that do not exist.
 // Usage: node tests/helpers/fake-services/server.mjs <port>
 import { createServer } from 'node:http';
 import { BANDCAMP_USERNAME, collectionPage } from './albums.mjs';
@@ -57,6 +58,22 @@ const server = createServer((request, response) => {
   if (request.method === 'GET' && url.pathname === `/${BANDCAMP_USERNAME}`) {
     response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     response.end(collectionPage());
+    return;
+  }
+
+  if (request.method === 'GET' && url.pathname === '/umami/script.js') {
+    response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
+    response.end('');
+    return;
+  }
+
+  // The browser Sentry SDK posts envelopes cross-origin with a simple request, so it needs no preflight.
+  if (request.method === 'POST' && /^\/api\/\d+\/envelope\/$/.test(url.pathname)) {
+    request.resume();
+    request.on('end', () => {
+      response.writeHead(200, { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' });
+      response.end('{}');
+    });
     return;
   }
 
