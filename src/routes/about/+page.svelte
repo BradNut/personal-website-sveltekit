@@ -43,7 +43,7 @@
 		</p>
 		<ul class="learning-sources">
 			{#each learningSources as source (source.name)}
-				<li class="source-card">
+				<li class="card source-card">
 					<h3 class="source-name">
 						<ExternalLink
 							textData={{ text: source.name, showIcon: true, location: "left" }}
@@ -169,13 +169,11 @@
 		}
 	}
 
+	/* Background, shadow and radius come from the global .card; these cards sit in a multi-column grid, so they stay tighter */
 	.source-card {
-		display: grid;
 		align-content: start;
 		gap: 0.5rem;
 		padding: 1rem;
-		background-color: var(--cardBg);
-		border-radius: var(--borderRadius);
 	}
 
 	.source-name {

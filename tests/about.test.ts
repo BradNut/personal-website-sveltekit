@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { resolveColor } from './helpers/computed-style.ts';
+import { backgroundOf, boxShadowOf, resolveColor } from './helpers/computed-style.ts';
 import { registerLayoutNavTests } from './helpers/layout-nav-tests';
 
 test.describe('About page', () => {
@@ -55,6 +55,53 @@ test.describe('About page', () => {
     const list = page.locator('ul.learning-sources');
     await expect(list).toBeVisible();
     await expect(list.locator('> li.source-card')).toHaveCount(6);
+  });
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`learning source cards share the global card surface in ${colorScheme} mode`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto('/about');
+      // A bare global .card, the surface the Favorite Articles cards use
+      const surface = await page.evaluate(() => {
+        const probe = document.createElement('div');
+        probe.className = 'card';
+        document.body.appendChild(probe);
+        const { boxShadow, backgroundColor, borderRadius } = getComputedStyle(probe);
+        probe.remove();
+        return { boxShadow, backgroundColor, borderRadius };
+      });
+      expect(surface.boxShadow).not.toBe('none');
+
+      const cards = page.locator('ul.learning-sources > li.source-card');
+      const count = await cards.count();
+      expect(count).toBeGreaterThan(0);
+      for (let i = 0; i < count; i += 1) {
+        const card = cards.nth(i);
+        expect(await boxShadowOf(card)).toBe(surface.boxShadow);
+        expect(await backgroundOf(card)).toBe(surface.backgroundColor);
+        expect(await card.evaluate((el) => getComputedStyle(el).borderRadius)).toBe(surface.borderRadius);
+      }
+    });
+  }
+
+  test('learning source cards keep their compact spacing and do not lift on hover', async ({ page }) => {
+    await page.goto('/about');
+    const card = page.locator('ul.learning-sources > li.source-card').first();
+    const style = () =>
+      card.evaluate((el) => {
+        const { paddingTop, paddingLeft, rowGap, transform } = getComputedStyle(el);
+        return { paddingTop, paddingLeft, rowGap, transform };
+      });
+
+    const before = await style();
+    const shadowBefore = await boxShadowOf(card);
+    const rem = await page.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).fontSize));
+    // Tighter than the global .card's 1.5rem padding and 1rem gap
+    expect(before).toMatchObject({ paddingTop: `${rem}px`, paddingLeft: `${rem}px`, rowGap: `${rem / 2}px` });
+
+    await card.hover();
+    expect((await style()).transform).toBe(before.transform);
+    expect(await boxShadowOf(card)).toBe(shadowBefore);
   });
 
   test('learning source links point to expected URLs', async ({ page }) => {
