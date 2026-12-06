@@ -9,6 +9,9 @@ import { entriesTagged } from './entries.mjs';
 
 const ACCESS_TOKEN = 'fake-wallabag-access-token';
 
+/** The preview server e2e and Lighthouse runs browse; the only origin allowed to post Sentry envelopes here. */
+const APP_ORIGIN = 'http://localhost:4173';
+
 /**
  * @param {import('node:http').ServerResponse} response
  * @param {number} status
@@ -67,11 +70,11 @@ const server = createServer((request, response) => {
     return;
   }
 
-  // The browser Sentry SDK posts envelopes cross-origin with a simple request, so it needs no preflight.
+  // The browser Sentry SDK posts envelopes cross-origin from the app with a simple request, so it needs no preflight.
   if (request.method === 'POST' && /^\/api\/\d+\/envelope\/$/.test(url.pathname)) {
     request.resume();
     request.on('end', () => {
-      response.writeHead(200, { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' });
+      response.writeHead(200, { 'Access-Control-Allow-Origin': APP_ORIGIN, 'Content-Type': 'application/json' });
       response.end('{}');
     });
     return;

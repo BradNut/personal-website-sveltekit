@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import { E2E_SERVER_ENV } from '../tests/helpers/e2e-env.ts';
 import { FAKE_WALLABAG } from '../tests/helpers/fake-services/fixture.ts';
-import { LIGHTHOUSE_ENV, lhciArgs } from './lighthouse.mjs';
+import { APP_URL, LIGHTHOUSE_ENV, lhciArgs } from './lighthouse.mjs';
 
 describe('lhciArgs', () => {
   it('audits mobile on the default profile', () => {
@@ -38,7 +38,7 @@ describe('lighthouserc.json', () => {
   const config = JSON.parse(readFileSync(new URL('../lighthouserc.json', import.meta.url), 'utf8'));
 
   it('audits only the local preview server', () => {
-    for (const url of config.ci.collect.url) assert.equal(new URL(url).origin, 'http://localhost:4173');
+    for (const url of config.ci.collect.url) assert.equal(new URL(url).origin, new URL(APP_URL).origin);
   });
 
   it('gates every category and the lab Core Web Vitals', () => {
@@ -85,10 +85,10 @@ describe('fake services for Lighthouse', () => {
     assert.equal(await response.text(), '');
   });
 
-  it('accepts Sentry envelopes cross-origin', async () => {
+  it('accepts Sentry envelopes from the app origin only', async () => {
     const response = await fetch(`${base}/api/1/envelope/`, { method: 'POST', body: '{}' });
     assert.equal(response.status, 200);
-    assert.equal(response.headers.get('access-control-allow-origin'), '*');
+    assert.equal(response.headers.get('access-control-allow-origin'), new URL(APP_URL).origin);
   });
 
   it('rejects envelopes outside the Sentry path', async () => {
