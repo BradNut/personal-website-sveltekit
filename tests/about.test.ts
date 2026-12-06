@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { backgroundOf, boxShadowOf, resolveColor } from './helpers/computed-style.ts';
+import { backgroundOf, borderRadiusOf, boxShadowOf, resolveColor, surfaceOfClass } from './helpers/computed-style.ts';
 import { registerLayoutNavTests } from './helpers/layout-nav-tests';
 
 test.describe('About page', () => {
@@ -62,14 +62,7 @@ test.describe('About page', () => {
       await page.emulateMedia({ colorScheme });
       await page.goto('/about');
       // A bare global .card, the surface the Favorite Articles cards use
-      const surface = await page.evaluate(() => {
-        const probe = document.createElement('div');
-        probe.className = 'card';
-        document.body.appendChild(probe);
-        const { boxShadow, backgroundColor, borderRadius } = getComputedStyle(probe);
-        probe.remove();
-        return { boxShadow, backgroundColor, borderRadius };
-      });
+      const surface = await surfaceOfClass(page, 'card');
       expect(surface.boxShadow).not.toBe('none');
 
       const cards = page.locator('ul.learning-sources > li.source-card');
@@ -79,7 +72,7 @@ test.describe('About page', () => {
         const card = cards.nth(i);
         expect(await boxShadowOf(card)).toBe(surface.boxShadow);
         expect(await backgroundOf(card)).toBe(surface.backgroundColor);
-        expect(await card.evaluate((el) => getComputedStyle(el).borderRadius)).toBe(surface.borderRadius);
+        expect(await borderRadiusOf(card)).toBe(surface.borderRadius);
       }
     });
   }
