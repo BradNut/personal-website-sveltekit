@@ -34,6 +34,8 @@
 			max-height: 500px;
 			overflow-x: hidden;
 			overflow-y: auto;
+			/* The scroll box clips at its padding edge: leave room for the cards' shadows and hover lift */
+			padding: 1rem;
 
 			scrollbar-width: thin;
 			scrollbar-color: var(--scrollbarThumb) var(--scrollbarTrack);

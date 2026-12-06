@@ -35,3 +35,7 @@ _Avoid_: Mode, theme preference, setting
 **System Color Scheme**:
 The toggle option that leaves the choice to the reader's OS setting instead of fixing it to Light or Dark.
 _Avoid_: Auto, default
+
+**Card**:
+A raised panel that holds one item, such as an article, a learning source, a project or an album, so it reads as separate from the page and from its neighbors. Every card shares the same look in both Color Schemes. Each kind of card sets its own content layout.
+_Avoid_: Tile, box, panel

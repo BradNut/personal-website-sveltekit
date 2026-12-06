@@ -7,7 +7,7 @@
   const { album }: { album: Album } = $props();
 </script>
 
-<div class="albumStyles">
+<div class="albumStyles card">
   <!-- Hand-written: ExternalLink only takes plain text, not artwork and headings -->
   <a
     class="album-link"
@@ -38,6 +38,7 @@
     display: grid;
     justify-content: center;
     text-align: center;
+    padding: 1rem;
     transition: transform 0.3s ease;
 
     /* A grid, so the figure stays a grid item: its auto margins then shrink it to the artwork and center it */

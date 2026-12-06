@@ -40,6 +40,9 @@ const placeholders = $derived.by(() => Array.from({ length: count }));
     padding: 0.25rem 0.5rem;
   }
   .skeleton {
+    display: grid;
+    gap: 1rem;
+    max-width: var(--cardWidthMax);
     position: relative;
     overflow: hidden;
     border-radius: 8px;

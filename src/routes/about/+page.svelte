@@ -169,8 +169,9 @@
 		}
 	}
 
-	/* Background, shadow and radius come from the global .card; these cards sit in a multi-column grid, so they stay tighter */
+	/* The surface comes from the global .card; this is the learning source card's own, compact layout */
 	.source-card {
+		display: grid;
 		align-content: start;
 		gap: 0.5rem;
 		padding: 1rem;
