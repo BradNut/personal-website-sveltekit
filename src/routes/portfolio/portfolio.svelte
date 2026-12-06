@@ -25,7 +25,7 @@
 	} = $props();
 </script>
 
-<div class="portfolio">
+<div class="portfolio card">
 	<div class="portfolio-picture">
 		<h2>{name}</h2>
 		<enhanced:img {src} {style} {alt} fetchpriority={fetchPriority} {loading} />
@@ -56,9 +56,6 @@
 		margin: 2rem auto;
 		gap: 2rem;
 		padding: 1.5rem;
-		background: var(--overlayFaint);
-		border-radius: 12px;
-		border: 1px solid var(--overlaySoft);
 
 		@media (width <= 1200px) {
 			grid-template-columns: minmax(200px, 500px);

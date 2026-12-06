@@ -80,6 +80,10 @@
 
 <style lang="postcss">
   article {
+    display: grid;
+    gap: 1rem;
+    padding: 1.5rem;
+    max-width: var(--cardWidthMax);
     margin: 1.5rem 0;
     transition: transform 0.3s ease, box-shadow 0.3s ease;
 
@@ -90,6 +94,14 @@
 
     & p {
       margin: 0.25rem 0rem;
+    }
+
+    & > :first-child {
+      margin-top: 0;
+    }
+
+    & > :last-child {
+      margin-bottom: 0;
     }
   }
 

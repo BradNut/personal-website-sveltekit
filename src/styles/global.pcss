@@ -278,24 +278,11 @@ figure {
 	cursor: pointer;
 }
 
+/* The shared Card surface (see GLOSSARY.md). Only the look: each kind of card sets its own layout. */
 .card {
-	display: grid;
-	gap: 1rem;
-	padding: 1.5rem;
 	background: var(--cardBg);
 	box-shadow: var(--level-3);
 	border-radius: var(--borderRadius);
-	max-width: var(--cardWidthMax);
-}
-
-/* First item will never have margin top */
-.card > *:first-child {
-	margin-top: 0;
-}
-
-/* Last item will never have margin bottom */
-.card > *:last-child {
-	margin-bottom: 0;
 }
 
 /* Readers who prefer reduced motion get every state change at once: no animations, transitions or

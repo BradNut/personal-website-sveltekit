@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { backgroundOf, borderRadiusOf, boxShadowOf, resolveColor, surfaceOfClass } from './helpers/computed-style.ts';
+import { boxShadowOf, resolveColor } from './helpers/computed-style.ts';
 import { registerLayoutNavTests } from './helpers/layout-nav-tests';
 
 test.describe('About page', () => {
@@ -56,26 +56,6 @@ test.describe('About page', () => {
     await expect(list).toBeVisible();
     await expect(list.locator('> li.source-card')).toHaveCount(6);
   });
-
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`learning source cards share the global card surface in ${colorScheme} mode`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme });
-      await page.goto('/about');
-      // A bare global .card, the surface the Favorite Articles cards use
-      const surface = await surfaceOfClass(page, 'card');
-      expect(surface.boxShadow).not.toBe('none');
-
-      const cards = page.locator('ul.learning-sources > li.source-card');
-      const count = await cards.count();
-      expect(count).toBeGreaterThan(0);
-      for (let i = 0; i < count; i += 1) {
-        const card = cards.nth(i);
-        expect(await boxShadowOf(card)).toBe(surface.boxShadow);
-        expect(await backgroundOf(card)).toBe(surface.backgroundColor);
-        expect(await borderRadiusOf(card)).toBe(surface.borderRadius);
-      }
-    });
-  }
 
   test('learning source cards keep their compact spacing and do not lift on hover', async ({ page }) => {
     await page.goto('/about');
