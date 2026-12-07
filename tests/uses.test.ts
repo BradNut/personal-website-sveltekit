@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { backgroundOf, resolveColor } from './helpers/computed-style.ts';
+import { expectSizedForScreen, IMAGE_SIZE_VIEWPORTS, measureDownloadedImage } from './helpers/image-size.ts';
 import { registerLayoutNavTests } from './helpers/layout-nav-tests';
+
+const DESK_PHOTO_ALT = 'Clean desk with Samsung monitor and Ducky Keyboard';
 
 test.describe('Uses page', () => {
   test('has expected main heading', async ({ page }) => {
@@ -12,7 +15,7 @@ test.describe('Uses page', () => {
 
   test('hero image visible with correct alt text', async ({ page }) => {
     await page.goto('/uses');
-    await expect(page.getByAltText('Clean desk with Samsung monitor and Ducky Keyboard')).toBeVisible();
+    await expect(page.getByAltText(DESK_PHOTO_ALT)).toBeVisible();
   });
 
   test('intro external links are accessible by aria-label-based names', async ({ page }) => {
@@ -120,4 +123,22 @@ test.describe('Uses page: accordion trigger states', () => {
     await expect.poll(borderOf).toBe(accent);
     expect(await backgroundOf(trigger)).toBe('rgba(0, 0, 0, 0)');
   });
+});
+
+test.describe('Uses page: desk photo size', () => {
+  /** Width of `src/lib/assets/images/Desktop_so_clean.jpg`, the original the browser must not download. */
+  const ORIGINAL_WIDTH = 4032;
+
+  for (const { name, viewport, deviceScaleFactor } of IMAGE_SIZE_VIEWPORTS) {
+    test.describe(name, () => {
+      test.use({ viewport, deviceScaleFactor });
+
+      test(`downloads a variant sized for a ${name}, not the original`, async ({ page }) => {
+        await page.goto('/uses');
+        const measurement = await measureDownloadedImage(page.getByAltText(DESK_PHOTO_ALT));
+        expect(measurement.fileWidth).toBeLessThan(ORIGINAL_WIDTH);
+        expectSizedForScreen(measurement);
+      });
+    });
+  }
 });
