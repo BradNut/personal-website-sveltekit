@@ -16,7 +16,8 @@ export type PortfolioProject = {
   category: 'personal' | 'professional';
   imageKey: string;
   alt: string;
-  style: string;
+  /** Tallest the screenshot may render, in CSS pixels; it scales down in proportion to fit. */
+  maxHeight: number;
   loading?: 'lazy' | 'eager';
   externalLinks: PortfolioProjectLink[];
   techStack: TechStackItem[];
@@ -44,7 +45,7 @@ export const portfolioProjects: PortfolioProject[] = [
     category: 'personal',
     imageKey: 'personalSite',
     alt: "Picture of Bradley Shellnut's Personal Website",
-    style: 'max-height: 550px;',
+    maxHeight: 550,
     loading: 'eager',
     externalLinks: [
       link('github', 'GitHub repository', 'View GitHub repository for my personal website', 'https://github.com/BradNut/personal-website-sveltekit'),
@@ -72,7 +73,7 @@ export const portfolioProjects: PortfolioProject[] = [
     category: 'personal',
     imageKey: 'weddingWebsite',
     alt: 'Picture of NextJS Wedding Website',
-    style: 'max-height: 550px;',
+    maxHeight: 550,
     externalLinks: [
       link('external', 'View Site', 'View Site: live wedding site demo', 'https://weddingsite-six.vercel.app/'),
       link('github', 'GitHub repository', 'View GitHub repository for the wedding site', 'https://github.com/BradNut/weddingsite'),
@@ -95,7 +96,7 @@ export const portfolioProjects: PortfolioProject[] = [
     category: 'personal',
     imageKey: 'oldSite',
     alt: 'Home Page of the old bradleyshellnut.com website',
-    style: 'max-height: 320px;',
+    maxHeight: 320,
     externalLinks: [
       link(
         'github',
@@ -117,7 +118,7 @@ export const portfolioProjects: PortfolioProject[] = [
     category: 'professional',
     imageKey: 'shellnutArchitectWebsite',
     alt: "Picture of Mark Shellnut Architect's Website",
-    style: 'max-height: 550px;',
+    maxHeight: 550,
     externalLinks: [
       {
         ariaLabel: 'View Mark Shellnut Architect',
