@@ -9,26 +9,34 @@
 		name,
 		src,
 		alt,
-		style,
-		fetchPriority = "auto",
+		maxHeight,
 		loading = "lazy",
 		children,
 	}: {
 		externalLinks: ProjectLink[];
 		name: string;
-		src: string | Picture;
+		src: Picture;
 		alt: string;
-		style: string;
-		fetchPriority?: "high" | "low" | "auto";
+		/** Tallest the screenshot may render, in CSS pixels. */
+		maxHeight: number;
+		/** `eager` marks the lead screenshot, which is the page's LCP image, so it is also fetched at high priority. */
 		loading?: "lazy" | "eager";
 		children?: Snippet;
 	} = $props();
+
+	// Cap the width rather than the height: the width and height attributes then still reserve a box in the
+	// screenshot's own proportions before it loads, and the box never squashes it.
+	const capWidth = $derived(Math.floor((maxHeight * src.img.w) / src.img.h));
+	const maxWidth = $derived(`min(100%, ${capWidth}px)`);
+	// An upper bound on the rendered width: the cap or main's max-width in routes/+layout.svelte (85vw, then 60vw from
+	// 1600px), whichever is smaller. The card's padding makes the real box slightly narrower.
+	const sizes = $derived(`(min-width: 1600px) min(${capWidth}px, 60vw), min(${capWidth}px, 85vw)`);
 </script>
 
 <div class="portfolio card">
 	<div class="portfolio-picture">
 		<h2>{name}</h2>
-		<enhanced:img {src} {style} {alt} fetchpriority={fetchPriority} {loading} />
+		<enhanced:img {src} style="max-width: {maxWidth}" {sizes} {alt} fetchpriority={loading === "eager" ? "high" : "auto"} {loading} />
 		<div class="project-links">
 			{#each externalLinks as projectLink}
 				<ExternalLink {projectLink} iconSize={20} />
@@ -44,6 +52,11 @@
 	:global(.portfolio-picture) {
 		border-radius: 8px;
 		overflow: hidden;
+	}
+
+	:global(.portfolio-picture img) {
+		height: auto;
+		margin-inline: auto;
 	}
 
 	:global(.portfolio-picture h2) {

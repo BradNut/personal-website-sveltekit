@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectSizedForScreen, IMAGE_SIZE_VIEWPORTS, measureDownloadedImage, waitForImageLoad } from './helpers/image-size.ts';
 import { registerLayoutNavTests } from './helpers/layout-nav-tests';
 
 test.describe('Portfolio page', () => {
@@ -67,4 +68,54 @@ test.describe('Portfolio page', () => {
     // Accessible name derived from aria-label in external-link.svelte
     await expect(professionalCard.getByRole('link', { name: /Open\s+View Mark Shellnut Architect\s+externally/i })).toBeVisible();
   });
+});
+
+const LEAD_SCREENSHOT_ALT = "Picture of Bradley Shellnut's Personal Website";
+
+test.describe('Portfolio page: screenshots', () => {
+  test('the lead screenshot loads first, the others wait until needed', async ({ page }) => {
+    await page.goto('/portfolio');
+    const screenshots = page.locator('.portfolio-picture img');
+    await expect(screenshots.first()).toHaveAccessibleName(LEAD_SCREENSHOT_ALT);
+    await expect(screenshots.first()).toHaveAttribute('fetchpriority', 'high');
+    await expect(screenshots.first()).toHaveAttribute('loading', 'eager');
+
+    const count = await screenshots.count();
+    expect(count).toBeGreaterThan(1);
+    for (let index = 1; index < count; index++) {
+      await expect(screenshots.nth(index)).toHaveAttribute('loading', 'lazy');
+      await expect(screenshots.nth(index)).not.toHaveAttribute('fetchpriority', 'high');
+    }
+  });
+
+  for (const { name, viewport, deviceScaleFactor } of IMAGE_SIZE_VIEWPORTS) {
+    test.describe(name, () => {
+      test.use({ viewport, deviceScaleFactor });
+
+      test(`every screenshot keeps its proportions on a ${name}`, async ({ page }) => {
+        await page.goto('/portfolio');
+        for (const tab of ['Personal', 'Professional']) {
+          await page.getByRole('tab', { name: tab }).click();
+          const screenshots = page.locator('.portfolio-picture img:visible');
+          const count = await screenshots.count();
+          expect(count).toBeGreaterThan(0);
+          for (let index = 0; index < count; index++) {
+            const screenshot = screenshots.nth(index);
+            await screenshot.scrollIntoViewIfNeeded();
+            await waitForImageLoad(screenshot);
+            const { alt, rendered, natural } = await screenshot.evaluate((img: HTMLImageElement) => {
+              const box = img.getBoundingClientRect();
+              return { alt: img.alt, rendered: box.width / box.height, natural: img.naturalWidth / img.naturalHeight };
+            });
+            expect(Math.abs(rendered / natural - 1), `${alt}: rendered ${rendered.toFixed(3)}, natural ${natural.toFixed(3)}`).toBeLessThan(0.01);
+          }
+        }
+      });
+
+      test(`downloads a lead screenshot sized for a ${name}`, async ({ page }) => {
+        await page.goto('/portfolio');
+        expectSizedForScreen(await measureDownloadedImage(page.getByAltText(LEAD_SCREENSHOT_ALT)));
+      });
+    });
+  }
 });

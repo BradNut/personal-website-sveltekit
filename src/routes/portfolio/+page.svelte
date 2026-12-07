@@ -8,19 +8,20 @@
 	import type { LinkIconType } from '#lib/types/external-link-types.ts';
 	import { gitHubIcon } from '#lib/util/logo-icons.svelte';
 
-	import personalSiteImg from '../../lib/assets/images/portfolio/Bradley_Shellnut_New_Site.png?enhanced';
-	import shellnutArchitectWebsiteImg from '../../lib/assets/images/portfolio/Mark_Shellnut_Architect.png?enhanced';
-	import oldSiteImg from '../../lib/assets/images/portfolio/Old_Website_Bradley_Shellnut.png?enhanced';
-	import weddingWebsiteImg from '../../lib/assets/images/portfolio/Wedding_Website.png?enhanced';
+	import personalSiteImg from '../../lib/assets/images/portfolio/Bradley_Shellnut_New_Site.png?w=1280;960;640;400&enhanced';
+	import shellnutArchitectWebsiteImg from '../../lib/assets/images/portfolio/Mark_Shellnut_Architect.png?w=1280;960;640;400&enhanced';
+	import oldSiteImg from '../../lib/assets/images/portfolio/Old_Website_Bradley_Shellnut.png?w=1280;960;640;400&enhanced';
+	import weddingWebsiteImg from '../../lib/assets/images/portfolio/Wedding_Website.png?w=1280;960;640;400&enhanced';
 	import type { PageData } from './$types';
 	import Portfolio from './portfolio.svelte';
-	import type { PortfolioProject, PortfolioProjectLink } from './portfolio-projects';
+	import type { PortfolioImageKey, PortfolioProject, PortfolioProjectLink } from './portfolio-projects';
 
 	const { data }: { data: PageData } = $props();
 
 	const categories: PortfolioProject['category'][] = ['personal', 'professional'];
 
-	const imageMap: Record<string, string | Picture> = {
+	// Imported (not literal) sources only get width variants listed in the query; `Portfolio` sets the matching sizes.
+	const imageMap: Record<PortfolioImageKey, Picture> = {
 		personalSite: personalSiteImg,
 		weddingWebsite: weddingWebsiteImg,
 		oldSite: oldSiteImg,
@@ -59,7 +60,7 @@
 			{#each data.projects.filter((p) => p.category === category) as project (project.name)}
 				<Portfolio
 					name={project.name}
-					style={project.style}
+					maxHeight={project.maxHeight}
 					src={imageMap[project.imageKey]}
 					alt={project.alt}
 					loading={project.loading ?? 'lazy'}
