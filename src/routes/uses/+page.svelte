@@ -28,6 +28,8 @@
 		</p>
 	</div>
 	<div class="uses-image">
+		<!-- A literal src (not an ?enhanced import) lets enhanced-img build width variants from sizes.
+		     sizes mirrors main's max-width in routes/+layout.svelte: 85vw, then 60vw from 1600px. -->
 		<enhanced:img
 			src="#lib/assets/images/Desktop_so_clean.jpg"
 			alt="Clean desk with Samsung monitor and Ducky Keyboard"

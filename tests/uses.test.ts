@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 import { backgroundOf, resolveColor } from './helpers/computed-style.ts';
 import { registerLayoutNavTests } from './helpers/layout-nav-tests';
 
+const DESK_PHOTO_ALT = 'Clean desk with Samsung monitor and Ducky Keyboard';
+
 test.describe('Uses page', () => {
   test('has expected main heading', async ({ page }) => {
     await page.goto('/uses');
@@ -12,7 +14,7 @@ test.describe('Uses page', () => {
 
   test('hero image visible with correct alt text', async ({ page }) => {
     await page.goto('/uses');
-    await expect(page.getByAltText('Clean desk with Samsung monitor and Ducky Keyboard')).toBeVisible();
+    await expect(page.getByAltText(DESK_PHOTO_ALT)).toBeVisible();
   });
 
   test('intro external links are accessible by aria-label-based names', async ({ page }) => {
@@ -123,6 +125,7 @@ test.describe('Uses page: accordion trigger states', () => {
 });
 
 test.describe('Uses page: desk photo size', () => {
+  /** Width of `src/lib/assets/images/Desktop_so_clean.jpg`, the original the browser must not download. */
   const ORIGINAL_WIDTH = 4032;
   const VIEWPORTS = [
     { name: 'phone', viewport: { width: 412, height: 823 }, deviceScaleFactor: 1.75 },
@@ -131,28 +134,29 @@ test.describe('Uses page: desk photo size', () => {
   ] as const;
 
   for (const { name, viewport, deviceScaleFactor } of VIEWPORTS) {
-    test(`downloads a variant sized for a ${name}, not the original`, async ({ browser }) => {
-      const context = await browser.newContext({ viewport, deviceScaleFactor });
-      const page = await context.newPage();
-      await page.goto('/uses');
-      const photo = page.getByAltText('Clean desk with Samsung monitor and Ducky Keyboard');
-      await expect(photo).toBeVisible();
-      await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+    test.describe(name, () => {
+      test.use({ viewport, deviceScaleFactor });
 
-      // With a srcset, naturalWidth is scaled by the chosen candidate's density, so load the chosen file on its own
-      // to read its real pixel width.
-      const { fileWidth, neededWidth } = await photo.evaluate(async (img: HTMLImageElement) => {
-        const file = new Image();
-        file.src = img.currentSrc;
-        await file.decode();
-        return { fileWidth: file.naturalWidth, neededWidth: img.getBoundingClientRect().width * window.devicePixelRatio };
+      test(`downloads a variant sized for a ${name}, not the original`, async ({ page }) => {
+        await page.goto('/uses');
+        const photo = page.getByAltText(DESK_PHOTO_ALT);
+        await expect(photo).toBeVisible();
+        await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+
+        // With a srcset, naturalWidth is scaled by the chosen candidate's density, so load the chosen file on its own
+        // to read its real pixel width.
+        const { fileWidth, neededWidth } = await photo.evaluate(async (img: HTMLImageElement) => {
+          const file = new Image();
+          file.src = img.currentSrc;
+          await file.decode();
+          return { fileWidth: file.naturalWidth, neededWidth: img.getBoundingClientRect().width * window.devicePixelRatio };
+        });
+
+        expect(fileWidth).toBeLessThan(ORIGINAL_WIDTH);
+        // Sharp: at least one image pixel per device pixel. Lean: no more than twice what the screen can show.
+        expect(fileWidth).toBeGreaterThanOrEqual(Math.floor(neededWidth));
+        expect(fileWidth).toBeLessThanOrEqual(neededWidth * 2);
       });
-
-      expect(fileWidth).toBeLessThan(ORIGINAL_WIDTH);
-      // Sharp: at least one image pixel per device pixel. Lean: no more than twice what the screen can show.
-      expect(fileWidth).toBeGreaterThanOrEqual(Math.floor(neededWidth));
-      expect(fileWidth).toBeLessThanOrEqual(neededWidth * 2);
-      await context.close();
     });
   }
 });
