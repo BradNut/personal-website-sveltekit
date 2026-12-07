@@ -121,3 +121,38 @@ test.describe('Uses page: accordion trigger states', () => {
     expect(await backgroundOf(trigger)).toBe('rgba(0, 0, 0, 0)');
   });
 });
+
+test.describe('Uses page: desk photo size', () => {
+  const ORIGINAL_WIDTH = 4032;
+  const VIEWPORTS = [
+    { name: 'phone', viewport: { width: 412, height: 823 }, deviceScaleFactor: 1.75 },
+    { name: 'desktop', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
+    { name: 'high-density desktop', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 },
+  ] as const;
+
+  for (const { name, viewport, deviceScaleFactor } of VIEWPORTS) {
+    test(`downloads a variant sized for a ${name}, not the original`, async ({ browser }) => {
+      const context = await browser.newContext({ viewport, deviceScaleFactor });
+      const page = await context.newPage();
+      await page.goto('/uses');
+      const photo = page.getByAltText('Clean desk with Samsung monitor and Ducky Keyboard');
+      await expect(photo).toBeVisible();
+      await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+
+      // With a srcset, naturalWidth is scaled by the chosen candidate's density, so load the chosen file on its own
+      // to read its real pixel width.
+      const { fileWidth, neededWidth } = await photo.evaluate(async (img: HTMLImageElement) => {
+        const file = new Image();
+        file.src = img.currentSrc;
+        await file.decode();
+        return { fileWidth: file.naturalWidth, neededWidth: img.getBoundingClientRect().width * window.devicePixelRatio };
+      });
+
+      expect(fileWidth).toBeLessThan(ORIGINAL_WIDTH);
+      // Sharp: at least one image pixel per device pixel. Lean: no more than twice what the screen can show.
+      expect(fileWidth).toBeGreaterThanOrEqual(Math.floor(neededWidth));
+      expect(fileWidth).toBeLessThanOrEqual(neededWidth * 2);
+      await context.close();
+    });
+  }
+});
