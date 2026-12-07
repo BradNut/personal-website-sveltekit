@@ -14,6 +14,7 @@ Use these rules for test work.
 - Accessibility is gated by the axe sweep in `tests/color-scheme.test.ts`: every route meets WCAG 2.2 AA in both Color Schemes. Add new routes to its `PAGES`.
 - `pnpm test:perf` builds the site with the e2e env (`tests/helpers/e2e-env.ts`), serves it against the fake services and runs Lighthouse three times per route on mobile and desktop. `lighthouserc.json` holds the routes and the thresholds (category scores, LCP, CLS, TBT), asserted on the median run. Open `.lighthouseci/<form factor>/*.html` for the full reports.
 - Umami and Sentry load a stub from the fake services during Lighthouse runs, so the real analytics script's cost and INP only show in field data (PageSpeed Insights or CrUX for the live site).
+- The local LCP budget is 3.0 s, not Google's 2.5 s, because the local server speaks HTTP/1.1 and production speaks HTTP/2. Lighthouse simulates HTTP/1.1 as up to six connections, each with its own setup and slow start, so on slow 4G the site's ~30 script and style requests make mobile LCP read about 0.7 s worse than on the live site (Dec 2026: `/uses` 2.57 s locally against 1.1–1.8 s live). The local run catches regressions; judge the 2.5 s target with PageSpeed Insights on the live site, and rerun it a few times, since a single PSI run can be an outlier.
 
 ## File layout
 
