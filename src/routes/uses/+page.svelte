@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { Accordion } from "bits-ui";
-	import desktop from "#lib/assets/images/Desktop_so_clean.jpg?enhanced";
 	import ExternalLink from "#lib/components/external-link.svelte";
 	import Development from "./development.svelte";
 	import HardwareAccessories from "./hardware-accessories.svelte";
@@ -29,9 +28,12 @@
 		</p>
 	</div>
 	<div class="uses-image">
+		<!-- A literal src (not an ?enhanced import) lets enhanced-img build width variants from sizes.
+		     sizes mirrors main's max-width in routes/+layout.svelte: 85vw, then 60vw from 1600px. -->
 		<enhanced:img
-			src={desktop}
+			src="#lib/assets/images/Desktop_so_clean.jpg"
 			alt="Clean desk with Samsung monitor and Ducky Keyboard"
+			sizes="(min-width: 1600px) 60vw, 85vw"
 			fetchpriority="high"
 			loading="eager"
 		/>
