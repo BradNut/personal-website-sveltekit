@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectSizedForScreen, IMAGE_SIZE_VIEWPORTS, measureDownloadedImage } from './helpers/image-size.ts';
+import { expectSizedForScreen, IMAGE_SIZE_VIEWPORTS, measureDownloadedImage, waitForImageLoad } from './helpers/image-size.ts';
 import { registerLayoutNavTests } from './helpers/layout-nav-tests';
 
 test.describe('Portfolio page', () => {
@@ -102,7 +102,7 @@ test.describe('Portfolio page: screenshots', () => {
           for (let index = 0; index < count; index++) {
             const screenshot = screenshots.nth(index);
             await screenshot.scrollIntoViewIfNeeded();
-            await expect.poll(() => screenshot.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+            await waitForImageLoad(screenshot);
             const { alt, rendered, natural } = await screenshot.evaluate((img: HTMLImageElement) => {
               const box = img.getBoundingClientRect();
               return { alt: img.alt, rendered: box.width / box.height, natural: img.naturalWidth / img.naturalHeight };

@@ -7,13 +7,24 @@ export const IMAGE_SIZE_VIEWPORTS = [
   { name: 'high-density desktop', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 },
 ] as const;
 
+/** The real pixel width of a downloaded image file, and the width its box needs in device pixels. */
+export interface ImageMeasurement {
+  fileWidth: number;
+  neededWidth: number;
+}
+
+/** Waits until `image` is visible and its chosen file has loaded. */
+export async function waitForImageLoad(image: Locator): Promise<void> {
+  await expect(image).toBeVisible();
+  await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+}
+
 /**
  * The real pixel width of the file the browser chose for `image`, and the width its box needs on this screen.
  * With a srcset, `naturalWidth` is scaled by the chosen candidate's density, so the chosen file is loaded on its own.
  */
-export async function measureDownloadedImage(image: Locator): Promise<{ fileWidth: number; neededWidth: number }> {
-  await expect(image).toBeVisible();
-  await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+export async function measureDownloadedImage(image: Locator): Promise<ImageMeasurement> {
+  await waitForImageLoad(image);
   return image.evaluate(async (img: HTMLImageElement) => {
     const file = new Image();
     file.src = img.currentSrc;
@@ -23,7 +34,7 @@ export async function measureDownloadedImage(image: Locator): Promise<{ fileWidt
 }
 
 /** Sharp: at least one image pixel per device pixel. Lean: no more than twice what the screen can show. */
-export function expectSizedForScreen({ fileWidth, neededWidth }: { fileWidth: number; neededWidth: number }) {
+export function expectSizedForScreen({ fileWidth, neededWidth }: ImageMeasurement) {
   expect(fileWidth, 'file narrower than the screen needs').toBeGreaterThanOrEqual(Math.floor(neededWidth));
   expect(fileWidth, 'file over twice as wide as the screen needs').toBeLessThanOrEqual(neededWidth * 2);
 }

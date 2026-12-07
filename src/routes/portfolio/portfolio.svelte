@@ -28,8 +28,9 @@
 	// screenshot's own proportions before it loads, and the box never squashes it.
 	const capWidth = $derived(Math.floor((maxHeight * src.img.w) / src.img.h));
 	const maxWidth = $derived(`min(100%, ${capWidth}px)`);
-	// Never wider than the cap or the 85vw main column (routes/+layout.svelte), so the browser can pick a small file.
-	const sizes = $derived(`min(${capWidth}px, 85vw)`);
+	// An upper bound on the rendered width: the cap or main's max-width in routes/+layout.svelte (85vw, then 60vw from
+	// 1600px), whichever is smaller. The card's padding makes the real box slightly narrower.
+	const sizes = $derived(`(min-width: 1600px) min(${capWidth}px, 60vw), min(${capWidth}px, 85vw)`);
 </script>
 
 <div class="portfolio card">

@@ -14,14 +14,14 @@
 	import weddingWebsiteImg from '../../lib/assets/images/portfolio/Wedding_Website.png?w=1280;960;640;400&enhanced';
 	import type { PageData } from './$types';
 	import Portfolio from './portfolio.svelte';
-	import type { PortfolioProject, PortfolioProjectLink } from './portfolio-projects';
+	import type { PortfolioImageKey, PortfolioProject, PortfolioProjectLink } from './portfolio-projects';
 
 	const { data }: { data: PageData } = $props();
 
 	const categories: PortfolioProject['category'][] = ['personal', 'professional'];
 
 	// Imported (not literal) sources only get width variants listed in the query; `Portfolio` sets the matching sizes.
-	const imageMap: Record<string, Picture> = {
+	const imageMap: Record<PortfolioImageKey, Picture> = {
 		personalSite: personalSiteImg,
 		weddingWebsite: weddingWebsiteImg,
 		oldSite: oldSiteImg,

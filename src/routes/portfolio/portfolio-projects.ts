@@ -11,10 +11,13 @@ export type TechStackItem = {
   href?: string;
 };
 
+/** The screenshots `+page.svelte` imports, by key. */
+export type PortfolioImageKey = 'personalSite' | 'weddingWebsite' | 'oldSite' | 'shellnutArchitectWebsite';
+
 export type PortfolioProject = {
   name: string;
   category: 'personal' | 'professional';
-  imageKey: string;
+  imageKey: PortfolioImageKey;
   alt: string;
   /** Tallest the screenshot may render, in CSS pixels; it scales down in proportion to fit. */
   maxHeight: number;
