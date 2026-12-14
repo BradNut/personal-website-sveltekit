@@ -4,6 +4,7 @@
 	import { prefersReducedMotion } from "svelte/motion";
 	import { MetaTags } from "svelte-meta-tags";
 	import { COLOR_SCHEME_STORAGE_KEY } from "#lib/constants/color-scheme.ts";
+	import { MAIN_CONTENT_ID } from "#lib/constants/layout.ts";
 	import { THEME_COLOR } from "#lib/constants/theme.ts";
 	import { shouldAnimateNavigation } from "#lib/util/view-transition.ts";
 	import { onNavigate } from "$app/navigation";
@@ -51,11 +52,9 @@
 <PageLoadingIndicator />
 <MetaTags {...metaTags} />
 
-<a class="skip-link" href="#main-content">Skip to content</a>
-
 <div class="wrapper">
 	<Header />
-	<main id="main-content" tabindex="-1">
+	<main id={MAIN_CONTENT_ID} tabindex="-1">
 		{@render children?.()}
 	</main>
 	<Footer />
@@ -66,23 +65,6 @@
 		display: grid;
 		grid-template-rows: auto 1fr auto;
 		min-height: 100vh;
-	}
-
-	.skip-link {
-		position: absolute;
-		top: 1rem;
-		left: 1rem;
-		z-index: 100;
-		padding: 0.75rem 1.5rem;
-		background: var(--accentFill);
-		color: var(--onAccentFill);
-		font-weight: 700;
-		text-decoration: none;
-		transform: translateY(-200%);
-
-		&:focus-visible {
-			transform: none;
-		}
 	}
 
 	main {

@@ -44,6 +44,29 @@ test.describe('Articles page', () => {
     expect(styles.minHeight).toBe('auto');
   });
 
+  test('desktop layout: cards on a page with one row stay at their natural height', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/articles/1');
+
+    const columns = page.locator('.columns');
+    await expect(columns.locator('article.card')).toHaveCount(ARTICLES_PER_PAGE);
+
+    // The fixture's last page is full, so trim this page to one row, as a short last page renders
+    const desktopColumns = 2;
+    const { cardHeight, columnsMinHeight } = await columns.evaluate((el, cardsInRow) => {
+      const cards = [...el.querySelectorAll<HTMLElement>('article.card')];
+      for (const card of cards.slice(cardsInRow)) card.remove();
+      return {
+        cardHeight: cards[0].getBoundingClientRect().height,
+        columnsMinHeight: Number.parseFloat(getComputedStyle(el).minHeight),
+      };
+    }, desktopColumns);
+
+    // The grid still reserves its height, so the bottom pagination doesn't move while the skeleton shows
+    expect(columnsMinHeight).toBeGreaterThan(0);
+    expect(cardHeight).toBeLessThan(columnsMinHeight / 2);
+  });
+
   test('the last page holds the remaining published articles and there is no page beyond it', async ({ page }) => {
     await page.goto(`/articles/${FAKE_WALLABAG.publishedPages}`);
     await expect(page.locator('.columns article.card')).toHaveCount(ARTICLES_PER_PAGE);

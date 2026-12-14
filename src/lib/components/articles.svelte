@@ -113,7 +113,10 @@
   .columns {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* Reserves the page's height while the skeleton shows; rows start at the top so a short page's
+       cards keep their natural height instead of stretching to fill it. */
     min-height: 800px;
+    align-content: start;
     gap: 2.5rem;
 
     @media (max-width: 1000px) {
