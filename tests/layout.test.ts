@@ -1,4 +1,4 @@
-import { type APIRequestContext, expect, test } from '@playwright/test';
+import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
 import { FAKE_WALLABAG } from './helpers/fake-services/fixture.ts';
 import { ACTIVE_CLASS, expectOnlyCurrentHeaderLink, FOOTER_NAV, HEADER_NAV, HOME_URL } from './helpers/layout-nav-tests.ts';
 
@@ -68,9 +68,11 @@ test.describe('Layout head', () => {
 });
 
 test.describe('Skip link', () => {
+  /** WebKit only tabs to links when the platform setting is on, so use Alt+Tab there. */
+  const tabKey = (browserName: string) => (browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+
   test('is the first thing Tab reaches and moves focus to the main content', async ({ page, browserName }) => {
-    // WebKit only tabs to links when the platform setting is on, so use Alt+Tab there.
-    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+    const tab = tabKey(browserName);
     await page.goto('/about');
 
     const skipLink = page.getByRole('link', { name: 'Skip to content' });
@@ -88,6 +90,59 @@ test.describe('Skip link', () => {
     const focusedInMain = await page.evaluate(() => document.querySelector('main')?.contains(document.activeElement) ?? false);
     expect(focusedInMain).toBe(true);
   });
+
+  test('stays hidden after a mouse click on the page', async ({ page }) => {
+    await page.goto('/about');
+    await page.locator('main').click();
+    await expect(page.getByRole('link', { name: 'Skip to content' })).not.toBeInViewport();
+  });
+
+  // Wide headers have room between the logo and the nav, so the link shows there without moving anything;
+  // narrower ones don't (the gap depends on the nav's width), so it shows as a row above the logo and nav.
+  const headerParts = ['header .logo-link', `${HEADER_NAV} a`, 'header .color-scheme button'];
+
+  async function boxesOf(page: Page, selectors: string[]) {
+    return page.evaluate(
+      (selectorList) =>
+        selectorList.flatMap((selector) =>
+          [...document.querySelectorAll(selector)].map((el) => {
+            const { left, top, right, bottom } = el.getBoundingClientRect();
+            return { selector, left, top, right, bottom };
+          }),
+        ),
+      selectors,
+    );
+  }
+
+  for (const width of [1440, 1001, 1000, 800, 701, 700, 375, 320] as const) {
+    test(`at ${width}px wide the focused link covers none of the header`, async ({ page, browserName }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/');
+
+      const skipLink = page.getByRole('link', { name: 'Skip to content' });
+      await expect(skipLink).not.toBeInViewport();
+      const before = await boxesOf(page, headerParts);
+      await page.keyboard.press(tabKey(browserName));
+      await expect(skipLink).toBeFocused();
+      await expect(skipLink).toBeInViewport({ ratio: 1 });
+
+      // The focus ring counts too: grow the link's box by the outline drawn around it
+      const link = await skipLink.evaluate((el) => {
+        const { left, top, right, bottom } = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        const ring = Number.parseFloat(style.outlineWidth) + Number.parseFloat(style.outlineOffset);
+        return { left: left - ring, top: top - ring, right: right + ring, bottom: bottom + ring };
+      });
+      const after = await boxesOf(page, headerParts);
+      expect(after.length).toBeGreaterThan(0);
+      for (const part of after) {
+        const overlaps = link.left < part.right && link.right > part.left && link.top < part.bottom && link.bottom > part.top;
+        expect(overlaps, `${part.selector} at ${JSON.stringify(part)}`).toBe(false);
+      }
+
+      if (width > 1000) expect(after, 'the header must not move when the link shows').toEqual(before);
+    });
+  }
 });
 
 test.describe('Articles navigation', () => {
