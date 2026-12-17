@@ -12,8 +12,9 @@ async function expectHoverAccent(page: Page, item: Locator) {
 
   await item.hover();
   await expect.poll(() => colorOf(item)).toBe(accent);
+  // Poll: the color rounds to whole channels, so it can read as finished while the edge is still growing to 1px
+  await expect.poll(() => boxShadowOf(item)).toContain(`${accent} 0px 0px 0px 1px inset`);
   expect(await backgroundOf(item)).toBe(TRANSPARENT);
-  expect(await boxShadowOf(item)).toContain(`${accent} 0px 0px 0px 1px inset`);
   expect(await item.boundingBox()).toEqual(before);
 }
 
