@@ -30,4 +30,6 @@ export const E2E_SERVER_ENV = {
   USE_REDIS_CACHE: 'false',
   // In the Snow Season, so the snow tests run all year and Lighthouse measures the page with the snow on.
   SEASON_DATE: E2E_SEASON_DATE,
+  // Fixed Posts and Notes instead of the real ones (see writing-fixtures.ts).
+  WRITING_FIXTURES: 'true',
 } as const;

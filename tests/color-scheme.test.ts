@@ -1,8 +1,20 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { backgroundOf, boxShadowOf, colorOf, resolveColor } from './helpers/computed-style.ts';
+import { WRITING_FIXTURES } from './helpers/writing-fixtures.ts';
 
-const PAGES = ['/', '/about', '/articles/1', '/portfolio', '/uses', '/privacy', '/this-page-does-not-exist'];
+const PAGES = [
+  '/',
+  '/about',
+  '/writing',
+  WRITING_FIXTURES.postWithEverything.path,
+  WRITING_FIXTURES.sharedTag.path,
+  '/articles/1',
+  '/portfolio',
+  '/uses',
+  '/privacy',
+  '/this-page-does-not-exist',
+];
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 /** Computed colors in `rgb()` form, as `getComputedStyle` reports them. */

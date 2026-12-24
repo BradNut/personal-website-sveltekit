@@ -28,6 +28,18 @@
 	--linen: #d0cdc8;
 	--stone: #8c8c8c;
 	--amber: #7a4f00;
+	--ash: #a9b1ba;
+	--iron: #57606a;
+	--coral: #ff9b93;
+	--crimson: #a40e26;
+	--mint: #a5d6a7;
+	--forest: #0f5a2c;
+	--sky: #8cc8ff;
+	--cobalt: #0550ae;
+	--lavender: #d6b4ff;
+	--violet: #6639ba;
+	--peach: #ffc68a;
+	--rust: #8a3d00;
 
 	/* Roles: surfaces */
 	--background: var(--lighterDark);
@@ -60,6 +72,18 @@
 	/* The accent as text, lines and state indicators: hover colors, link underlines, the nav underline. */
 	--accentStroke: var(--shellYellow);
 	--focusRing: var(--shellYellow);
+
+	/* Roles: code */
+	--codeBackground: var(--darkGrey);
+	--codeText: var(--lightShade);
+	--codeComment: var(--ash);
+	--codeKeyword: var(--coral);
+	--codeString: var(--mint);
+	/* Fixed values and names that hold them: numbers, booleans, properties, attributes. */
+	--codeConstant: var(--sky);
+	--codeFunction: var(--lavender);
+	/* Types, parameters, tag names and selectors. */
+	--codeType: var(--peach);
 
 	/* Roles: lines */
 	--lineColor: var(--grey);
@@ -144,6 +168,15 @@
 
 		--accentStroke: light-dark(var(--amber), var(--shellYellow));
 		--focusRing: light-dark(var(--amber), var(--shellYellow));
+
+		--codeBackground: light-dark(var(--white), var(--darkGrey));
+		--codeText: light-dark(var(--nearBlack), var(--lightShade));
+		--codeComment: light-dark(var(--iron), var(--ash));
+		--codeKeyword: light-dark(var(--crimson), var(--coral));
+		--codeString: light-dark(var(--forest), var(--mint));
+		--codeConstant: light-dark(var(--cobalt), var(--sky));
+		--codeFunction: light-dark(var(--violet), var(--lavender));
+		--codeType: light-dark(var(--rust), var(--peach));
 
 		--lineColor: light-dark(var(--stone), var(--grey));
 		--hairlineColor: light-dark(var(--linen), var(--silver));

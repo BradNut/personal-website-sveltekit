@@ -1,3 +1,5 @@
+import { LATEST_WRITING_COUNT } from '#lib/constants/writing.ts';
+import { writing } from '#lib/server/writing/index.ts';
 import { fetchArticles } from '#lib/services/articles-api.ts';
 import { articlesPageCacheControl } from '#lib/shared/articles-cache-control.ts';
 import { buildPageMetaTags } from '#lib/shared/page-meta.ts';
@@ -31,5 +33,6 @@ export const load: PageServerLoad = async ({ fetch, setHeaders, url }) => {
     metaTagsChild: metaTags,
     albums,
     articlesData: articles,
+    latestWriting: writing.latest(LATEST_WRITING_COUNT),
   };
 };

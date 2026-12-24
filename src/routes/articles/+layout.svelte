@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { WRITING_PATH } from "#lib/constants/writing.ts";
   import type { LayoutData } from "./$types";
 
   interface Props {
@@ -11,6 +12,7 @@
 
 <div class="articles-layout">
   <h1 style:margin-bottom="2rem">Favorite Tech Articles</h1>
+  <p class="by-others">These pieces are by other authors. For mine, see <a href={WRITING_PATH}>Writing</a>.</p>
   {@render children()}
 </div>
 
@@ -32,6 +34,11 @@
     font-weight: 700;
     text-align: center;
     margin-bottom: 2rem;
+  }
+
+  .by-others {
+    margin-bottom: 2rem;
+    font-weight: 400;
   }
 
   :global(.top-pagination) {

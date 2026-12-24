@@ -21,3 +21,12 @@ declare module '#lib/assets/*' {
   const src: string;
   export default src;
 }
+
+// The Posts and Notes, served by src/lib/server/writing/vite-plugin.ts
+declare module 'virtual:writing-pieces' {
+  export const pieces: import('#lib/types/writing.ts').WritingPiece[];
+}
+declare module 'virtual:writing-content' {
+  /** Imports a piece's rendered Markdown, by slug. */
+  export const content: Record<string, (() => Promise<{ default: import('svelte').Component }>) | undefined>;
+}

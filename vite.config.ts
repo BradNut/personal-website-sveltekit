@@ -6,14 +6,25 @@ import { varlockVitePlugin } from '@varlock/vite-integration';
 import { mdsvex } from 'mdsvex';
 import { defineConfig } from 'vitest/config';
 import { createCspDirectives } from './src/lib/constants/csp-directives.ts';
+import { writing } from './src/lib/server/writing/vite-plugin.ts';
 import { COLOR_SCHEME_SCRIPT } from './src/lib/shared/color-scheme-script.ts';
+
+/** Posts and Notes; e2e and Lighthouse runs swap in fixed ones, which therefore never get into a real build. */
+const WRITING_DIRECTORY = process.env.WRITING_FIXTURES === 'true' ? 'tests/fixtures/writing' : 'src/content/writing';
 
 export default defineConfig(({ command }) => ({
   plugins: [
     sentrySvelteKit({
       telemetry: false,
     }),
-    mdsvex({ extensions: ['.md'], heading_ids: true, highlight: { on_unknown_language: 'throw' } }),
+    writing({ directory: WRITING_DIRECTORY }),
+    mdsvex({
+      extensions: ['.md'],
+      components: '#lib/components/markdown/elements.ts',
+      heading_ids: true,
+      // Focusable, so keyboard readers can scroll long lines
+      highlight: { on_unknown_language: 'throw', render: { attributes: { tabindex: 0 } } },
+    }),
     enhancedImages(),
     varlockVitePlugin(),
     sveltekit({
