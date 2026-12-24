@@ -14,9 +14,11 @@ describe('activeSeasonalEffect', () => {
     ['the last day of a common February', day(2027, 2, 28, 23), 'snow'],
     ['the first moment of March', day(2027, 3, 1, 0), null],
     ['July', day(2026, 7, 4), null],
-    ['the last moment of August', new Date(2026, 7, 31, 23, 59, 59, 999), null],
-    ['the first moment of September', day(2026, 9, 1, 0), 'leaves'],
-    ['the last moment of October', new Date(2026, 9, 31, 23, 59, 59, 999), 'leaves'],
+    ['the last moment of July 31', new Date(2026, 6, 31, 23, 59, 59, 999), null],
+    ['the first moment of August 1', day(2026, 8, 1, 0), 'leaves'],
+    ['the last moment of September 30', new Date(2026, 8, 30, 23, 59, 59, 999), 'leaves'],
+    ['the first moment of October 1', day(2026, 10, 1, 0), 'pumpkins'],
+    ['the last moment of October 31', new Date(2026, 9, 31, 23, 59, 59, 999), 'pumpkins'],
   ])('on %s', (_, date, effect) => {
     expect(activeSeasonalEffect(date)).toBe(effect);
   });
@@ -36,6 +38,7 @@ describe('the seasons', () => {
 describe('effectToShow', () => {
   it('shows whatever is in season for Seasonal, or nothing between seasons', () => {
     expect(effectToShow('seasonal', 'leaves')).toBe('leaves');
+    expect(effectToShow('seasonal', 'pumpkins')).toBe('pumpkins');
     expect(effectToShow('seasonal', 'snow')).toBe('snow');
     expect(effectToShow('seasonal', null)).toBeNull();
   });
@@ -45,12 +48,15 @@ describe('effectToShow', () => {
     expect(effectToShow('leaves', 'snow')).toBe('leaves');
   });
 
-  it('shows nothing for Halloween, which only changes the accent', () => {
-    expect(effectToShow('halloween', 'leaves')).toBeNull();
+  it('shows the pumpkins for Halloween whatever is in season', () => {
+    expect(effectToShow('halloween', null)).toBe('pumpkins');
+    expect(effectToShow('halloween', 'leaves')).toBe('pumpkins');
+    expect(effectToShow('halloween', 'pumpkins')).toBe('pumpkins');
   });
 
   it('shows nothing for Off', () => {
     expect(effectToShow('off', 'snow')).toBeNull();
+    expect(effectToShow('off', 'pumpkins')).toBeNull();
     expect(effectToShow('off', null)).toBeNull();
   });
 });
@@ -78,9 +84,11 @@ describe('seasonDate', () => {
 
   it.each([
     ['2026-12-15', 'snow'],
-    ['2026-08-31', null],
-    ['2026-09-01', 'leaves'],
-    ['2026-10-31', 'leaves'],
+    ['2026-07-31', null],
+    ['2026-08-01', 'leaves'],
+    ['2026-09-30', 'leaves'],
+    ['2026-10-01', 'pumpkins'],
+    ['2026-10-31', 'pumpkins'],
     ['2026-11-01', 'snow'],
     ['2027-02-28', 'snow'],
     ['2027-03-01', null],

@@ -64,6 +64,38 @@ function drawAcorn(ctx: Context, color: string, capColor: string): void {
   ctx.stroke();
 }
 
+/** A pumpkin about 2 units wide around the origin, stem up, with the grooves between its lobes cut out. */
+function drawPumpkin(ctx: Context, color: string, stemColor: string): void {
+  ctx.fillStyle = color;
+  // The outer lobes, then the middle one that overlaps them
+  for (const x of [-0.5, 0.5]) {
+    ctx.beginPath();
+    ctx.ellipse(x, 0.15, 0.48, 0.62, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.ellipse(0, 0.15, 0.42, 0.68, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 0.07;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(side * 0.16, -0.38);
+    ctx.quadraticCurveTo(side * 0.5, 0.15, side * 0.16, 0.68);
+    ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+
+  ctx.strokeStyle = stemColor;
+  ctx.lineWidth = 0.2;
+  ctx.beginPath();
+  ctx.moveTo(0, -0.45);
+  ctx.quadraticCurveTo(0, -0.75, 0.18, -0.85);
+  ctx.stroke();
+}
+
 /** Draws a shape once, onto a small offscreen canvas its sprite then copies every frame. */
 function createStamp(maxRadius: number, drawShape: (ctx: Context) => void): HTMLCanvasElement {
   const stamp = document.createElement('canvas');
@@ -80,10 +112,18 @@ function createStamp(maxRadius: number, drawShape: (ctx: Context) => void): HTML
   return stamp;
 }
 
+/** Draws a stamped kind's shape in the colors `readColor` gives its role tokens. */
+function drawKind(ctx: Context, kind: Exclude<ParticleKind, { shape: 'circle' }>, readColor: (token: string) => string): void {
+  const color = readColor(kind.color);
+  if (kind.shape === 'acorn') drawAcorn(ctx, color, readColor(kind.capColor));
+  else if (kind.shape === 'pumpkin') drawPumpkin(ctx, color, readColor(kind.stemColor));
+  else drawLeaf(ctx, color);
+}
+
 /** The sprite for a kind of particle, in the colors `readColor` gives its role tokens. */
 export function createSprite(kind: ParticleKind, maxRadius: number, readColor: (token: string) => string): Sprite {
-  const color = readColor(kind.color);
   if (kind.shape === 'circle') {
+    const color = readColor(kind.color);
     // A filled circle is as cheap to draw as to copy, and stays round at half a pixel
     return (ctx, { x, y, r }) => {
       ctx.fillStyle = color;
@@ -93,10 +133,7 @@ export function createSprite(kind: ParticleKind, maxRadius: number, readColor: (
     };
   }
 
-  const stamp =
-    kind.shape === 'acorn'
-      ? createStamp(maxRadius, (ctx) => drawAcorn(ctx, color, readColor(kind.capColor)))
-      : createStamp(maxRadius, (ctx) => drawLeaf(ctx, color));
+  const stamp = createStamp(maxRadius, (ctx) => drawKind(ctx, kind, readColor));
   return (ctx, { x, y, r, angle }) => {
     const reach = r * STAMP_REACH;
     ctx.save();

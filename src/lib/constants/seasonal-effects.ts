@@ -11,6 +11,7 @@ type ColorToken = `--${string}`;
 export type ParticleKind = { readonly weight: number; readonly color: ColorToken } & (
   | { readonly shape: 'circle' | 'leaf' }
   | { readonly shape: 'acorn'; readonly capColor: ColorToken }
+  | { readonly shape: 'pumpkin'; readonly stemColor: ColorToken }
 );
 
 /** How an effect's particles look and move. */
@@ -57,7 +58,7 @@ export const SEASONAL_EFFECTS = {
   },
   leaves: {
     label: 'Autumn leaves',
-    months: [8, 9],
+    months: [7, 8],
     particles: {
       kinds: [
         { shape: 'leaf', color: '--leafRed', weight: 3 },
@@ -74,6 +75,20 @@ export const SEASONAL_EFFECTS = {
       maxSpin: 1.2,
     },
   },
+  pumpkins: {
+    label: 'Halloween',
+    months: [9],
+    particles: {
+      kinds: [{ shape: 'pumpkin', color: '--pumpkinSkin', stemColor: '--pumpkinStem', weight: 1 }],
+      count: { wide: 32, narrow: 16 },
+      radius: { min: 8, max: 14 },
+      alpha: { min: 0.7, max: 1 },
+      fallSeconds: { min: 14, max: 26 },
+      maxDrift: 6,
+      sway: { speed: { min: 5, max: 20 }, seconds: 5 },
+      maxSpin: 0.8,
+    },
+  },
 } as const satisfies Record<string, SeasonalEffectConfig>;
 
 export type SeasonalEffect = keyof typeof SEASONAL_EFFECTS;
@@ -81,19 +96,26 @@ export type SeasonalEffect = keyof typeof SEASONAL_EFFECTS;
 /** Every Seasonal Effect's key, in menu order. */
 export const SEASONAL_EFFECT_KEYS = Object.keys(SEASONAL_EFFECTS) as SeasonalEffect[];
 
-/** The Effect Choices that aren't an effect: whichever is in season (the default), the Halloween Accent, or none. */
+/** The Effect Choices that aren't an effect's key: whichever is in season (the default), Halloween, or none. */
 export const SEASONAL_CHOICE = 'seasonal';
 export const HALLOWEEN_CHOICE = 'halloween';
 export const OFF_CHOICE = 'off';
 
+/** The effect the Halloween choice shows, along with the Halloween Accent. It can't be picked without the accent. */
+export const HALLOWEEN_EFFECT = 'pumpkins' satisfies SeasonalEffect;
+
 /** What a reader can pick in the effects menu. */
-export type EffectChoice = typeof SEASONAL_CHOICE | SeasonalEffect | typeof HALLOWEEN_CHOICE | typeof OFF_CHOICE;
+export type EffectChoice = typeof SEASONAL_CHOICE | Exclude<SeasonalEffect, typeof HALLOWEEN_EFFECT> | typeof HALLOWEEN_CHOICE | typeof OFF_CHOICE;
+
+/** The Effect Choice that shows this effect whatever the date. */
+function choiceFor(effect: SeasonalEffect): EffectChoice {
+  return effect === HALLOWEEN_EFFECT ? HALLOWEEN_CHOICE : effect;
+}
 
 /** The effects menu's options, in order. */
 export const EFFECT_OPTIONS: readonly { value: EffectChoice; label: string }[] = [
   { value: SEASONAL_CHOICE, label: 'Seasonal' },
-  ...SEASONAL_EFFECT_KEYS.map((value) => ({ value, label: SEASONAL_EFFECTS[value].label })),
-  { value: HALLOWEEN_CHOICE, label: 'Halloween' },
+  ...SEASONAL_EFFECT_KEYS.map((effect) => ({ value: choiceFor(effect), label: SEASONAL_EFFECTS[effect].label })),
   { value: OFF_CHOICE, label: 'Off' },
 ];
 
