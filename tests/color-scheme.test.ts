@@ -1,8 +1,20 @@
 import { expect, type Page, test } from '@playwright/test';
 import { expectWcagAA } from './helpers/axe.ts';
 import { backgroundOf, boxShadowOf, colorOf, resolveColor } from './helpers/computed-style.ts';
+import { WRITING_FIXTURES } from './helpers/writing-fixtures.ts';
 
-const PAGES = ['/', '/about', '/articles/1', '/portfolio', '/uses', '/privacy', '/this-page-does-not-exist'];
+const PAGES = [
+  '/',
+  '/about',
+  '/writing',
+  WRITING_FIXTURES.postWithEverything.path,
+  WRITING_FIXTURES.sharedTag.path,
+  '/articles/1',
+  '/portfolio',
+  '/uses',
+  '/privacy',
+  '/this-page-does-not-exist',
+];
 
 /** Computed colors in `rgb()` form, as `getComputedStyle` reports them. */
 const DARK = { background: 'rgb(19, 20, 21)', heading: 'rgb(255, 255, 255)', accentStroke: 'rgb(255, 200, 80)' };

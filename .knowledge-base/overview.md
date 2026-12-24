@@ -6,10 +6,14 @@ Personal website. SvelteKit 3, Svelte 5, TypeScript strict, Bits UI. PostCSS + s
 
 | Route | Description |
 |---|---|
-| `/` | Home — currently listening albums + favorite articles preview |
+| `/` | Home — latest writing, currently listening albums + favorite articles preview |
 | `/about` | Bio, tech stack, courses |
 | `/articles` | Paginated articles list from Wallabag |
 | `/articles/[page]` | Paginated articles page |
+| `/writing` | Bradley's own Posts and Notes |
+| `/writing/[slug]` | One Post or Note |
+| `/writing/tags/[tag]` | Pieces with a Writing Tag |
+| `/writing/rss.xml` | RSS feed of every published piece |
 | `/portfolio` | Projects showcase |
 | `/uses` | Hardware, dev tools, privacy tools |
 | `/privacy` | Privacy policy |

@@ -12,9 +12,11 @@ type PageMetaInput = {
   og: OgEndpointParams;
   imageAlt: string;
   twitterDescription?: string;
+  /** Set for a page that is one published piece; every other page is a plain website page. */
+  article?: { publishedTime: string; modifiedTime?: string };
 };
 
-export function buildPageMetaTags({ url, title, description, og, imageAlt, twitterDescription }: PageMetaInput): MetaTagsProps {
+export function buildPageMetaTags({ url, title, description, og, imageAlt, twitterDescription, article }: PageMetaInput): MetaTagsProps {
   const currentPageUrl = resolveCurrentPageUrl(url);
   const ogImageUrl = resolveOgEndpointUrl(url, og);
 
@@ -26,7 +28,7 @@ export function buildPageMetaTags({ url, title, description, og, imageAlt, twitt
       description,
       url: currentPageUrl,
       siteName: SITE_NAME,
-      type: 'website',
+      ...(article ? { type: 'article', article } : { type: 'website' }),
       locale: 'en_US',
       images: [
         {

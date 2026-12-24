@@ -9,6 +9,7 @@
 	import { MAIN_CONTENT_ID } from "#lib/constants/layout.ts";
 	import { ACCENT_ATTRIBUTE, HALLOWEEN_CHOICE } from "#lib/constants/seasonal-effects.ts";
 	import { THEME_COLOR } from "#lib/constants/theme.ts";
+	import { WRITING_FEED_PATH } from "#lib/constants/writing.ts";
 	import { effectToShow } from "#lib/shared/seasonal-effect.ts";
 	import { shouldAnimateNavigation } from "#lib/util/view-transition.ts";
 	import { onNavigate } from "$app/navigation";
@@ -59,6 +60,7 @@
 	<!-- One per Color Scheme; MetaTags can't type the media attribute. -->
 	<meta name="theme-color" content={THEME_COLOR.dark} media="(prefers-color-scheme: dark)" />
 	<meta name="theme-color" content={THEME_COLOR.light} media="(prefers-color-scheme: light)" />
+	<link rel="alternate" type="application/rss+xml" title="Bradley Shellnut" href={WRITING_FEED_PATH} />
 </svelte:head>
 
 <!-- Remembers the Color Scheme Choice. The first-paint script (lib/shared/color-scheme-script.ts) replaces its

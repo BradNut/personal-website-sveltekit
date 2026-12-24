@@ -23,6 +23,7 @@ Use these rules for test work.
 - Playwright specs live in `tests/`; shared helpers in `tests/helpers/`.
 - Redis-backed code is tested against `src/lib/server/testing/fake-ioredis.ts`, never a real Redis.
 - E2E runs never reach Wallabag or Bandcamp: Playwright starts `tests/helpers/fake-services/server.mjs`, which serves fixed articles and albums, and points `WALLABAG_URL` and `BANDCAMP_URL` at it. Assert against the exports of `fixture.ts`.
+- E2E and Lighthouse builds serve the Posts and Notes in `tests/fixtures/writing` instead of the real ones. Assert against `tests/helpers/writing-fixtures.ts`.
 
 ## Coverage expectations
 

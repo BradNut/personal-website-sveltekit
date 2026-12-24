@@ -22,6 +22,20 @@ _Avoid_: Valid tag, article tag
 The page of the article list a reader is viewing. It is the only pagination item that looks selected. Hovering over or clicking any other item, including Previous and Next, never makes that item look like the Current Page.
 _Avoid_: Selected page, active page
 
+### Writing
+
+**Post**:
+A finished piece Bradley wrote that explains or argues something. It always has a description written for it.
+_Avoid_: Article (those are saved from other authors), blog, entry
+
+**Note**:
+A short piece Bradley wrote that records one thing learned, published with little polish. What makes it a Note is that purpose, not its length. A Note that grows into an explanation becomes a Post.
+_Avoid_: TIL, snippet, short post
+
+**Writing Tag**:
+A topic Bradley assigns to a Post or a Note, chosen from a fixed list. Optional, and a piece may have several. Unrelated to the tags on Articles, which come from Wallabag. Readers just see "Tags".
+_Avoid_: Allowed Tag, Tag Slug, category, subject
+
 ### Appearance
 
 **Color Scheme**:

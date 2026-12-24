@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { FAKE_BANDCAMP } from './helpers/fake-services/fixture.ts';
 import { registerLayoutNavTests } from './helpers/layout-nav-tests';
+import { WRITING_FIXTURES } from './helpers/writing-fixtures.ts';
 
 test.describe('Home page', () => {
   test('has expected main heading', async ({ page }) => {
@@ -25,7 +26,7 @@ test.describe('Home page', () => {
     // Check for NavigationMenu.Item wrappers (li elements)
     const items = headerNav.locator('ul > li');
     const itemCount = await items.count();
-    expect(itemCount).toBe(5);
+    expect(itemCount).toBe(6);
 
     // Check that each item contains a NavigationMenu.Link
     for (let i = 0; i < itemCount; i++) {
@@ -39,6 +40,17 @@ test.describe('Home page', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 2, name: 'Currently listening to:' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Favorite Articles' })).toBeVisible();
+  });
+
+  test('shows the newest three pieces of writing above the albums and articles', async ({ page }) => {
+    await page.goto('/');
+    const latest = page.getByRole('region', { name: 'Latest writing' });
+    await expect(latest.locator('li a')).toHaveText(WRITING_FIXTURES.newestFirst.slice(0, 3).map(({ title }) => title));
+    await expect(latest.getByRole('link', { name: 'All writing' })).toHaveAttribute('href', '/writing');
+    await expect(page.getByText(WRITING_FIXTURES.draft.title)).toHaveCount(0);
+
+    const [latestBox, socialBox] = await Promise.all([latest.boundingBox(), page.locator('.social-info').boundingBox()]);
+    expect(latestBox && socialBox && latestBox.y + latestBox.height <= socialBox.y).toBe(true);
   });
 
   test('renders the first six Bandcamp albums', async ({ page }) => {
