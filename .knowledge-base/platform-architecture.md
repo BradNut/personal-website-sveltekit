@@ -5,7 +5,7 @@
 ```
 Browser
   └─ SvelteKit SSR (+page.server.ts load)
-       ├─ /api/bandcamp/albums  → scrape-it → bandcamp.com → Redis cache
+       ├─ /api/bandcamp/albums  → fetch + htmlparser2/css-select → bandcamp.com → Redis cache
        └─ /api/articles         → Wallabag API (self-hosted) → Redis cache
 ```
 

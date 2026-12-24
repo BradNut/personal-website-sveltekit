@@ -1,5 +1,8 @@
 import { ARTICLES_PER_PAGE, FAKE_BANDCAMP, FAKE_WALLABAG } from './fake-services/fixture.ts';
 
+/** The date the e2e app server picks seasonal effects by (see SEASON_DATE in .env.schema). */
+export const E2E_SEASON_DATE = '2026-12-15';
+
 /**
  * Env for the app server that e2e and Lighthouse runs build and preview. It overrides any shell or CI value, so the
  * app always reads the fake Wallabag's and Bandcamp's fixtures with Redis off. Every other value varlock requires is a
@@ -25,4 +28,6 @@ export const E2E_SERVER_ENV = {
   WALLABAG_PASSWORD: 'fake-password',
   PAGE_SIZE: `${ARTICLES_PER_PAGE}`,
   USE_REDIS_CACHE: 'false',
+  // In the Snow Season, so the snow tests run all year and Lighthouse measures the page with the snow on.
+  SEASON_DATE: E2E_SEASON_DATE,
 } as const;

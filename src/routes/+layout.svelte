@@ -3,6 +3,8 @@
 	import { ModeWatcher } from "mode-watcher";
 	import { prefersReducedMotion } from "svelte/motion";
 	import { MetaTags } from "svelte-meta-tags";
+	import SnowField from "#lib/components/snow/snow-field.svelte";
+	import { snowPreference } from "#lib/components/snow/snow-preference.svelte.ts";
 	import { COLOR_SCHEME_STORAGE_KEY } from "#lib/constants/color-scheme.ts";
 	import { MAIN_CONTENT_ID } from "#lib/constants/layout.ts";
 	import { THEME_COLOR } from "#lib/constants/theme.ts";
@@ -50,6 +52,9 @@
 <Analytics />
 
 <PageLoadingIndicator />
+{#if page.data.snowSeason && snowPreference.enabled && !prefersReducedMotion.current}
+	<SnowField />
+{/if}
 <MetaTags {...metaTags} />
 
 <div class="wrapper">

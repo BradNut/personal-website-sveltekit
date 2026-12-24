@@ -36,6 +36,14 @@ _Avoid_: Mode, theme preference, setting
 The toggle option that leaves the choice to the reader's OS setting instead of fixing it to Light or Dark.
 _Avoid_: Auto, default
 
+**Snow Season**:
+November through February, by the server's clock. Only then does the site show falling snow and the snow toggle. Readers who prefer reduced motion never see the snow or the toggle.
+_Avoid_: Holiday mode, Christmas theme, winter theme
+
+**Snow Choice**:
+Whether a reader turned the snow on or off with the snow toggle. On unless they turned it off. It is remembered in the reader's browser.
+_Avoid_: Snow setting, snow mode
+
 **Card**:
 A raised surface that holds one item, such as an article, a Learning Source, a project or an album, so it reads as separate from the page and from its neighbors. Every card shares the same look in both Color Schemes. Each kind of card sets its own content layout.
 _Avoid_: Tile, box, panel

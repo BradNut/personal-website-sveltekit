@@ -2,7 +2,9 @@
 	import ColorSchemeToggle from "#lib/components/color-scheme-toggle.svelte";
 	import Logo from "#lib/components/logo/index.svelte";
 	import Nav from "#lib/components/nav/index.svelte";
+	import SnowToggle from "#lib/components/snow/snow-toggle.svelte";
 	import { MAIN_CONTENT_ID } from "#lib/constants/layout.ts";
+	import { page } from "$app/state";
 </script>
 
 <header>
@@ -10,16 +12,21 @@
 	<a class="skip-link" href="#{MAIN_CONTENT_ID}">Skip to content</a>
 	<div class="logo"><Logo /></div>
 	<div class="nav"><Nav /></div>
-	<!-- Outside the nav: it changes the page, it doesn't go anywhere -->
-	<div class="color-scheme"><ColorSchemeToggle /></div>
+	<!-- Outside the nav: they change the page, they don't go anywhere -->
+	<div class="controls">
+		{#if page.data.snowSeason}
+			<div class="snow"><SnowToggle /></div>
+		{/if}
+		<div class="color-scheme"><ColorSchemeToggle /></div>
+	</div>
 </header>
 
 <style lang="postcss">
 	header {
 		display: grid;
-		grid-template-areas: "logo nav color-scheme";
+		grid-template-areas: "logo nav controls";
 		grid-template-columns: auto 1fr auto;
-		/* Columns only: the skip link's row below 1000px must add no space while it's empty */
+		/* Columns only: the skip link's row below 1100px must add no space while it's empty */
 		column-gap: 2rem;
 		align-items: center;
 		background: var(--headerBackground);
@@ -28,11 +35,18 @@
 		font-size: 1.6rem;
 	}
 
-	@media (max-width: 1000px) {
+	/* Up to 1100px the gap between the logo and the nav is too narrow for the focused skip link (with the
+	   header controls, it ran out at about 1050px in some browsers), so the link gets its own row */
+	@media (max-width: 1100px) {
 		header {
 			grid-template-areas:
 				"skip-link skip-link skip-link"
-				"logo nav color-scheme";
+				"logo nav controls";
+		}
+	}
+
+	@media (max-width: 1000px) {
+		header {
 			padding-top: 1.25rem;
 		}
 	}
@@ -58,7 +72,7 @@
 		}
 
 		/* Narrower headers have no gap wide enough, so the link takes its own row and pushes the logo and nav down */
-		@media (max-width: 1000px) {
+		@media (max-width: 1100px) {
 			&:focus-visible {
 				grid-area: skip-link;
 				justify-self: stretch;
@@ -78,8 +92,18 @@
 		justify-self: end;
 	}
 
-	.color-scheme {
-		grid-area: color-scheme;
+	.controls {
+		grid-area: controls;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	/* Reduced motion never shows the snow, so there's nothing to turn off */
+	@media (prefers-reduced-motion: reduce) {
+		.snow {
+			display: none;
+		}
 	}
 
 	/* Phones: the logo centered on the top row with the toggle at its far edge, the nav below */
@@ -87,7 +111,7 @@
 		header {
 			grid-template-areas:
 				"skip-link skip-link skip-link"
-				". logo color-scheme"
+				". logo controls"
 				"nav nav nav";
 			grid-template-columns: 1fr auto 1fr;
 			column-gap: 0;
@@ -97,7 +121,7 @@
 			justify-self: center;
 		}
 
-		.color-scheme {
+		.controls {
 			justify-self: end;
 		}
 	}

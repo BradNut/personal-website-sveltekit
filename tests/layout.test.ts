@@ -99,7 +99,7 @@ test.describe('Skip link', () => {
 
   // Wide headers have room between the logo and the nav, so the link shows there without moving anything;
   // narrower ones don't (the gap depends on the nav's width), so it shows as a row above the logo and nav.
-  const headerParts = ['header .logo-link', `${HEADER_NAV} a`, 'header .color-scheme button'];
+  const headerParts = ['header .logo-link', `${HEADER_NAV} a`, 'header .controls button'];
 
   async function boxesOf(page: Page, selectors: string[]) {
     return page.evaluate(
@@ -114,7 +114,7 @@ test.describe('Skip link', () => {
     );
   }
 
-  for (const width of [1440, 1001, 1000, 800, 701, 700, 375, 320] as const) {
+  for (const width of [1440, 1101, 1100, 1050, 1001, 1000, 800, 701, 700, 375, 320] as const) {
     test(`at ${width}px wide the focused link covers none of the header`, async ({ page, browserName }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto('/');
@@ -140,7 +140,7 @@ test.describe('Skip link', () => {
         expect(overlaps, `${part.selector} at ${JSON.stringify(part)}`).toBe(false);
       }
 
-      if (width > 1000) expect(after, 'the header must not move when the link shows').toEqual(before);
+      if (width > 1100) expect(after, 'the header must not move when the link shows').toEqual(before);
     });
   }
 });
