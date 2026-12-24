@@ -29,7 +29,7 @@ vi.mock('#lib/util/retry.ts', () => ({
   retryWithBackoff: (fn: () => Promise<unknown>) => fn(),
 }));
 
-import { fetchAlbums, parseCollectionPage } from './bandcamp-api';
+import { fetchAlbums } from './bandcamp-api';
 
 const makeAlbum = () => ({
   url: 'https://bandcamp.com/album/123',
@@ -38,26 +38,22 @@ const makeAlbum = () => ({
   artist: 'Test Artist',
 });
 
-type Album = ReturnType<typeof makeAlbum>;
+type TestAlbum = ReturnType<typeof makeAlbum>;
 
-/** One collection item in Bandcamp's markup; fields left out are missing from the page. */
-const collectionItem = ({ url, artwork, title, artist }: Partial<Album>) => `
+// Parsing is covered in bandcamp-collection.test.ts; these pages only need to carry albums through.
+const collectionPage = (...items: string[]) => `<html><body><ol>${items.join('')}</ol></body></html>`;
+const collectionItem = ({ url, artwork, title, artist }: TestAlbum) => `
   <li class="collection-item-container">
-    <div class="collection-item-art-container"><a href="${url ?? ''}">${artwork === undefined ? '' : `<img src="${artwork}">`}</a></div>
+    <div class="collection-item-art-container"><a href="${url}"><img src="${artwork}"></a></div>
     <div class="collection-title-details">
-      <a class="item-link"${url === undefined ? '' : ` href="${url}"`}>
-        <span class="item-link-alt">
-          ${title === undefined ? '' : `<div class="collection-item-title">${title}</div>`}
-          ${artist === undefined ? '' : `<div class="collection-item-artist">${artist}</div>`}
-        </span>
-      </a>
+      <a class="item-link" href="${url}"><span class="item-link-alt">
+        <div class="collection-item-title">${title}</div><div class="collection-item-artist">${artist}</div>
+      </span></a>
     </div>
   </li>`;
 
-const collectionPage = (...items: string[]) => `<!DOCTYPE html><html><body><ol class="collection-grid">${items.join('')}</ol></body></html>`;
-
 const pageResponse = (html: string, status = 200) => new Response(html, { status });
-const collectionWith = (...albums: Album[]) => pageResponse(collectionPage(...albums.map(collectionItem)));
+const collectionWith = (...albums: TestAlbum[]) => pageResponse(collectionPage(...albums.map(collectionItem)));
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -175,34 +171,4 @@ describe('fetchAlbums — Redis unavailable', () => {
       expect(elapsedMs).toBeLessThanOrEqual(1000);
     });
   }
-});
-
-describe('parseCollectionPage', () => {
-  it('reads every album on the page in page order', () => {
-    const second = { ...makeAlbum(), url: 'https://bandcamp.com/album/456', title: 'Second' };
-    expect(parseCollectionPage(collectionPage(collectionItem(makeAlbum()), collectionItem(second)))).toEqual([makeAlbum(), second]);
-  });
-
-  it('trims whitespace and decodes HTML entities in the title and artist', () => {
-    const [album] = parseCollectionPage(
-      collectionPage(collectionItem({ ...makeAlbum(), title: '\n  Rock &amp; Roll  ', artist: ' by A&#39;s Band ' })),
-    );
-    expect(album.title).toBe('Rock & Roll');
-    expect(album.artist).toBe("by A's Band");
-  });
-
-  it('reads missing fields as empty strings', () => {
-    expect(parseCollectionPage(collectionPage(collectionItem({})))).toEqual([{ url: '', artwork: '', title: '', artist: '' }]);
-  });
-
-  it('ignores markup outside collection items', () => {
-    const stray = '<div class="collection-title-details"><a class="item-link" href="https://stray.example"></a></div>';
-    expect(parseCollectionPage(`${stray}${collectionPage(collectionItem(makeAlbum()))}`)).toEqual([makeAlbum()]);
-  });
-
-  it('returns no albums for a page without a collection or for non-HTML', () => {
-    expect(parseCollectionPage('<html><body><p>Private collection</p></body></html>')).toEqual([]);
-    expect(parseCollectionPage('')).toEqual([]);
-    expect(parseCollectionPage('{"not":"html"}')).toEqual([]);
-  });
 });

@@ -1,13 +1,10 @@
-import { selectAll, selectOne } from 'css-select';
-import type { AnyNode, Element } from 'domhandler';
-import { getAttributeValue, textContent } from 'domutils';
-import { parseDocument } from 'htmlparser2';
 import { ENV } from 'varlock/env';
 import { NO_CACHE } from '#lib/constants/cache-control.ts';
 import { REDIS_PREFIXES } from '#lib/server/redis.ts';
 import { createResponseCache } from '#lib/server/response-cache.ts';
 import type { Album } from '#lib/types/album.ts';
 import { retryWithBackoff } from '#lib/util/retry.ts';
+import { parseCollectionPage } from './bandcamp-collection.ts';
 
 const CACHE_KEY = 'albums';
 const albumsCache = createResponseCache<Album[]>({ prefix: REDIS_PREFIXES.BANDCAMP_ALBUMS, ttlSeconds: 43200 }); // 12 hours
@@ -19,35 +16,6 @@ export type AlbumsResult = {
 
 /** How long one request for the collection page may take before it counts as failed (ms). */
 const COLLECTION_TIMEOUT_MS = 10_000;
-
-/** Where each album field sits inside one `.collection-item-container` on a Bandcamp collection page. */
-const ALBUM_SELECTORS = {
-  item: '.collection-item-container',
-  url: '.collection-title-details > a.item-link',
-  artwork: 'div.collection-item-art-container a img',
-  title: 'span.item-link-alt > div.collection-item-title',
-  artist: 'span.item-link-alt > div.collection-item-artist',
-} as const;
-
-/** Reads the albums from a Bandcamp collection page. Missing fields read as empty strings. */
-export function parseCollectionPage(html: string): Album[] {
-  const document = parseDocument(html);
-  const text = (item: Element, selector: string) => {
-    const element = selectOne<AnyNode, Element>(selector, item);
-    return element ? textContent(element).trim() : '';
-  };
-  const attribute = (item: Element, selector: string, name: string) => {
-    const element = selectOne<AnyNode, Element>(selector, item);
-    return (element && getAttributeValue(element, name)) || '';
-  };
-
-  return selectAll<AnyNode, Element>(ALBUM_SELECTORS.item, document).map((item) => ({
-    url: attribute(item, ALBUM_SELECTORS.url, 'href'),
-    artwork: attribute(item, ALBUM_SELECTORS.artwork, 'src'),
-    title: text(item, ALBUM_SELECTORS.title),
-    artist: text(item, ALBUM_SELECTORS.artist),
-  }));
-}
 
 async function scrapeAlbums(): Promise<Album[]> {
   const html = await retryWithBackoff(async () => {
