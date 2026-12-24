@@ -32,6 +32,7 @@ Reference: `.env.schema` (varlock; types and validation for every variable below
 | `PUBLIC_UMAMI_DO_NOT_TRACK` | Set `true` to disable tracking in dev. |
 | `WALLABAG_MAX_ARTICLES` | Max articles per Wallabag request. Default `30`. |
 | `WALLABAG_MAX_PAGES` | Max pages to fetch from Wallabag. Default `5`. |
+| `SEASON_DATE` | `YYYY-MM-DD` the server picks seasonal effects (the snow) by instead of today. Inlined at build. Set only by e2e and Lighthouse runs (`tests/helpers/e2e-env.ts`) so they don't depend on the date; never set it in production. |
 | `ENVIRONMENT` | `development`, `staging`, `production`, or `test`. Controls which `.env.[env]` file varlock loads. |
 
 ## Local Dev Setup

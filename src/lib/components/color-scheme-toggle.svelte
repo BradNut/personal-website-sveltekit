@@ -50,7 +50,7 @@
 </script>
 
 <DropdownMenu.Root>
-	<DropdownMenu.Trigger class="color-scheme-trigger" aria-label={`Color scheme: ${label}`}>
+	<DropdownMenu.Trigger class="header-icon-button color-scheme-trigger" aria-label={`Color scheme: ${label}`}>
 		{#each OPTIONS as { value, icon: Icon } (value)}
 			<span class="color-scheme-icon" data-choice={value}><Icon size={22} aria-hidden="true" /></span>
 		{/each}
@@ -75,25 +75,10 @@
 </DropdownMenu.Root>
 
 <style lang="postcss">
-	:global(.color-scheme-trigger) {
-		display: inline-grid;
-		place-items: center;
-		/* Comfortably above the 24px minimum target size (WCAG 2.5.8) */
-		min-width: 4.4rem;
-		min-height: 4.4rem;
-		padding: 0;
-		border: 1px solid transparent;
-		border-radius: var(--borderRadius);
-		background: transparent;
-		color: var(--textColor);
-		cursor: pointer;
-		transition: color 0.2s ease, border-color 0.2s ease;
-
-		&:hover,
-		&[data-state="open"] {
-			color: var(--accentStroke);
-			border-color: var(--accentStroke);
-		}
+	/* The look comes from .header-icon-button; an open menu keeps the hover color */
+	:global(.color-scheme-trigger[data-state="open"]) {
+		color: var(--accentStroke);
+		border-color: var(--accentStroke);
 	}
 
 	/* Only the icon of the Color Scheme Choice shows. The first-paint script sets the attribute, so the
