@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cacheFailures, timed } from '#lib/server/testing/fake-ioredis.ts';
 
-const scrapeItMock = vi.fn();
+const fetchMock = vi.fn();
+vi.stubGlobal('fetch', fetchMock);
 
 vi.mock('varlock/env', () => ({
   initVarlockEnv: vi.fn(),
@@ -12,8 +13,6 @@ vi.mock('varlock/env', () => ({
     BANDCAMP_USERNAME: 'testuser',
   },
 }));
-
-vi.mock('scrape-it', () => ({ default: (...args: unknown[]) => scrapeItMock(...args) }));
 
 // Fake the ioredis boundary so the real redisService (and its fail-open handling) runs
 const { fake } = await vi.hoisted(async () => {
@@ -30,7 +29,7 @@ vi.mock('#lib/util/retry.ts', () => ({
   retryWithBackoff: (fn: () => Promise<unknown>) => fn(),
 }));
 
-import { fetchAlbums } from './bandcamp-api';
+import { fetchAlbums, parseCollectionPage } from './bandcamp-api';
 
 const makeAlbum = () => ({
   url: 'https://bandcamp.com/album/123',
@@ -38,6 +37,27 @@ const makeAlbum = () => ({
   title: 'Test Album',
   artist: 'Test Artist',
 });
+
+type Album = ReturnType<typeof makeAlbum>;
+
+/** One collection item in Bandcamp's markup; fields left out are missing from the page. */
+const collectionItem = ({ url, artwork, title, artist }: Partial<Album>) => `
+  <li class="collection-item-container">
+    <div class="collection-item-art-container"><a href="${url ?? ''}">${artwork === undefined ? '' : `<img src="${artwork}">`}</a></div>
+    <div class="collection-title-details">
+      <a class="item-link"${url === undefined ? '' : ` href="${url}"`}>
+        <span class="item-link-alt">
+          ${title === undefined ? '' : `<div class="collection-item-title">${title}</div>`}
+          ${artist === undefined ? '' : `<div class="collection-item-artist">${artist}</div>`}
+        </span>
+      </a>
+    </div>
+  </li>`;
+
+const collectionPage = (...items: string[]) => `<!DOCTYPE html><html><body><ol class="collection-grid">${items.join('')}</ol></body></html>`;
+
+const pageResponse = (html: string, status = 200) => new Response(html, { status });
+const collectionWith = (...albums: Album[]) => pageResponse(collectionPage(...albums.map(collectionItem)));
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -53,7 +73,7 @@ describe('fetchAlbums', () => {
     expect(result.albums).toHaveLength(1);
     expect(result.albums[0].title).toBe('Test Album');
     expect(result.cacheControl).toBe('max-age=3600');
-    expect(scrapeItMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   for (const ttl of [0, -1, -2]) {
@@ -70,7 +90,7 @@ describe('fetchAlbums', () => {
 
   it('scrapes, stores, and returns albums on cache miss', async () => {
     redisGet.mockResolvedValueOnce(null);
-    scrapeItMock.mockResolvedValueOnce({ data: { collectionItems: [makeAlbum()] } });
+    fetchMock.mockResolvedValueOnce(collectionWith(makeAlbum()));
 
     const result = await fetchAlbums();
 
@@ -82,16 +102,27 @@ describe('fetchAlbums', () => {
 
   it("scrapes the username's collection page under BANDCAMP_URL", async () => {
     redisGet.mockResolvedValueOnce(null);
-    scrapeItMock.mockResolvedValueOnce({ data: { collectionItems: [makeAlbum()] } });
+    fetchMock.mockResolvedValueOnce(collectionWith(makeAlbum()));
 
     await fetchAlbums();
 
-    expect(scrapeItMock).toHaveBeenCalledWith('https://bandcamp.com/testuser', expect.any(Object));
+    expect(fetchMock).toHaveBeenCalledWith(new URL('https://bandcamp.com/testuser'), expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 
   it('returns empty albums with no-cache and skips store when scrape is empty', async () => {
     redisGet.mockResolvedValueOnce(null);
-    scrapeItMock.mockResolvedValueOnce({ data: { collectionItems: [] } });
+    fetchMock.mockResolvedValueOnce(pageResponse(collectionPage()));
+
+    const result = await fetchAlbums();
+
+    expect(result.albums).toEqual([]);
+    expect(result.cacheControl).toBe('no-cache');
+    expect(redisSetWithExpiry).not.toHaveBeenCalled();
+  });
+
+  it('returns empty albums with no-cache when Bandcamp answers with an error status', async () => {
+    redisGet.mockResolvedValueOnce(null);
+    fetchMock.mockResolvedValueOnce(pageResponse('Not found', 404));
 
     const result = await fetchAlbums();
 
@@ -102,7 +133,7 @@ describe('fetchAlbums', () => {
 
   it('returns empty albums with no-cache when scrape throws', async () => {
     redisGet.mockResolvedValueOnce(null);
-    scrapeItMock.mockRejectedValueOnce(new Error('scrape failed'));
+    fetchMock.mockRejectedValueOnce(new Error('network down'));
 
     const result = await fetchAlbums();
 
@@ -124,7 +155,7 @@ describe('fetchAlbums — Redis unavailable', () => {
   for (const [failure, command] of Object.entries(cacheFailures)) {
     it(`scrapes fresh albums within a second when the cache read ${failure}`, async () => {
       redisGet.mockImplementation(command);
-      scrapeItMock.mockResolvedValueOnce({ data: { collectionItems: [makeAlbum()] } });
+      fetchMock.mockResolvedValueOnce(collectionWith(makeAlbum()));
 
       const { value, elapsedMs } = await timed(fetchAlbums());
 
@@ -135,7 +166,7 @@ describe('fetchAlbums — Redis unavailable', () => {
     it(`still returns the scraped albums when the cache write ${failure}`, async () => {
       redisGet.mockResolvedValue(null);
       redisSetWithExpiry.mockImplementation(command);
-      scrapeItMock.mockResolvedValueOnce({ data: { collectionItems: [makeAlbum()] } });
+      fetchMock.mockResolvedValueOnce(collectionWith(makeAlbum()));
 
       const { value, elapsedMs } = await timed(fetchAlbums());
 
@@ -144,4 +175,34 @@ describe('fetchAlbums — Redis unavailable', () => {
       expect(elapsedMs).toBeLessThanOrEqual(1000);
     });
   }
+});
+
+describe('parseCollectionPage', () => {
+  it('reads every album on the page in page order', () => {
+    const second = { ...makeAlbum(), url: 'https://bandcamp.com/album/456', title: 'Second' };
+    expect(parseCollectionPage(collectionPage(collectionItem(makeAlbum()), collectionItem(second)))).toEqual([makeAlbum(), second]);
+  });
+
+  it('trims whitespace and decodes HTML entities in the title and artist', () => {
+    const [album] = parseCollectionPage(
+      collectionPage(collectionItem({ ...makeAlbum(), title: '\n  Rock &amp; Roll  ', artist: ' by A&#39;s Band ' })),
+    );
+    expect(album.title).toBe('Rock & Roll');
+    expect(album.artist).toBe("by A's Band");
+  });
+
+  it('reads missing fields as empty strings', () => {
+    expect(parseCollectionPage(collectionPage(collectionItem({})))).toEqual([{ url: '', artwork: '', title: '', artist: '' }]);
+  });
+
+  it('ignores markup outside collection items', () => {
+    const stray = '<div class="collection-title-details"><a class="item-link" href="https://stray.example"></a></div>';
+    expect(parseCollectionPage(`${stray}${collectionPage(collectionItem(makeAlbum()))}`)).toEqual([makeAlbum()]);
+  });
+
+  it('returns no albums for a page without a collection or for non-HTML', () => {
+    expect(parseCollectionPage('<html><body><p>Private collection</p></body></html>')).toEqual([]);
+    expect(parseCollectionPage('')).toEqual([]);
+    expect(parseCollectionPage('{"not":"html"}')).toEqual([]);
+  });
 });
