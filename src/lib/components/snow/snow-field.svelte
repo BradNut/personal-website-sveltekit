@@ -1,4 +1,10 @@
 <script lang="ts">
+	/*
+	 * Falling snow the pointer pushes aside. Adapted from the canvas snow on Synology's DSM 7.4 software spec
+	 * pages (an inline script on https://www.synology.com/en-us/dsm/7.4/software_spec/surveillance_station,
+	 * December 2026): the flake setup, the drag-and-repel push, the speed cap, the push decay and the canvas
+	 * resolution cap follow theirs. Credit to Synology for the effect.
+	 */
 	import { mode } from "mode-watcher";
 
 	type Flake = { x: number; y: number; r: number; alpha: number; fall: number; drift: number; vx: number; vy: number };
