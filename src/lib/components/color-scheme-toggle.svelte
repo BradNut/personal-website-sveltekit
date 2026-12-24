@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { Check, Monitor, Moon, Sun } from "@lucide/svelte";
-	import { DropdownMenu } from "bits-ui";
+	import { Monitor, Moon, Sun } from "@lucide/svelte";
 	import { resetMode, setMode, userPrefersMode } from "mode-watcher";
 	import { onMount } from "svelte";
+	import RadioMenu from "#lib/components/header/radio-menu.svelte";
 	import {
 		COLOR_SCHEME_CHANGE_EVENT,
 		COLOR_SCHEME_CHOICE_ATTRIBUTE,
@@ -21,7 +21,6 @@
 	// The server can't know the choice (it lives in localStorage), so render System and correct it once
 	// mounted. The first-paint script has already set the attribute that picks the visible icon.
 	let choice = $state<ColorSchemeChoice>(COLOR_SCHEME_CHOICES.system);
-	const label = $derived(OPTIONS.find((option) => option.value === choice)?.label);
 
 	onMount(() => {
 		const remembered = userPrefersMode.current;
@@ -38,8 +37,7 @@
 		}
 	}
 
-	function choose(value: string) {
-		if (!isColorSchemeChoice(value)) return;
+	function choose(value: ColorSchemeChoice) {
 		choice = value;
 		if (value === COLOR_SCHEME_CHOICES.system) resetMode();
 		else setMode(value);
@@ -49,38 +47,15 @@
 	}
 </script>
 
-<DropdownMenu.Root>
-	<DropdownMenu.Trigger class="header-icon-button color-scheme-trigger" aria-label={`Color scheme: ${label}`}>
+<RadioMenu name="Color scheme" options={OPTIONS} value={choice} onChoose={choose}>
+	{#snippet trigger()}
 		{#each OPTIONS as { value, icon: Icon } (value)}
 			<span class="color-scheme-icon" data-choice={value}><Icon size={22} aria-hidden="true" /></span>
 		{/each}
-	</DropdownMenu.Trigger>
-	<DropdownMenu.Portal>
-		<DropdownMenu.Content class="color-scheme-menu" align="end" sideOffset={8}>
-			<DropdownMenu.RadioGroup value={choice} onValueChange={choose} aria-label="Color scheme">
-				{#each OPTIONS as { value, label: optionLabel, icon: Icon } (value)}
-					<DropdownMenu.RadioItem class="color-scheme-option" {value}>
-						{#snippet children({ checked })}
-							<Icon size={18} aria-hidden="true" />
-							<span>{optionLabel}</span>
-							<span class="color-scheme-check">
-								{#if checked}<Check size={16} aria-hidden="true" />{/if}
-							</span>
-						{/snippet}
-					</DropdownMenu.RadioItem>
-				{/each}
-			</DropdownMenu.RadioGroup>
-		</DropdownMenu.Content>
-	</DropdownMenu.Portal>
-</DropdownMenu.Root>
+	{/snippet}
+</RadioMenu>
 
 <style lang="postcss">
-	/* The look comes from .header-icon-button; an open menu keeps the hover color */
-	:global(.color-scheme-trigger[data-state="open"]) {
-		color: var(--accentStroke);
-		border-color: var(--accentStroke);
-	}
-
 	/* Only the icon of the Color Scheme Choice shows. The first-paint script sets the attribute, so the
 	   right icon is there before the component hydrates; no attribute means System. */
 	.color-scheme-icon {
@@ -92,42 +67,5 @@
 	:global(html[data-color-scheme-choice="light"]) .color-scheme-icon[data-choice="light"],
 	:global(html[data-color-scheme-choice="dark"]) .color-scheme-icon[data-choice="dark"] {
 		display: block;
-	}
-
-	:global(.color-scheme-menu) {
-		z-index: 60;
-		min-width: 16rem;
-		padding: 0.5rem;
-		border: 1px solid var(--hairlineColor);
-		border-radius: var(--borderRadius);
-		background: var(--cardBg);
-		box-shadow: var(--level-3);
-		font-size: 1.6rem;
-	}
-
-	:global(.color-scheme-option) {
-		display: grid;
-		grid-template-columns: auto 1fr auto;
-		align-items: center;
-		gap: 1rem;
-		padding: 0.75rem 1rem;
-		border-radius: calc(var(--borderRadius) / 2);
-		color: var(--textColor);
-		cursor: pointer;
-		outline: none;
-
-		/* Keyboard and pointer highlight: Bits UI moves focus with data-highlighted */
-		&[data-highlighted] {
-			color: var(--accentStroke);
-			background: var(--overlaySoft);
-			outline: 2px solid var(--focusRing);
-			outline-offset: -2px;
-		}
-	}
-
-	.color-scheme-check {
-		display: inline-grid;
-		width: 1.6rem;
-		line-height: 0;
 	}
 </style>

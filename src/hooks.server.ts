@@ -2,6 +2,7 @@ import * as Sentry from '@sentry/sveltekit';
 import { type Handle, type HandleServerError, sequence } from '@sveltejs/kit/hooks';
 import { ENV } from 'varlock/env';
 import { handleColorSchemeScript } from '#lib/server/color-scheme-script-handle.ts';
+import { handleHalloweenAccent } from '#lib/server/halloween-accent-handle.ts';
 import { handleProbeRequest } from '#lib/server/probe-request.ts';
 import { reportError } from '#lib/shared/error-reporter.ts';
 import { dev } from '$app/env';
@@ -15,7 +16,7 @@ Sentry.init({
   dataCollection: { httpBodies: [] },
 });
 
-export const handle: Handle = sequence(handleProbeRequest, handleColorSchemeScript, Sentry.sentryHandle());
+export const handle: Handle = sequence(handleProbeRequest, handleColorSchemeScript, handleHalloweenAccent, Sentry.sentryHandle());
 
 export const handleError: HandleServerError = async ({ error, event, kind }) =>
   // Kit 3 passes 4xx (app/framework) errors here too; their status lets reportError skip them.
