@@ -4,7 +4,7 @@
  */
 import type { ParticleConfig } from '#lib/constants/seasonal-effects.ts';
 
-export type Particle = {
+export interface Particle {
   x: number;
   y: number;
   /** The radius: half the particle's length. */
@@ -23,7 +23,7 @@ export type Particle = {
   /** Its rotation (radians), and how fast that changes. */
   angle: number;
   spin: number;
-};
+}
 export type Point = { x: number; y: number };
 /** The size of the area the particles fall in (CSS px). */
 export type Field = { width: number; height: number };
@@ -46,7 +46,7 @@ const MAX_FRAME_STEP = 0.05;
 /** The most canvas pixels drawn (about 16 MB); larger screens get a lower resolution. */
 const MAX_CANVAS_PIXELS = 4_000_000;
 /** The highest device pixel ratio drawn at. */
-const MAX_PIXEL_RATIO = 2;
+export const MAX_PIXEL_RATIO = 2;
 
 const FULL_TURN = Math.PI * 2;
 

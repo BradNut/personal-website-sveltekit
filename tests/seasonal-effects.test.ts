@@ -1,19 +1,15 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { activeSeasonalEffect, seasonDate } from '../src/lib/shared/seasonal-effect.ts';
-import { E2E_SEASON_DATE } from './helpers/e2e-env.ts';
+import { EFFECT_CHOICE_STORAGE_KEY } from '../src/lib/constants/seasonal-effects.ts';
+import { expectWcagAA } from './helpers/axe.ts';
 
-const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-const STORAGE_KEY = 'seasonal-effect-choice';
-
-/** The effect in season on the date the e2e app server is pinned to. */
-const IN_SEASON = activeSeasonalEffect(seasonDate(E2E_SEASON_DATE));
+/** The effect in season on the date the e2e app server is pinned to (E2E_SEASON_DATE, in December). */
+const IN_SEASON = 'snow';
 
 type Label = 'Seasonal' | 'Snow' | 'Autumn leaves' | 'Off';
 
 const trigger = (page: Page) => page.locator('header').getByRole('button', { name: /^Effects: / });
 const field = (page: Page) => page.locator('canvas.particle-field');
-const storedChoice = (page: Page) => page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY);
+const storedChoice = (page: Page) => page.evaluate((key) => localStorage.getItem(key), EFFECT_CHOICE_STORAGE_KEY);
 
 /** Opens the effects menu and picks an Effect Choice by its visible label. */
 async function choose(page: Page, label: Label) {
@@ -56,7 +52,6 @@ test.describe('Seasonal effects', () => {
 
   test('the effect in season shows by default', async ({ page }) => {
     await expect(trigger(page)).toHaveAccessibleName('Effects: Seasonal');
-    if (!IN_SEASON) return expect(field(page)).toHaveCount(0);
     await expectRunning(page, IN_SEASON);
     await expect(field(page)).toHaveAttribute('aria-hidden', 'true');
   });
@@ -110,7 +105,7 @@ test.describe('Seasonal effects', () => {
   test('Seasonal brings the effect in season back after Off', async ({ page }) => {
     await choose(page, 'Off');
     await choose(page, 'Seasonal');
-    if (IN_SEASON) await expectRunning(page, IN_SEASON);
+    await expectRunning(page, IN_SEASON);
     expect(await storedChoice(page)).toBe('seasonal');
   });
 
@@ -122,7 +117,7 @@ test.describe('Seasonal effects', () => {
   });
 
   test('an unknown remembered value falls back to Seasonal', async ({ page }) => {
-    await page.evaluate((key) => localStorage.setItem(key, 'sideways'), STORAGE_KEY);
+    await page.evaluate((key) => localStorage.setItem(key, 'sideways'), EFFECT_CHOICE_STORAGE_KEY);
     await page.reload({ waitUntil: 'networkidle' });
     await expect(trigger(page)).toHaveAccessibleName('Effects: Seasonal');
   });
@@ -153,6 +148,13 @@ test.describe('Seasonal effects', () => {
     await expect(trigger(page)).toBeHidden();
   });
 
+  test('an open menu closes when the reader turns reduced motion on', async ({ page }) => {
+    await trigger(page).click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(page.getByRole('menu')).toBeHidden();
+  });
+
   test('sends an Effect Change event with the choice', async ({ page }) => {
     await page.addInitScript(() => {
       const calls: unknown[] = [];
@@ -170,8 +172,7 @@ test.describe('Seasonal effects', () => {
       await page.emulateMedia({ colorScheme });
       await trigger(page).click();
       await expect(page.getByRole('menu')).toBeVisible();
-      const { violations } = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
-      expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([]);
+      await expectWcagAA(page);
     });
   }
 });

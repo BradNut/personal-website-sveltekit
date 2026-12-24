@@ -1,9 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { expectWcagAA } from './helpers/axe.ts';
 import { backgroundOf, boxShadowOf, colorOf, resolveColor } from './helpers/computed-style.ts';
 
 const PAGES = ['/', '/about', '/articles/1', '/portfolio', '/uses', '/privacy', '/this-page-does-not-exist'];
-const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 /** Computed colors in `rgb()` form, as `getComputedStyle` reports them. */
 const DARK = { background: 'rgb(19, 20, 21)', heading: 'rgb(255, 255, 255)', accentStroke: 'rgb(255, 200, 80)' };
@@ -65,8 +64,7 @@ test.describe('Color Scheme', () => {
             await page.locator('html').evaluate((el) => el.setAttribute('data-accent', 'halloween'));
             await expect.poll(() => resolveColor(page, '--accentStroke')).toBe(HALLOWEEN_STROKE[colorScheme]);
           }
-          const { violations } = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
-          expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([]);
+          await expectWcagAA(page);
         });
       }
     }

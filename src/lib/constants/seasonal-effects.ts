@@ -1,5 +1,8 @@
 /** A range a value is picked from at random. */
-type Range = { readonly min: number; readonly max: number };
+interface Range {
+  readonly min: number;
+  readonly max: number;
+}
 
 /** A CSS custom property holding a role color (`src/styles/global.pcss`). */
 type ColorToken = `--${string}`;
@@ -11,7 +14,7 @@ export type ParticleKind = { readonly weight: number; readonly color: ColorToken
 );
 
 /** How an effect's particles look and move. */
-export type ParticleConfig = {
+export interface ParticleConfig {
   readonly kinds: readonly ParticleKind[];
   /** How many fall on wide and on narrow screens. */
   readonly count: { readonly wide: number; readonly narrow: number };
@@ -26,15 +29,15 @@ export type ParticleConfig = {
   readonly sway: { readonly speed: Range; readonly seconds: number };
   /** The fastest spin, either way (radians/s). */
   readonly maxSpin: number;
-};
+}
 
-export type SeasonalEffectConfig = {
+export interface SeasonalEffectConfig {
   /** The effect's name in the effects menu. */
   readonly label: string;
   /** The months (0 = January) the effect is in season. No two effects may share one. */
   readonly months: readonly number[];
   readonly particles: ParticleConfig;
-};
+}
 
 /** Every Seasonal Effect. Each one gets an effects menu option, whose icon is set in `effects-menu.svelte`. */
 export const SEASONAL_EFFECTS = {

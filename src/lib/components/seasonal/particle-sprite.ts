@@ -1,13 +1,11 @@
 import type { ParticleKind } from '#lib/constants/seasonal-effects.ts';
-import type { Particle } from './particle-physics.ts';
+import { MAX_PIXEL_RATIO, type Particle } from './particle-physics.ts';
 
 type Context = CanvasRenderingContext2D;
 
 /** Draws one particle at its place, size and angle. */
 export type Sprite = (ctx: Context, particle: Particle) => void;
 
-/** Stamps are drawn at the highest pixel ratio the field uses, so they stay sharp on every screen. */
-const STAMP_SCALE = 2;
 /** Room around the shape (in radii), so its soft edge isn't cut off. */
 const STAMP_REACH = 1.1;
 
@@ -69,7 +67,8 @@ function drawAcorn(ctx: Context, color: string, capColor: string): void {
 /** Draws a shape once, onto a small offscreen canvas its sprite then copies every frame. */
 function createStamp(maxRadius: number, drawShape: (ctx: Context) => void): HTMLCanvasElement {
   const stamp = document.createElement('canvas');
-  const unit = maxRadius * STAMP_SCALE;
+  // At the highest pixel ratio the field uses, so it stays sharp on every screen
+  const unit = maxRadius * MAX_PIXEL_RATIO;
   stamp.width = Math.ceil(2 * STAMP_REACH * unit);
   stamp.height = stamp.width;
   const ctx = stamp.getContext('2d');

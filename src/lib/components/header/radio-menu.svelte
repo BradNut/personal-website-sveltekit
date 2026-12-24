@@ -13,9 +13,10 @@
 		onChoose: (value: Value) => void;
 		/** The button's icon. */
 		trigger: Snippet;
+		open?: boolean;
 	}
 
-	const { name, options, value, onChoose, trigger }: Props = $props();
+	let { name, options, value, onChoose, trigger, open = $bindable(false) }: Props = $props();
 	const current = $derived(options.find((option) => option.value === value)?.label);
 
 	function choose(chosen: string) {
@@ -25,7 +26,7 @@
 </script>
 
 <!-- A header icon button that opens a menu to pick exactly one option from -->
-<DropdownMenu.Root>
+<DropdownMenu.Root bind:open>
 	<DropdownMenu.Trigger class="header-icon-button radio-menu-trigger" aria-label={`${name}: ${current}`}>
 		{@render trigger()}
 	</DropdownMenu.Trigger>
