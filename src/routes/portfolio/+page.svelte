@@ -88,6 +88,24 @@
 							<p>{paragraph}</p>
 						{/each}
 					</section>
+					{#if project.credits}
+						<section>
+							<h3>Credits:</h3>
+							<ul>
+								{#each project.credits as credit (credit.text)}
+									<li>
+										{credit.text}
+										{#each credit.sources as source, i (source.href)}
+											{#if i > 0}{' from '}{/if}<ExternalLink
+												linkData={{ href: source.href, ariaLabel: source.label }}
+												textData={{ text: source.label, showIcon: true, location: 'left' }}
+											/>
+										{/each}
+									</li>
+								{/each}
+							</ul>
+						</section>
+					{/if}
 				</Portfolio>
 			{/each}
 		</Tabs.Content>

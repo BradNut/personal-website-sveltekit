@@ -47,3 +47,9 @@ _Avoid_: Snow setting, snow mode
 **Card**:
 A raised surface that holds one item, such as an article, a Learning Source, a project or an album, so it reads as separate from the page and from its neighbors. Every card shares the same look in both Color Schemes. Each kind of card sets its own content layout.
 _Avoid_: Tile, box, panel
+
+### Attribution
+
+**Credit**:
+A visible acknowledgement, on the site itself, of outside work that was copied or adapted and is currently in use, such as code, artwork or design. It names the source and links to it. Libraries belong to the Project Stack instead, and inspiration or feedback is mentioned where it is relevant.
+_Avoid_: Attribution, thanks, acknowledgement
