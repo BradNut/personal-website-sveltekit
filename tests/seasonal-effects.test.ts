@@ -195,6 +195,81 @@ test.describe('Between seasons', () => {
   });
 });
 
+/** Records the fastest any particle moves (px/s) in `window.topSpeed`, from what the canvas draws each frame. */
+async function recordTopSpeed(page: Page) {
+  await page.addInitScript(() => {
+    const recorder = window as unknown as { topSpeed: number };
+    recorder.topSpeed = 0;
+    let previous: { time: number; at: number[][] } | undefined;
+    let current = { time: 0, at: [] as number[][] };
+    const context = CanvasRenderingContext2D.prototype;
+    const { clearRect, arc, translate } = context;
+    const isField = ({ canvas }: CanvasRenderingContext2D) => canvas.classList.contains('particle-field');
+
+    // Every frame starts by clearing the field
+    context.clearRect = function (...args) {
+      if (isField(this)) {
+        const seconds = (current.time - (previous?.time ?? 0)) / 1000;
+        for (const [index, [x, y]] of current.at.entries()) {
+          const [lastX, lastY] = previous?.at[index] ?? [x, y];
+          const distance = Math.hypot(x - lastX, y - lastY);
+          // A longer jump is a particle starting over at another edge
+          if (seconds > 0.008 && distance < 40) recorder.topSpeed = Math.max(recorder.topSpeed, distance / seconds);
+        }
+        previous = current;
+        current = { time: performance.now(), at: [] };
+      }
+      return clearRect.apply(this, args);
+    };
+    // Snow is drawn with arc(), leaves and acorns with translate()
+    context.arc = function (...args) {
+      if (isField(this)) current.at.push([args[0], args[1]]);
+      return arc.apply(this, args);
+    };
+    context.translate = function (x, y) {
+      if (isField(this)) current.at.push([x, y]);
+      return translate.call(this, x, y);
+    };
+  });
+}
+
+test.describe('Touch', () => {
+  test.use({ hasTouch: true, viewport: { width: 412, height: 839 } });
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium can send real touch gestures');
+
+  for (const effect of ['snow', 'leaves'] as const) {
+    test(`a scrolling finger pushes the ${effect}, and scrolling and taps still work`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await recordTopSpeed(page);
+      await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [EFFECT_CHOICE_STORAGE_KEY, effect] as const);
+      await page.goto('/uses', { waitUntil: 'networkidle' });
+      await expectRunning(page, effect);
+
+      const topSpeed = () => page.evaluate(() => (window as unknown as { topSpeed: number }).topSpeed);
+      // Falling, drifting and swaying together stay under 110 px/s; a push reaches up to 250
+      expect(await topSpeed()).toBeLessThan(110);
+
+      const touch = await page.context().newCDPSession(page);
+      const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) =>
+        touch.send('Input.dispatchTouchEvent', { type, touchPoints });
+      // Swipes across the screen's width, so some particles are always close to one
+      for (const x of [80, 200, 320]) {
+        await send('touchStart', [{ x, y: 700 }]);
+        for (let y = 685; y >= 400; y -= 15) {
+          await send('touchMove', [{ x, y }]);
+          await page.evaluate(() => new Promise(requestAnimationFrame));
+        }
+        await send('touchEnd', []);
+      }
+
+      expect(await topSpeed()).toBeGreaterThan(150);
+      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+      await page.locator('footer').getByRole('link', { name: 'About' }).tap();
+      await expect(page).toHaveURL(/\/about$/);
+    });
+  }
+});
+
 test('the server renders the effects menu button, so hydration never shifts the header', async ({ request }) => {
   expect(await (await request.get('/about')).text()).toContain('aria-label="Effects: Seasonal"');
 });

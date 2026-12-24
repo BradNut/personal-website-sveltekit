@@ -120,6 +120,17 @@
 			// A new touch starts where the finger lands, not where the last one lifted
 			window.addEventListener("pointerdown", forget, options);
 			window.addEventListener("pointercancel", forget, options);
+			// Once a finger scrolls the page its pointer events are canceled, but its touch events go on. The listeners
+			// are passive, so they can't hold up scrolling or taps.
+			window.addEventListener(
+				"touchmove",
+				({ touches: [touch] }) => {
+					if (touch) pointer = { x: touch.clientX, y: touch.clientY };
+				},
+				options,
+			);
+			window.addEventListener("touchend", forget, options);
+			window.addEventListener("touchcancel", forget, options);
 			document.documentElement.addEventListener("pointerleave", forget, options);
 			window.addEventListener("resize", resize, options);
 
