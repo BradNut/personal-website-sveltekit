@@ -1,10 +1,10 @@
-import scrapeIt, { type ScrapeResult } from 'scrape-it';
 import { ENV } from 'varlock/env';
 import { NO_CACHE } from '#lib/constants/cache-control.ts';
 import { REDIS_PREFIXES } from '#lib/server/redis.ts';
 import { createResponseCache } from '#lib/server/response-cache.ts';
-import type { Album, BandCampResults } from '#lib/types/album.ts';
+import type { Album } from '#lib/types/album.ts';
 import { retryWithBackoff } from '#lib/util/retry.ts';
+import { parseCollectionPage } from './bandcamp-collection.ts';
 
 const CACHE_KEY = 'albums';
 const albumsCache = createResponseCache<Album[]>({ prefix: REDIS_PREFIXES.BANDCAMP_ALBUMS, ttlSeconds: 43200 }); // 12 hours
@@ -14,23 +14,19 @@ export type AlbumsResult = {
   cacheControl: string;
 };
 
-async function scrapeAlbums(): Promise<Album[]> {
-  const { data }: ScrapeResult<BandCampResults> = await retryWithBackoff(
-    async () =>
-      await scrapeIt(new URL(ENV.BANDCAMP_USERNAME, ENV.BANDCAMP_URL).href, {
-        collectionItems: {
-          listItem: '.collection-item-container',
-          data: {
-            url: { selector: '.collection-title-details > a.item-link', attr: 'href' },
-            artwork: { selector: 'div.collection-item-art-container a img', attr: 'src' },
-            title: { selector: 'span.item-link-alt > div.collection-item-title' },
-            artist: { selector: 'span.item-link-alt > div.collection-item-artist' },
-          },
-        },
-      }),
-  );
+/** How long one request for the collection page may take before it counts as failed (ms). */
+const COLLECTION_TIMEOUT_MS = 10_000;
 
-  return data?.collectionItems || [];
+async function scrapeAlbums(): Promise<Album[]> {
+  const html = await retryWithBackoff(async () => {
+    const response = await fetch(new URL(ENV.BANDCAMP_USERNAME, ENV.BANDCAMP_URL), {
+      signal: AbortSignal.timeout(COLLECTION_TIMEOUT_MS),
+    });
+    if (!response.ok) throw new Error(`Bandcamp collection request failed: ${response.status} ${response.statusText}`);
+    return response.text();
+  });
+
+  return parseCollectionPage(html);
 }
 
 export async function fetchAlbums(): Promise<AlbumsResult> {
