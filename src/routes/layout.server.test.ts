@@ -10,6 +10,7 @@ type LoadEvent = Parameters<typeof load>[0];
 const url = new URL('http://localhost/');
 const event = { route: { id: '/' }, url, request: new Request(url) } as unknown as LoadEvent;
 
+// SEASON_DATE is unset here; seasonDate's own tests cover a pinned date.
 describe('root layout server load', () => {
   afterEach(() => {
     vi.useRealTimers();

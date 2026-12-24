@@ -1,27 +1,14 @@
 import { expect, type Page, test } from '@playwright/test';
 import { SNOW_CHOICES, SNOW_STORAGE_KEY } from '../src/lib/constants/snow.ts';
-import { isSnowSeason } from '../src/lib/shared/snow-season.ts';
 
-// The server decides the Snow Season from its own clock, the same machine's as this runner's.
-const inSeason = isSnowSeason(new Date());
+// The e2e app server pins its date inside the Snow Season (E2E_SEASON_DATE). Out of season, the layout
+// load's unit tests cover the toggle and snow staying away.
 
 const toggle = (page: Page) => page.locator('header').getByRole('button', { name: 'Snow' });
 const snow = (page: Page) => page.locator('canvas.snow-field');
 const storedChoice = (page: Page) => page.evaluate((key) => localStorage.getItem(key), SNOW_STORAGE_KEY);
 
-test.describe('Snow out of season', () => {
-  test.skip(inSeason, 'Only runs from March to October');
-
-  test('shows no snow and no toggle', async ({ page }) => {
-    await page.goto('/about', { waitUntil: 'networkidle' });
-    await expect(toggle(page)).toHaveCount(0);
-    await expect(snow(page)).toHaveCount(0);
-  });
-});
-
 test.describe('Snow in season', () => {
-  test.skip(!inSeason, 'Only runs from November to February');
-
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     // Wait for hydration: the toggle only works once the client has loaded

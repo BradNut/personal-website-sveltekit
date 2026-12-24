@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSnowSeason } from './snow-season.ts';
+import { isSnowSeason, seasonDate } from './snow-season.ts';
 
 // Local-time constructors: isSnowSeason reads the month in the runtime's time zone.
 const day = (year: number, month: number, date: number, hours = 12) => new Date(year, month - 1, date, hours);
@@ -26,5 +26,30 @@ describe('isSnowSeason', () => {
 
   it('is out of season for an invalid date', () => {
     expect(isSnowSeason(new Date(Number.NaN))).toBe(false);
+  });
+});
+
+describe('seasonDate', () => {
+  const now = day(2026, 6, 18);
+
+  it('is now when nothing is pinned', () => {
+    expect(seasonDate(undefined, now)).toBe(now);
+    expect(seasonDate('', now)).toBe(now);
+  });
+
+  it.each([
+    ['2026-12-15', true],
+    ['2026-10-31', false],
+    ['2026-11-01', true],
+    ['2027-02-28', true],
+    ['2027-03-01', false],
+  ])('reads a pinned %s by its own month, whatever now is', (pinned, inSeason) => {
+    expect(isSnowSeason(seasonDate(pinned, now))).toBe(inSeason);
+    expect(isSnowSeason(seasonDate(pinned, day(2026, 12, 18)))).toBe(inSeason);
+  });
+
+  it('pins noon of that day', () => {
+    const pinned = seasonDate('2026-11-01', now);
+    expect([pinned.getFullYear(), pinned.getMonth(), pinned.getDate(), pinned.getHours()]).toEqual([2026, 10, 1, 12]);
   });
 });
