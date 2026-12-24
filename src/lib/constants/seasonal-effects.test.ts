@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EFFECT_OPTIONS, isEffectChoice, rememberedEffectChoice } from './seasonal-effects.ts';
+import { EFFECT_OPTIONS, rememberedEffectChoice } from './seasonal-effects.ts';
 
 describe('EFFECT_OPTIONS', () => {
   it('lists Seasonal, every effect, then Off', () => {
@@ -7,26 +7,19 @@ describe('EFFECT_OPTIONS', () => {
   });
 });
 
-describe('isEffectChoice', () => {
-  it.each(['seasonal', 'snow', 'leaves', 'off'])('accepts %s', (value) => {
-    expect(isEffectChoice(value)).toBe(true);
-  });
-
-  it.each([null, undefined, '', 'on', 'Snow', 'toString', 0, 1])('rejects %s', (value) => {
-    expect(isEffectChoice(value)).toBe(false);
-  });
-});
-
 describe('rememberedEffectChoice', () => {
   const storage = (items: Record<string, string>) => ({ getItem: (key: string) => items[key] ?? null });
 
-  it('is the stored Effect Choice', () => {
-    expect(rememberedEffectChoice(storage({ 'seasonal-effect-choice': 'leaves' }))).toBe('leaves');
+  it.each(['seasonal', 'snow', 'leaves', 'off'])('is the stored Effect Choice %s', (choice) => {
+    expect(rememberedEffectChoice(storage({ 'seasonal-effect-choice': choice }))).toBe(choice);
   });
 
-  it('is Seasonal when nothing or something unknown is stored', () => {
+  it('is Seasonal when nothing is stored', () => {
     expect(rememberedEffectChoice(storage({}))).toBe('seasonal');
-    expect(rememberedEffectChoice(storage({ 'seasonal-effect-choice': 'sideways' }))).toBe('seasonal');
+  });
+
+  it.each(['', 'on', 'Snow', 'toString', 'sideways'])('is Seasonal when the unknown value "%s" is stored', (value) => {
+    expect(rememberedEffectChoice(storage({ 'seasonal-effect-choice': value }))).toBe('seasonal');
   });
 
   it('carries snow turned off with the old toggle over as Off, but not snow left on', () => {

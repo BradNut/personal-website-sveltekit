@@ -104,7 +104,7 @@ const LEGACY_SNOW_STORAGE_KEY = 'snow-choice';
 /** The Umami event sent when a reader picks an Effect Choice. */
 export const EFFECT_CHANGE_EVENT = 'Effect Change';
 
-export function isEffectChoice(value: unknown): value is EffectChoice {
+function isEffectChoice(value: unknown): value is EffectChoice {
   return EFFECT_OPTIONS.some((option) => option.value === value);
 }
 
