@@ -1,39 +1,58 @@
 <script lang="ts">
 	/*
-	 * Falling snow the pointer pushes aside. Adapted from the canvas snow on Synology's DSM 7.4 software spec
-	 * pages (an inline script on https://www.synology.com/en-us/dsm/7.4/software_spec/surveillance_station,
-	 * December 2026): the flake setup, the drag-and-repel push, the speed cap, the push decay and the canvas
+	 * A Seasonal Effect: falling particles the pointer pushes aside. Adapted from the canvas snow on Synology's
+	 * DSM 7.4 software spec pages (an inline script on
+	 * https://www.synology.com/en-us/dsm/7.4/software_spec/surveillance_station, December 2026): the particle setup, the drag-and-repel push, the speed cap, the push decay and the canvas
 	 * resolution cap follow theirs. Credit to Synology for the effect.
 	 */
 	import { mode } from "mode-watcher";
+	import { type ParticleConfig, SEASONAL_EFFECTS, type SeasonalEffect } from "#lib/constants/seasonal-effects.ts";
 	import { whenIdle } from "#lib/util/when-idle.ts";
 	import {
-		advanceFlake,
+		advanceParticle,
 		canvasScale,
-		createFlake,
+		createParticle,
 		type Field,
-		type Flake,
 		fieldSettings,
 		frameStep,
+		type Particle,
 		type Point,
-		pushFlakes,
 		pushKept,
-		rescaleFlakes,
-	} from "./snow-physics.ts";
+		pushParticles,
+		rescaleParticles,
+	} from "./particle-physics.ts";
+	import { createSprite, type Sprite } from "./particle-sprite.ts";
 
-	/** How long the browser may stay busy before the snow starts anyway (ms). */
+	interface Props {
+		name: SeasonalEffect;
+	}
+
+	const { name }: Props = $props();
+	const config: ParticleConfig = $derived(SEASONAL_EFFECTS[name].particles);
+
+	/** How long the browser may stay busy before the effect starts anyway (ms). */
 	const IDLE_START_TIMEOUT = 2000;
 
 	let canvas = $state<HTMLCanvasElement>();
-	/** Set once the first frame is drawn, to fade the snow in. */
+	/** Set once the first frame is drawn, to fade the effect in. */
 	let running = $state(false);
-	/** The flake color, read from the canvas's CSS `color` (the --snowColor role token). */
-	let flakeColor = "";
+	/** One drawing per kind of particle, in the order of the effect's `kinds`. */
+	let sprites: Sprite[] = [];
 
-	// The role token resolves through light-dark(), so read it again whenever the Color Scheme changes
+	/** What a role token resolves to on the canvas right now. */
+	function readColor(element: HTMLCanvasElement, token: string): string {
+		element.style.color = `var(${token})`;
+		const { color } = getComputedStyle(element);
+		element.style.removeProperty("color");
+		return color;
+	}
+
+	// The role tokens resolve through light-dark(), so draw the sprites again whenever the Color Scheme changes
 	$effect(() => {
 		void mode.current;
-		if (canvas) flakeColor = getComputedStyle(canvas).color;
+		const element = canvas;
+		if (!element) return;
+		sprites = config.kinds.map((kind) => createSprite(kind, config.radius.max, (token) => readColor(element, token)));
 	});
 
 	$effect(() => {
@@ -44,7 +63,7 @@
 		const ctx = context;
 
 		const field: Field = { width: 0, height: 0 };
-		let flakes: Flake[] = [];
+		let particles: Particle[] = [];
 		let pointer: Point | null = null;
 		let lastPointer: Point | null = null;
 		let lastTime = 0;
@@ -55,7 +74,7 @@
 			const next = { width: element.clientWidth, height: element.clientHeight };
 			// Mobile address bars fire resize while scrolling without changing the size
 			if (next.width === field.width && next.height === field.height) return;
-			rescaleFlakes(flakes, field, next);
+			rescaleParticles(particles, field, next);
 			Object.assign(field, next);
 			const scale = canvasScale(field, devicePixelRatio);
 			element.width = Math.round(field.width * scale);
@@ -63,25 +82,22 @@
 			ctx.setTransform(scale, 0, 0, scale, 0, 0);
 		}
 
-		function draw(flake: Flake) {
-			ctx.globalAlpha = flake.alpha;
-			ctx.beginPath();
-			ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
-			ctx.fill();
+		function draw(particle: Particle) {
+			ctx.globalAlpha = particle.alpha;
+			sprites[particle.kind]?.(ctx, particle);
 		}
 
 		function tick(now: number) {
 			const step = frameStep(now, lastTime);
 			lastTime = now;
-			pushFlakes(flakes, pointer, lastPointer, pushRadius);
+			pushParticles(particles, pointer, lastPointer, pushRadius);
 			lastPointer = pointer;
 			const kept = pushKept(step);
 
 			ctx.clearRect(0, 0, field.width, field.height);
-			ctx.fillStyle = flakeColor;
-			for (const flake of flakes) {
-				advanceFlake(flake, field, step, kept);
-				draw(flake);
+			for (const particle of particles) {
+				advanceParticle(particle, field, config, step, kept);
+				draw(particle);
 			}
 			frame = requestAnimationFrame(tick);
 		}
@@ -90,9 +106,9 @@
 
 		function start() {
 			resize();
-			const settings = fieldSettings(field.width);
+			const settings = fieldSettings(field.width, config);
 			pushRadius = settings.pushRadius;
-			flakes = Array.from({ length: settings.count }, () => createFlake(field, Math.random() * field.height));
+			particles = Array.from({ length: settings.count }, () => createParticle(field, config, Math.random() * field.height));
 
 			// Events only record the pointer; the push runs once per frame however often they fire
 			const options = { passive: true, signal: listeners.signal };
@@ -112,7 +128,7 @@
 			running = true;
 		}
 
-		// Start once the browser is idle, so the snow doesn't compete with the first paint
+		// Start once the browser is idle, so the effect doesn't compete with the first paint
 		const cancelStart = whenIdle(start, IDLE_START_TIMEOUT);
 
 		return () => {
@@ -123,10 +139,10 @@
 	});
 </script>
 
-<canvas bind:this={canvas} class="snow-field" class:running aria-hidden="true"></canvas>
+<canvas bind:this={canvas} class="particle-field" class:running data-effect={name} aria-hidden="true"></canvas>
 
 <style lang="postcss">
-	.snow-field {
+	.particle-field {
 		position: fixed;
 		inset: 0;
 		/* Above the page, below the loading indicator and menus; clicks go through to the page */
@@ -134,7 +150,6 @@
 		width: 100%;
 		height: 100%;
 		pointer-events: none;
-		color: var(--snowColor);
 		opacity: 0;
 		transition: opacity 2s ease;
 

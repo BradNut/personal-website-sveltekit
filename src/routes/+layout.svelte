@@ -3,11 +3,12 @@
 	import { ModeWatcher } from "mode-watcher";
 	import { prefersReducedMotion } from "svelte/motion";
 	import { MetaTags } from "svelte-meta-tags";
-	import SnowField from "#lib/components/snow/snow-field.svelte";
-	import { snowPreference } from "#lib/components/snow/snow-preference.svelte.ts";
+	import { effectChoice } from "#lib/components/seasonal/effect-choice.svelte.ts";
+	import ParticleField from "#lib/components/seasonal/particle-field.svelte";
 	import { COLOR_SCHEME_STORAGE_KEY } from "#lib/constants/color-scheme.ts";
 	import { MAIN_CONTENT_ID } from "#lib/constants/layout.ts";
 	import { THEME_COLOR } from "#lib/constants/theme.ts";
+	import { effectToShow } from "#lib/shared/seasonal-effect.ts";
 	import { shouldAnimateNavigation } from "#lib/util/view-transition.ts";
 	import { onNavigate } from "$app/navigation";
 	import { page } from "$app/state";
@@ -34,6 +35,8 @@
 		});
 	});
 
+	const effect = $derived(prefersReducedMotion.current ? null : effectToShow(effectChoice.current, page.data.seasonalEffect ?? null));
+
 	let metaTags = $derived({
 		titleTemplate: "%s | Bradley Shellnut",
 		...page.data.metaTagsChild,
@@ -52,8 +55,11 @@
 <Analytics />
 
 <PageLoadingIndicator />
-{#if page.data.snowSeason && snowPreference.enabled && !prefersReducedMotion.current}
-	<SnowField />
+{#if effect}
+	<!-- Each effect starts over with its own particles -->
+	{#key effect}
+		<ParticleField name={effect} />
+	{/key}
 {/if}
 <MetaTags {...metaTags} />
 

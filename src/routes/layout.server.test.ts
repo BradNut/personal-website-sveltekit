@@ -16,13 +16,12 @@ describe('root layout server load', () => {
     vi.useRealTimers();
   });
 
-  it('reports the Snow Season in December', async () => {
-    vi.useFakeTimers({ now: new Date(2026, 11, 18, 12), toFake: ['Date'] });
-    expect(await load(event)).toEqual({ snowSeason: true });
-  });
-
-  it('reports no Snow Season in June', async () => {
-    vi.useFakeTimers({ now: new Date(2026, 5, 18, 12), toFake: ['Date'] });
-    expect(await load(event)).toEqual({ snowSeason: false });
+  it.each([
+    ['snow in December', new Date(2026, 11, 18, 12), 'snow'],
+    ['leaves in October', new Date(2026, 9, 18, 12), 'leaves'],
+    ['nothing in June', new Date(2026, 5, 18, 12), null],
+  ])('reports %s', async (_, now, seasonalEffect) => {
+    vi.useFakeTimers({ now, toFake: ['Date'] });
+    expect(await load(event)).toEqual({ seasonalEffect });
   });
 });
