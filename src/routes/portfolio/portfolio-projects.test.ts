@@ -127,6 +127,16 @@ describe('portfolioProjects', () => {
     }
   });
 
+  it.each([
+    ['Bee, Shell and Nut icons', ['https://www.flaticon.com/authors/freepik', 'https://www.flaticon.com/']],
+    ['Falling snow', ['https://www.synology.com/en-us/dsm/7.4/software_spec/surveillance_station']],
+    ['Turnip icon', ['https://www.svgrepo.com/']],
+  ])('Personal Website credits the source of the %s', (work, hrefs) => {
+    const personal = portfolioProjects.find((p) => p.name === 'Personal Website');
+    const credit = personal?.credits?.find(({ text }) => text.startsWith(work));
+    expect(credit?.sources.map(({ href }) => href)).toEqual(hrefs);
+  });
+
   it('includes the four known projects', () => {
     const names = portfolioProjects.map((p) => p.name);
     expect(names).toContain('Personal Website');

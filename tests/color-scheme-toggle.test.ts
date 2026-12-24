@@ -1,13 +1,12 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { COLOR_SCHEME_STORAGE_KEY } from '../src/lib/constants/color-scheme.ts';
 import { scriptHash } from '../src/lib/constants/csp-directives.ts';
 import { THEME_COLOR } from '../src/lib/constants/theme.ts';
 import { COLOR_SCHEME_SCRIPT } from '../src/lib/shared/color-scheme-script.ts';
+import { expectWcagAA } from './helpers/axe.ts';
 import { backgroundOf } from './helpers/computed-style.ts';
 
 const BACKGROUND = { dark: 'rgb(19, 20, 21)', light: 'rgb(248, 247, 245)' } as const;
-const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 const trigger = (page: Page) => page.getByRole('button', { name: /^Color scheme: / });
 const html = (page: Page) => page.locator('html');
@@ -131,8 +130,7 @@ test.describe('Color scheme toggle', () => {
       await page.emulateMedia({ colorScheme });
       await trigger(page).click();
       await expect(page.getByRole('menu')).toBeVisible();
-      const { violations } = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
-      expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([]);
+      await expectWcagAA(page);
     });
   }
 });

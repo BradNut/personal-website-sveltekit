@@ -28,7 +28,7 @@ export const E2E_SERVER_ENV = {
   WALLABAG_PASSWORD: 'fake-password',
   PAGE_SIZE: `${ARTICLES_PER_PAGE}`,
   USE_REDIS_CACHE: 'false',
-  // In the Snow Season, so the snow tests run all year and Lighthouse measures the page with the snow on.
+  // In the snow's season, so Lighthouse always measures the page with an effect on.
   SEASON_DATE: E2E_SEASON_DATE,
   // Fixed Posts and Notes instead of the real ones (see writing-fixtures.ts).
   WRITING_FIXTURES: 'true',

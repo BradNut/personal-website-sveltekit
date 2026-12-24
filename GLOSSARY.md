@@ -50,14 +50,24 @@ _Avoid_: Mode, theme preference, setting
 The toggle option that leaves the choice to the reader's OS setting instead of fixing it to Light or Dark.
 _Avoid_: Auto, default
 
-**Snow Season**:
-November through February, by the server's clock. Only then does the site show falling snow and the snow toggle. Readers who prefer reduced motion never see the snow or the toggle.
-_Avoid_: Holiday mode, Christmas theme, winter theme
+**Seasonal Effect**:
+A decoration that falls down the page: Snow, in season November through February, or Autumn leaves, in season September and October. The server's clock decides which one is in season, and no two seasons overlap. Readers who prefer reduced motion never see any effect or the effects menu.
+_Avoid_: Snow Season, holiday mode, theme, animation
 
-**Snow Choice**:
-Whether a reader turned the snow on or off with the snow toggle. On unless they turned it off. It is remembered in the reader's browser.
-_Avoid_: Snow setting, snow mode
+**Effect Choice**:
+The one option a reader picked in the effects menu: Seasonal (whichever effect is in season, the default), a specific Seasonal Effect whatever the date, Halloween (the Halloween Accent whatever the date), or Off. It is remembered in the reader's browser.
+_Avoid_: Snow Choice, snow setting, effect toggle
+
+**Halloween Accent**:
+The orange accent color that replaces the usual yellow and amber. On October 31, by the server's clock, every reader sees it, whatever their Effect Choice. On other days only readers whose Effect Choice is Halloween see it, unless they prefer reduced motion. It is a color, not a Seasonal Effect.
+_Avoid_: Halloween theme, Halloween mode
 
 **Card**:
 A raised surface that holds one item, such as an article, a Learning Source, a project or an album, so it reads as separate from the page and from its neighbors. Every card shares the same look in both Color Schemes. Each kind of card sets its own content layout.
 _Avoid_: Tile, box, panel
+
+### Attribution
+
+**Credit**:
+A visible acknowledgement, on the site itself, of outside work that was copied or adapted and is currently in use, such as code, artwork or design. It names the source and links to it. Libraries belong to the Project Stack instead, and inspiration or feedback is mentioned where it is relevant.
+_Avoid_: Attribution, thanks, acknowledgement

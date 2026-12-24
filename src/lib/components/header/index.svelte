@@ -2,9 +2,8 @@
 	import ColorSchemeToggle from "#lib/components/color-scheme-toggle.svelte";
 	import Logo from "#lib/components/logo/index.svelte";
 	import Nav from "#lib/components/nav/index.svelte";
-	import SnowToggle from "#lib/components/snow/snow-toggle.svelte";
+	import EffectsMenu from "#lib/components/seasonal/effects-menu.svelte";
 	import { MAIN_CONTENT_ID } from "#lib/constants/layout.ts";
-	import { page } from "$app/state";
 </script>
 
 <header>
@@ -14,9 +13,7 @@
 	<div class="nav"><Nav /></div>
 	<!-- Outside the nav: they change the page, they don't go anywhere -->
 	<div class="controls">
-		{#if page.data.snowSeason}
-			<div class="snow"><SnowToggle /></div>
-		{/if}
+		<div class="effects"><EffectsMenu /></div>
 		<div class="color-scheme"><ColorSchemeToggle /></div>
 	</div>
 </header>
@@ -99,14 +96,14 @@
 		gap: 0.5rem;
 	}
 
-	/* Reduced motion never shows the snow, so there's nothing to turn off */
+	/* Reduced motion never shows an effect, so there's nothing to choose */
 	@media (prefers-reduced-motion: reduce) {
-		.snow {
+		.effects {
 			display: none;
 		}
 	}
 
-	/* Phones: the logo centered on the top row with the toggle at its far edge, the nav below */
+	/* Phones: the logo centered on the top row with the controls at its far edge, the nav below */
 	@media (max-width: 700px) {
 		header {
 			grid-template-areas:

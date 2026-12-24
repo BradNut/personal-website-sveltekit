@@ -11,6 +11,14 @@ export type TechStackItem = {
   href?: string;
 };
 
+/** Outside work copied or adapted for a project and still in use. */
+export type PortfolioCredit = {
+  /** What was used, worded to lead into the first source, e.g. "Turnip icon from". */
+  text: string;
+  /** Who made it, then where it was found if that differs; shown joined by "from". */
+  sources: { label: string; href: string }[];
+};
+
 /** The screenshots `+page.svelte` imports, by key. */
 export type PortfolioImageKey = 'personalSite' | 'weddingWebsite' | 'oldSite' | 'shellnutArchitectWebsite';
 
@@ -25,6 +33,7 @@ export type PortfolioProject = {
   externalLinks: PortfolioProjectLink[];
   techStack: TechStackItem[];
   description: string[];
+  credits?: PortfolioCredit[];
 };
 
 const link = (iconKey: 'github' | 'external', text: string, ariaLabel: string, href: string): PortfolioProjectLink => ({
@@ -69,6 +78,25 @@ export const portfolioProjects: PortfolioProject[] = [
       'My personal website built with SvelteKit, Bits-UI, and TypeScript.',
       'It is a living project that improves with each rewrite.',
       'This version incorporates feedback from Syntax Podcast Show 444 — Syntax Highlight.',
+    ],
+    credits: [
+      {
+        text: 'Bee, Shell and Nut icons by',
+        sources: [
+          { label: 'Freepik', href: 'https://www.flaticon.com/authors/freepik' },
+          { label: 'Flaticon', href: 'https://www.flaticon.com/' },
+        ],
+      },
+      {
+        text: 'Falling snow adapted from',
+        sources: [
+          {
+            label: 'Synology DSM 7.4',
+            href: 'https://www.synology.com/en-us/dsm/7.4/software_spec/surveillance_station',
+          },
+        ],
+      },
+      { text: 'Turnip icon from', sources: [{ label: 'SVG Repo', href: 'https://www.svgrepo.com/' }] },
     ],
   },
   {
