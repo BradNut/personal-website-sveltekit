@@ -45,6 +45,10 @@ describe('effectToShow', () => {
     expect(effectToShow('leaves', 'snow')).toBe('leaves');
   });
 
+  it('shows nothing for Halloween, which only changes the accent', () => {
+    expect(effectToShow('halloween', 'leaves')).toBeNull();
+  });
+
   it('shows nothing for Off', () => {
     expect(effectToShow('off', 'snow')).toBeNull();
     expect(effectToShow('off', null)).toBeNull();

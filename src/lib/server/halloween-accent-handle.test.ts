@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { HALLOWEEN_ACCENT_SCRIPT } from '#lib/shared/halloween-accent-script.ts';
 import { handleHalloweenAccent } from './halloween-accent-handle.ts';
 
 type HandleInput = Parameters<typeof handleHalloweenAccent>[0];
@@ -17,6 +18,7 @@ async function pageOn(date: Date, html: string) {
 }
 
 const PAGE = '<!DOCTYPE html>\n<html lang="en">\n<head></head></html>';
+const SCRIPT = `<script>${HALLOWEEN_ACCENT_SCRIPT}</script>`;
 
 // SEASON_DATE is unset here; seasonDate's own tests cover a pinned date.
 describe('handleHalloweenAccent', () => {
@@ -25,15 +27,17 @@ describe('handleHalloweenAccent', () => {
   });
 
   it('marks <html> on October 31', async () => {
-    expect(await pageOn(new Date(2026, 9, 31, 12), PAGE)).toBe('<!DOCTYPE html>\n<html data-accent="halloween" lang="en">\n<head></head></html>');
+    expect(await pageOn(new Date(2026, 9, 31, 12), PAGE)).toBe(
+      `<!DOCTYPE html>\n<html data-accent="halloween" lang="en">\n<head>${SCRIPT}</head></html>`,
+    );
   });
 
-  it('leaves the page alone on the days around it', async () => {
-    expect(await pageOn(new Date(2026, 9, 30, 12), PAGE)).toBe(PAGE);
-    expect(await pageOn(new Date(2026, 10, 1, 12), PAGE)).toBe(PAGE);
+  it('only adds the first-paint script on the days around it', async () => {
+    expect(await pageOn(new Date(2026, 9, 30, 12), PAGE)).toBe(`<!DOCTYPE html>\n<html lang="en">\n<head>${SCRIPT}</head></html>`);
+    expect(await pageOn(new Date(2026, 10, 1, 12), PAGE)).toBe(`<!DOCTYPE html>\n<html lang="en">\n<head>${SCRIPT}</head></html>`);
   });
 
-  it('leaves chunks without the <html> tag alone', async () => {
+  it('leaves chunks without <html> or </head> alone', async () => {
     expect(await pageOn(new Date(2026, 9, 31, 12), '<p>$& stays</p>')).toBe('<p>$& stays</p>');
   });
 });

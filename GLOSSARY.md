@@ -41,11 +41,11 @@ A decoration that falls down the page: Snow, in season November through February
 _Avoid_: Snow Season, holiday mode, theme, animation
 
 **Effect Choice**:
-The one option a reader picked in the effects menu: Seasonal (whichever effect is in season, the default), a specific Seasonal Effect whatever the date, or Off. It is remembered in the reader's browser.
+The one option a reader picked in the effects menu: Seasonal (whichever effect is in season, the default), a specific Seasonal Effect whatever the date, Halloween (the Halloween Accent whatever the date), or Off. It is remembered in the reader's browser.
 _Avoid_: Snow Choice, snow setting, effect toggle
 
 **Halloween Accent**:
-The orange accent color that replaces the usual yellow and amber on October 31, by the server's clock. It is a color, not a Seasonal Effect: it doesn't depend on the Effect Choice or on reduced motion.
+The orange accent color that replaces the usual yellow and amber. On October 31, by the server's clock, every reader sees it, whatever their Effect Choice. On other days only readers whose Effect Choice is Halloween see it, unless they prefer reduced motion. It is a color, not a Seasonal Effect.
 _Avoid_: Halloween theme, Halloween mode
 
 **Card**:

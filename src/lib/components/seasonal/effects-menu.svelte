@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Ban, CalendarDays, Leaf, Snowflake } from "@lucide/svelte";
+	import { Ban, CalendarDays, Ghost, Leaf, Snowflake } from "@lucide/svelte";
 	import { onMount } from "svelte";
 	import { prefersReducedMotion } from "svelte/motion";
 	import RadioMenu from "#lib/components/header/radio-menu.svelte";
@@ -11,6 +11,7 @@
 		seasonal: CalendarDays,
 		snow: Snowflake,
 		leaves: Leaf,
+		halloween: Ghost,
 		off: Ban,
 	};
 	const OPTIONS = EFFECT_OPTIONS.map((option) => ({ ...option, icon: ICONS[option.value] }));

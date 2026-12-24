@@ -6,6 +6,7 @@ import { varlockVitePlugin } from '@varlock/vite-integration';
 import { defineConfig } from 'vitest/config';
 import { createCspDirectives } from './src/lib/constants/csp-directives.ts';
 import { COLOR_SCHEME_SCRIPT } from './src/lib/shared/color-scheme-script.ts';
+import { HALLOWEEN_ACCENT_SCRIPT } from './src/lib/shared/halloween-accent-script.ts';
 
 export default defineConfig(({ command }) => ({
   plugins: [
@@ -30,7 +31,7 @@ export default defineConfig(({ command }) => ({
           umamiUrl: process.env.PUBLIC_UMAMI_URL,
           sentryDsn: process.env.PUBLIC_SENTRY_URL,
           development: command === 'serve',
-          inlineScripts: [COLOR_SCHEME_SCRIPT],
+          inlineScripts: [COLOR_SCHEME_SCRIPT, HALLOWEEN_ACCENT_SCRIPT],
         }),
       },
       inspector: {

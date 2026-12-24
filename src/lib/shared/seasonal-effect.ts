@@ -1,5 +1,6 @@
 import {
   type EffectChoice,
+  HALLOWEEN_CHOICE,
   OFF_CHOICE,
   SEASONAL_CHOICE,
   SEASONAL_EFFECT_KEYS,
@@ -16,7 +17,7 @@ export function activeSeasonalEffect(date: Date): SeasonalEffect | null {
 
 /** The effect an Effect Choice shows while `inSeason` is the one in season. */
 export function effectToShow(choice: EffectChoice, inSeason: SeasonalEffect | null): SeasonalEffect | null {
-  if (choice === OFF_CHOICE) return null;
+  if (choice === OFF_CHOICE || choice === HALLOWEEN_CHOICE) return null;
   return choice === SEASONAL_CHOICE ? inSeason : choice;
 }
 

@@ -81,19 +81,24 @@ export type SeasonalEffect = keyof typeof SEASONAL_EFFECTS;
 /** Every Seasonal Effect's key, in menu order. */
 export const SEASONAL_EFFECT_KEYS = Object.keys(SEASONAL_EFFECTS) as SeasonalEffect[];
 
-/** The Effect Choices that aren't an effect: whichever is in season (the default), or none. */
+/** The Effect Choices that aren't an effect: whichever is in season (the default), the Halloween Accent, or none. */
 export const SEASONAL_CHOICE = 'seasonal';
+export const HALLOWEEN_CHOICE = 'halloween';
 export const OFF_CHOICE = 'off';
 
 /** What a reader can pick in the effects menu. */
-export type EffectChoice = typeof SEASONAL_CHOICE | SeasonalEffect | typeof OFF_CHOICE;
+export type EffectChoice = typeof SEASONAL_CHOICE | SeasonalEffect | typeof HALLOWEEN_CHOICE | typeof OFF_CHOICE;
 
 /** The effects menu's options, in order. */
 export const EFFECT_OPTIONS: readonly { value: EffectChoice; label: string }[] = [
   { value: SEASONAL_CHOICE, label: 'Seasonal' },
   ...SEASONAL_EFFECT_KEYS.map((value) => ({ value, label: SEASONAL_EFFECTS[value].label })),
+  { value: HALLOWEEN_CHOICE, label: 'Halloween' },
   { value: OFF_CHOICE, label: 'Off' },
 ];
+
+/** The attribute on `<html>` that switches the accent; `halloween` is its only value. */
+export const ACCENT_ATTRIBUTE = 'data-accent';
 
 /** Where the Effect Choice is remembered in `localStorage`. */
 export const EFFECT_CHOICE_STORAGE_KEY = 'seasonal-effect-choice';

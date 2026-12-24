@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { EFFECT_OPTIONS, rememberedEffectChoice } from './seasonal-effects.ts';
 
 describe('EFFECT_OPTIONS', () => {
-  it('lists Seasonal, every effect, then Off', () => {
-    expect(EFFECT_OPTIONS.map(({ label }) => label)).toEqual(['Seasonal', 'Snow', 'Autumn leaves', 'Off']);
+  it('lists Seasonal, every effect, Halloween, then Off', () => {
+    expect(EFFECT_OPTIONS.map(({ label }) => label)).toEqual(['Seasonal', 'Snow', 'Autumn leaves', 'Halloween', 'Off']);
   });
 });
 
 describe('rememberedEffectChoice', () => {
   const storage = (items: Record<string, string>) => ({ getItem: (key: string) => items[key] ?? null });
 
-  it.each(['seasonal', 'snow', 'leaves', 'off'])('is the stored Effect Choice %s', (choice) => {
+  it.each(['seasonal', 'snow', 'leaves', 'halloween', 'off'])('is the stored Effect Choice %s', (choice) => {
     expect(rememberedEffectChoice(storage({ 'seasonal-effect-choice': choice }))).toBe(choice);
   });
 

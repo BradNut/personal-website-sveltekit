@@ -1,11 +1,14 @@
 import { expect, type Page, test } from '@playwright/test';
+import { scriptHash } from '../src/lib/constants/csp-directives.ts';
 import { EFFECT_CHOICE_STORAGE_KEY } from '../src/lib/constants/seasonal-effects.ts';
+import { HALLOWEEN_ACCENT_SCRIPT } from '../src/lib/shared/halloween-accent-script.ts';
 import { expectWcagAA } from './helpers/axe.ts';
+import { resolveColor } from './helpers/computed-style.ts';
 
 /** The effect in season on the date the e2e app server is pinned to (E2E_SEASON_DATE, in December). */
 const IN_SEASON = 'snow';
 
-type Label = 'Seasonal' | 'Snow' | 'Autumn leaves' | 'Off';
+type Label = 'Seasonal' | 'Snow' | 'Autumn leaves' | 'Halloween' | 'Off';
 
 const trigger = (page: Page) => page.locator('header').getByRole('button', { name: /^Effects: / });
 const field = (page: Page) => page.locator('canvas.particle-field');
@@ -59,7 +62,7 @@ test.describe('Seasonal effects', () => {
   test('the menu lists every choice with only Seasonal checked, outside the nav', async ({ page }) => {
     await expect(page.locator('nav').getByRole('button')).toHaveCount(0);
     await trigger(page).click();
-    await expect(page.getByRole('menuitemradio')).toHaveText(['Seasonal', 'Snow', 'Autumn leaves', 'Off']);
+    await expect(page.getByRole('menuitemradio')).toHaveText(['Seasonal', 'Snow', 'Autumn leaves', 'Halloween', 'Off']);
     await expect(page.getByRole('menuitemradio', { checked: true })).toHaveText(['Seasonal']);
   });
 
@@ -268,6 +271,73 @@ test.describe('Touch', () => {
       await expect(page).toHaveURL(/\/about$/);
     });
   }
+});
+
+test.describe('Halloween', () => {
+  const html = (page: Page) => page.locator('html');
+  const ORANGE = 'rgb(255, 140, 26)';
+
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
+    await page.goto('/about', { waitUntil: 'networkidle' });
+  });
+
+  test('turns the accent orange on any day, and another choice turns it back', async ({ page }) => {
+    const normal = await resolveColor(page, '--accentStroke');
+    await choose(page, 'Halloween');
+    await expect(trigger(page)).toHaveAccessibleName('Effects: Halloween');
+    expect(await resolveColor(page, '--accentStroke')).toBe(ORANGE);
+    await expect(field(page)).toHaveCount(0);
+
+    await choose(page, 'Seasonal');
+    await expect(html(page)).not.toHaveAttribute('data-accent');
+    expect(await resolveColor(page, '--accentStroke')).toBe(normal);
+  });
+
+  test('is orange from the first paint of the next page load, before any app code runs', async ({ page }) => {
+    await choose(page, 'Halloween');
+    // Block the app's own JavaScript: only the inline first-paint script can set the accent now
+    await page.route(/\/_app\/immutable\/.*\.js$/, (route) => route.abort());
+    await page.reload();
+    expect(await resolveColor(page, '--accentStroke')).toBe(ORANGE);
+  });
+
+  test('stays orange after hydration and a client-side navigation', async ({ page }) => {
+    await choose(page, 'Halloween');
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(html(page)).toHaveAttribute('data-accent', 'halloween');
+    await page.locator('footer').getByRole('link', { name: 'Uses' }).click();
+    await expect(page).toHaveURL(/\/uses$/);
+    await expect(html(page)).toHaveAttribute('data-accent', 'halloween');
+  });
+
+  test('goes back to the usual accent with reduced motion, which hides the menu to undo it', async ({ page }) => {
+    await choose(page, 'Halloween');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(html(page)).not.toHaveAttribute('data-accent');
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(html(page)).not.toHaveAttribute('data-accent');
+  });
+
+  test('on October 31 the accent stays orange whatever the choice', async ({ page }) => {
+    // The page as the server renders it on that day: its date is fixed when it's built
+    await page.route('**/about', async (route) => {
+      const response = await route.fetch();
+      const page = (await response.text()).replace('halloween:false', 'halloween:true').replace('<html ', '<html data-accent="halloween" ');
+      expect(page).toContain('halloween:true');
+      await route.fulfill({ response, body: page });
+    });
+    await page.reload({ waitUntil: 'networkidle' });
+    await choose(page, 'Off');
+    await expect(field(page)).toHaveCount(0);
+    expect(await resolveColor(page, '--accentStroke')).toBe(ORANGE);
+  });
+
+  test('its first-paint script is in the page exactly as hashed, and the policy allows that hash', async ({ request }) => {
+    const response = await request.get('/about');
+    expect(await response.text()).toContain(`<script>${HALLOWEEN_ACCENT_SCRIPT}</script>`);
+    expect(response.headers()['content-security-policy-report-only']).toContain(`'${scriptHash(HALLOWEEN_ACCENT_SCRIPT)}'`);
+  });
 });
 
 test('the server renders the effects menu button, so hydration never shifts the header', async ({ request }) => {

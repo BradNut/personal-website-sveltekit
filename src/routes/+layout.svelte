@@ -7,6 +7,7 @@
 	import ParticleField from "#lib/components/seasonal/particle-field.svelte";
 	import { COLOR_SCHEME_STORAGE_KEY } from "#lib/constants/color-scheme.ts";
 	import { MAIN_CONTENT_ID } from "#lib/constants/layout.ts";
+	import { ACCENT_ATTRIBUTE, HALLOWEEN_CHOICE } from "#lib/constants/seasonal-effects.ts";
 	import { THEME_COLOR } from "#lib/constants/theme.ts";
 	import { effectToShow } from "#lib/shared/seasonal-effect.ts";
 	import { shouldAnimateNavigation } from "#lib/util/view-transition.ts";
@@ -35,7 +36,18 @@
 		});
 	});
 
-	const effect = $derived(prefersReducedMotion.current ? null : effectToShow(effectChoice.current, page.data.seasonalEffect ?? null));
+	const shownEffect = $derived(prefersReducedMotion.current ? null : effectToShow(effectChoice.current, page.data.seasonalEffect ?? null));
+
+	// On October 31 for everyone, else for readers who picked it. The menu to undo the choice is hidden with reduced motion.
+	const halloweenAccent = $derived(
+		page.data.halloween || (effectChoice.current === HALLOWEEN_CHOICE && !prefersReducedMotion.current),
+	);
+
+	// The server or the first-paint script has already set it on load; this follows later changes
+	$effect(() => {
+		if (halloweenAccent) document.documentElement.setAttribute(ACCENT_ATTRIBUTE, "halloween");
+		else document.documentElement.removeAttribute(ACCENT_ATTRIBUTE);
+	});
 
 	let metaTags = $derived({
 		titleTemplate: "%s | Bradley Shellnut",
@@ -55,10 +67,10 @@
 <Analytics />
 
 <PageLoadingIndicator />
-{#if effect}
+{#if shownEffect}
 	<!-- Each effect starts over with its own particles -->
-	{#key effect}
-		<ParticleField name={effect} />
+	{#key shownEffect}
+		<ParticleField name={shownEffect} />
 	{/key}
 {/if}
 <MetaTags {...metaTags} />
