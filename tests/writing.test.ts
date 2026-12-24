@@ -66,7 +66,8 @@ test.describe('Writing drafts and wrong links', () => {
 
 test.describe('A piece of writing', () => {
   test('says what kind it is and when it was published and updated', async ({ page }) => {
-    await page.goto(postWithEverything.path);
+    // Settled first: WebKit lets the router's startup interrupt a second goto
+    await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
     const header = page.locator('article header');
     await expect(header).toContainText('Post');
     await expect(header).toContainText('Published March 10, 2026');
@@ -78,7 +79,8 @@ test.describe('A piece of writing', () => {
   });
 
   test('describes itself to search engines and social apps', async ({ page }) => {
-    await page.goto(postWithEverything.path);
+    // Settled first: WebKit lets the router's startup interrupt a second goto
+    await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
     await expect(page).toHaveTitle(`${postWithEverything.title} | Bradley Shellnut`);
     await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article');
     await expect(page.locator('meta[property="article:published_time"]')).toHaveAttribute('content', '2026-03-10');
@@ -170,7 +172,7 @@ test.describe('Writing feed', () => {
   });
 
   test('is advertised on every page and linked from the list', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.locator('head link[rel="alternate"][type="application/rss+xml"]')).toHaveAttribute('href', '/writing/rss.xml');
     await page.goto('/writing');
     await expect(page.getByRole('link', { name: 'RSS feed' })).toHaveAttribute('href', '/writing/rss.xml');
