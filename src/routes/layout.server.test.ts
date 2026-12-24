@@ -18,8 +18,9 @@ describe('root layout server load', () => {
 
   it.each([
     ['snow in December', new Date(2026, 11, 18, 12), 'snow', false],
-    ['leaves in October', new Date(2026, 9, 18, 12), 'leaves', false],
-    ['the Halloween Accent on October 31', new Date(2026, 9, 31, 12), 'leaves', true],
+    ['leaves in August', new Date(2026, 7, 18, 12), 'leaves', false],
+    ['pumpkins without the Halloween Accent in October', new Date(2026, 9, 18, 12), 'pumpkins', false],
+    ['pumpkins with the Halloween Accent on October 31', new Date(2026, 9, 31, 12), 'pumpkins', true],
     ['nothing in June', new Date(2026, 5, 18, 12), null, false],
   ])('reports %s', async (_, now, seasonalEffect, halloween) => {
     vi.useFakeTimers({ now, toFake: ['Date'] });

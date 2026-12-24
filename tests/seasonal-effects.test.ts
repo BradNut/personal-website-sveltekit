@@ -28,14 +28,23 @@ async function expectRunning(page: Page, effect: string) {
   await expect(field(page)).toHaveClass(/\brunning\b/);
 }
 
-/** Serves pages as the server renders them between seasons: its date is fixed when it's built. */
-async function betweenSeasons(page: Page) {
+/**
+ * Serves /about as the server renders it on another day: with `effect` in season, or none, and on October 31 with the
+ * Halloween Accent. The server's own date is fixed when it's built.
+ */
+async function serveOnDay(page: Page, { effect, halloween = false }: { effect: string | null; halloween?: boolean }) {
   await page.route('**/about', async (route) => {
     const response = await route.fetch();
-    const html = await response.text();
-    const offSeason = html.replace(/seasonalEffect:"\w+"/, 'seasonalEffect:null').replace(/<canvas class="particle-field.*?<\/canvas>/, '');
-    expect(offSeason).toContain('seasonalEffect:null');
-    await route.fulfill({ response, body: offSeason });
+    let html = await response.text();
+    const inSeason = `seasonalEffect:${JSON.stringify(effect)}`;
+    html = html.replace(/seasonalEffect:"\w+"/, inSeason);
+    html = effect
+      ? html.replace(`data-effect="${IN_SEASON}"`, `data-effect="${effect}"`)
+      : html.replace(/<canvas class="particle-field.*?<\/canvas>/, '');
+    if (halloween) html = html.replace('halloween:false', 'halloween:true').replace('<html ', '<html data-accent="halloween" ');
+    expect(html).toContain(inSeason);
+    expect(html).toContain(`halloween:${halloween}`);
+    await route.fulfill({ response, body: html });
   });
 }
 
@@ -183,7 +192,7 @@ test.describe('Seasonal effects', () => {
 test.describe('Between seasons', () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await betweenSeasons(page);
+    await serveOnDay(page, { effect: null });
     await page.goto('/about', { waitUntil: 'networkidle' });
   });
 
@@ -212,7 +221,8 @@ async function recordTopSpeed(page: Page) {
     // Every frame starts by clearing the field
     context.clearRect = function (...args) {
       if (isField(this)) {
-        const seconds = (current.time - (previous?.time ?? 0)) / 1000;
+        // Particles move at most 50 ms' worth per frame, however long it took (MAX_FRAME_STEP in particle-physics.ts)
+        const seconds = Math.min((current.time - (previous?.time ?? 0)) / 1000, 0.05);
         for (const [index, [x, y]] of current.at.entries()) {
           const [lastX, lastY] = previous?.at[index] ?? [x, y];
           const distance = Math.hypot(x - lastX, y - lastY);
@@ -220,11 +230,12 @@ async function recordTopSpeed(page: Page) {
           if (seconds > 0.008 && distance < 40) recorder.topSpeed = Math.max(recorder.topSpeed, distance / seconds);
         }
         previous = current;
-        current = { time: performance.now(), at: [] };
+        // The frame's own time, which the particles move by: a frame drawn late would otherwise look faster or slower
+        current = { time: Number(document.timeline.currentTime), at: [] };
       }
       return clearRect.apply(this, args);
     };
-    // Snow is drawn with arc(), leaves and acorns with translate()
+    // Snow is drawn with arc(), every other shape with translate()
     context.arc = function (...args) {
       if (isField(this)) current.at.push([args[0], args[1]]);
       return arc.apply(this, args);
@@ -236,15 +247,32 @@ async function recordTopSpeed(page: Page) {
   });
 }
 
+/** Makes the page's random numbers the same on every run, so the particles always start in the same places. */
+async function seedRandom(page: Page) {
+  await page.addInitScript(() => {
+    let state = 1;
+    // A Lehmer generator
+    Math.random = () => {
+      state = (state * 48_271) % 2_147_483_647;
+      return state / 2_147_483_647;
+    };
+  });
+}
+
 test.describe('Touch', () => {
   test.use({ hasTouch: true, viewport: { width: 412, height: 839 } });
   test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium can send real touch gestures');
 
-  for (const effect of ['snow', 'leaves'] as const) {
+  for (const [choice, effect] of [
+    ['snow', 'snow'],
+    ['leaves', 'leaves'],
+    ['halloween', 'pumpkins'],
+  ] as const) {
     test(`a scrolling finger pushes the ${effect}, and scrolling and taps still work`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await seedRandom(page);
       await recordTopSpeed(page);
-      await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [EFFECT_CHOICE_STORAGE_KEY, effect] as const);
+      await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [EFFECT_CHOICE_STORAGE_KEY, choice] as const);
       await page.goto('/uses', { waitUntil: 'networkidle' });
       await expectRunning(page, effect);
 
@@ -252,13 +280,19 @@ test.describe('Touch', () => {
       // Falling, drifting and swaying together stay under 110 px/s; a push reaches up to 250
       expect(await topSpeed()).toBeLessThan(110);
 
+      // From further down the page, so a finger moving down scrolls it back up
+      await page.evaluate(() => window.scrollTo({ top: 2000, behavior: 'instant' }));
+      const scrolledFrom = await page.evaluate(() => window.scrollY);
+      expect(scrolledFrom).toBeGreaterThan(300);
+
       const touch = await page.context().newCDPSession(page);
       const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) =>
         touch.send('Input.dispatchTouchEvent', { type, touchPoints });
-      // Swipes across the screen's width, so some particles are always close to one
-      for (const x of [80, 200, 320]) {
-        await send('touchStart', [{ x, y: 700 }]);
-        for (let y = 685; y >= 400; y -= 15) {
+      // Swipes across the screen's width, close enough together that no particle between two of them gets only a weak
+      // push, and downward, so the push adds to the fall instead of working against it
+      for (const x of [50, 110, 170, 230, 290, 350]) {
+        await send('touchStart', [{ x, y: 400 }]);
+        for (let y = 415; y <= 700; y += 15) {
           await send('touchMove', [{ x, y }]);
           await page.evaluate(() => new Promise(requestAnimationFrame));
         }
@@ -266,7 +300,7 @@ test.describe('Touch', () => {
       }
 
       expect(await topSpeed()).toBeGreaterThan(150);
-      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+      expect(await page.evaluate(() => window.scrollY)).toBeLessThan(scrolledFrom - 300);
       await page.locator('footer').getByRole('link', { name: 'About' }).tap();
       await expect(page).toHaveURL(/\/about$/);
     });
@@ -282,14 +316,16 @@ test.describe('Halloween', () => {
     await page.goto('/about', { waitUntil: 'networkidle' });
   });
 
-  test('turns the accent orange on any day, and another choice turns it back', async ({ page }) => {
+  test('drops pumpkins and turns the accent orange on any day, and another choice undoes both', async ({ page }) => {
     const normal = await resolveColor(page, '--accentStroke');
     await choose(page, 'Halloween');
     await expect(trigger(page)).toHaveAccessibleName('Effects: Halloween');
     expect(await resolveColor(page, '--accentStroke')).toBe(ORANGE);
-    await expect(field(page)).toHaveCount(0);
+    await expectRunning(page, 'pumpkins');
+    await expect.poll(() => hasDrawing(page)).toBe(true);
 
     await choose(page, 'Seasonal');
+    await expectRunning(page, IN_SEASON);
     await expect(html(page)).not.toHaveAttribute('data-accent');
     expect(await resolveColor(page, '--accentStroke')).toBe(normal);
   });
@@ -302,32 +338,46 @@ test.describe('Halloween', () => {
     expect(await resolveColor(page, '--accentStroke')).toBe(ORANGE);
   });
 
-  test('stays orange after hydration and a client-side navigation', async ({ page }) => {
+  test('is remembered: the pumpkins and accent survive a reload and a client-side navigation', async ({ page }) => {
     await choose(page, 'Halloween');
+    expect(await storedChoice(page)).toBe('halloween');
     await page.reload({ waitUntil: 'networkidle' });
+    await expect(trigger(page)).toHaveAccessibleName('Effects: Halloween');
     await expect(html(page)).toHaveAttribute('data-accent', 'halloween');
+    await expectRunning(page, 'pumpkins');
     await page.locator('footer').getByRole('link', { name: 'Uses' }).click();
     await expect(page).toHaveURL(/\/uses$/);
     await expect(html(page)).toHaveAttribute('data-accent', 'halloween');
+    await expectRunning(page, 'pumpkins');
   });
 
-  test('goes back to the usual accent with reduced motion, which hides the menu to undo it', async ({ page }) => {
+  test('does not count with reduced motion, which hides the menu to undo it', async ({ page }) => {
     await choose(page, 'Halloween');
+    await expectRunning(page, 'pumpkins');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(html(page)).not.toHaveAttribute('data-accent');
+    await expect(field(page)).toHaveCount(0);
     await page.reload({ waitUntil: 'networkidle' });
     await expect(html(page)).not.toHaveAttribute('data-accent');
+    await expect(field(page)).toHaveCount(0);
+  });
+
+  test('in October Seasonal drops pumpkins with the usual accent, and Off stops them', async ({ page }) => {
+    await serveOnDay(page, { effect: 'pumpkins' });
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(trigger(page)).toHaveAccessibleName('Effects: Seasonal');
+    await expectRunning(page, 'pumpkins');
+    await expect(html(page)).not.toHaveAttribute('data-accent');
+
+    await choose(page, 'Off');
+    await expect(field(page)).toHaveCount(0);
   });
 
   test('on October 31 the accent stays orange whatever the choice', async ({ page }) => {
-    // The page as the server renders it on that day: its date is fixed when it's built
-    await page.route('**/about', async (route) => {
-      const response = await route.fetch();
-      const page = (await response.text()).replace('halloween:false', 'halloween:true').replace('<html ', '<html data-accent="halloween" ');
-      expect(page).toContain('halloween:true');
-      await route.fulfill({ response, body: page });
-    });
+    await serveOnDay(page, { effect: 'pumpkins', halloween: true });
     await page.reload({ waitUntil: 'networkidle' });
+    await expectRunning(page, 'pumpkins');
+    expect(await resolveColor(page, '--accentStroke')).toBe(ORANGE);
     await choose(page, 'Off');
     await expect(field(page)).toHaveCount(0);
     expect(await resolveColor(page, '--accentStroke')).toBe(ORANGE);

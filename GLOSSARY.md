@@ -37,15 +37,15 @@ The toggle option that leaves the choice to the reader's OS setting instead of f
 _Avoid_: Auto, default
 
 **Seasonal Effect**:
-A decoration that falls down the page: Snow, in season November through February, or Autumn leaves, in season September and October. The server's clock decides which one is in season, and no two seasons overlap. Readers who prefer reduced motion never see any effect or the effects menu.
+A decoration that falls down the page: Autumn leaves, in season August and September, Pumpkins, in season October, or Snow, in season November through February. The server's clock decides which one is in season, and no two seasons overlap. Readers who prefer reduced motion never see any effect or the effects menu.
 _Avoid_: Snow Season, holiday mode, theme, animation
 
 **Effect Choice**:
-The one option a reader picked in the effects menu: Seasonal (whichever effect is in season, the default), a specific Seasonal Effect whatever the date, Halloween (the Halloween Accent whatever the date), or Off. It is remembered in the reader's browser.
+The one option a reader picked in the effects menu: Seasonal (whichever effect is in season, the default), Snow or Autumn leaves whatever the date, Halloween (the Pumpkins and the Halloween Accent whatever the date), or Off. It is remembered in the reader's browser.
 _Avoid_: Snow Choice, snow setting, effect toggle
 
 **Halloween Accent**:
-The orange accent color that replaces the usual yellow and amber. On October 31, by the server's clock, every reader sees it, whatever their Effect Choice. On other days only readers whose Effect Choice is Halloween see it, unless they prefer reduced motion. It is a color, not a Seasonal Effect.
+The orange accent color that replaces the usual yellow and amber. On October 31, by the server's clock, every reader sees it, whatever their Effect Choice. On other days only readers whose Effect Choice is Halloween see it, unless they prefer reduced motion. It is a color, not a Seasonal Effect: in October the Pumpkins fall without it until the 31st.
 _Avoid_: Halloween theme, Halloween mode
 
 **Card**:
