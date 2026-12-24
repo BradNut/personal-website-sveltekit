@@ -16,6 +16,12 @@
         "duplicate-export-aliases": "off",
         "unrendered-components": "off"
       }
+    },
+    {
+      "files": ["src/lib/server/testing/**"],
+      "rules": {
+        "unused-files": "off"
+      }
     }
   ]
 }
