@@ -99,7 +99,7 @@ test.describe('Skip link', () => {
 
   // Wide headers have room between the logo and the nav, so the link shows there without moving anything;
   // narrower ones don't (the gap depends on the nav's width), so it shows as a row above the logo and nav.
-  const headerParts = ['header .logo-link', `${HEADER_NAV} a`, 'header .color-scheme button'];
+  const headerParts = ['header .logo-link', `${HEADER_NAV} a`, 'header .controls button'];
 
   async function boxesOf(page: Page, selectors: string[]) {
     return page.evaluate(
