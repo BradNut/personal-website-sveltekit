@@ -7,7 +7,7 @@ import { createWritingCollection, parseWriting, type WritingSource } from './col
 
 const PIECES_ID = 'virtual:writing-pieces';
 const CONTENT_ID = 'virtual:writing-content';
-const VIRTUAL_IDS = [PIECES_ID, CONTENT_ID];
+const VIRTUAL_IDS: ReadonlySet<string> = new Set([PIECES_ID, CONTENT_ID]);
 const PIECE_FILE = 'index.md';
 
 const resolvedId = (id: string) => `\0${id}`;
@@ -65,8 +65,8 @@ export function writing({ directory }: { directory: string }): Plugin {
         }
       });
     },
-    async resolveId(id, importer) {
-      if (VIRTUAL_IDS.includes(id)) return resolvedId(id);
+    resolveId(id, importer) {
+      if (VIRTUAL_IDS.has(id)) return resolvedId(id);
       // Ask enhanced-img for a range of widths for images in Markdown, instead of only 1x and 2x
       if (importer?.split('?')[0].endsWith('.md') && id.endsWith('?enhanced')) {
         return this.resolve(`${id}&imgSizes=true`, importer, { skipSelf: true });

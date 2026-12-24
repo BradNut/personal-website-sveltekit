@@ -18,7 +18,7 @@ export interface WritingSource {
   openingText: string;
 }
 
-export interface WritingCollection {
+interface WritingCollection {
   /** Every visible piece, newest first. */
   pieces: WritingPiece[];
   latest(count: number): WritingPiece[];
@@ -27,7 +27,7 @@ export interface WritingCollection {
   withTag(tag: string): WritingPiece[];
 }
 
-export interface WritingGroups {
+interface WritingGroups {
   posts: WritingPiece[];
   notes: WritingPiece[];
 }
@@ -55,6 +55,11 @@ function isText(value: unknown): value is string {
   return typeof value === 'string' && value.trim() !== '';
 }
 
+/** A field's value as an error shows it, readable even when it's a list or a map. */
+function shown(value: unknown): string {
+  return JSON.stringify(value);
+}
+
 function isKind(value: unknown): value is WritingKind {
   return KINDS.includes(value);
 }
@@ -76,13 +81,13 @@ function slugProblems(slug: string): string[] {
 function dateProblems({ date, updated, draft }: Record<string, unknown>, today: Date): string[] {
   const problems: string[] = [];
   if (date === undefined) problems.push('"date" is missing');
-  else if (!isDay(date)) problems.push(`"date" must be a real day written as YYYY-MM-DD, not "${date}"`);
+  else if (!isDay(date)) problems.push(`"date" must be a real day written as YYYY-MM-DD, not ${shown(date)}`);
   // One day of slack: the author's day can start before the build server's
   else if (draft !== true && date > dayOf(new Date(today.getTime() + DAY_MS)))
     problems.push(`"date" is in the future (${date}); use a draft until then`);
 
   if (updated === undefined) return problems;
-  if (!isDay(updated)) problems.push(`"updated" must be a real day written as YYYY-MM-DD, not "${updated}"`);
+  if (!isDay(updated)) problems.push(`"updated" must be a real day written as YYYY-MM-DD, not ${shown(updated)}`);
   else if (isDay(date) && updated < date) problems.push(`"updated" (${updated}) is before "date" (${date})`);
   return problems;
 }
@@ -90,13 +95,15 @@ function dateProblems({ date, updated, draft }: Record<string, unknown>, today: 
 function tagProblems(tags: unknown): string[] {
   if (tags === undefined) return [];
   if (!Array.isArray(tags)) return ['"tags" must be a list, such as [svelte, css]'];
-  return tags.filter((tag) => !isWritingTag(tag)).map((tag) => `"${tag}" is not a Writing Tag; use one of ${Object.keys(WRITING_TAGS).join(', ')}`);
+  return tags
+    .filter((tag) => !isWritingTag(tag))
+    .map((tag) => `${shown(tag)} is not a Writing Tag; use one of ${Object.keys(WRITING_TAGS).join(', ')}`);
 }
 
 function textProblems({ kind, title, description }: Record<string, unknown>): string[] {
   const problems: string[] = [];
   if (kind === undefined) problems.push('"kind" is missing');
-  else if (!isKind(kind)) problems.push(`"kind" must be ${KINDS.join(' or ')}, not "${kind}"`);
+  else if (!isKind(kind)) problems.push(`"kind" must be ${KINDS.join(' or ')}, not ${shown(kind)}`);
   if (title === undefined) problems.push('"title" is missing');
   else if (!isText(title)) problems.push('"title" must be text');
   if (description === undefined) {
@@ -114,7 +121,7 @@ function problemsOf({ slug, fields = {} }: WritingSource, today: Date): string[]
     ...textProblems(fields),
     ...dateProblems(fields, today),
     ...tagProblems(fields.tags),
-    ...(fields.draft === undefined || typeof fields.draft === 'boolean' ? [] : [`"draft" must be true or false, not "${fields.draft}"`]),
+    ...(fields.draft === undefined || typeof fields.draft === 'boolean' ? [] : [`"draft" must be true or false, not ${shown(fields.draft)}`]),
   ];
 }
 
@@ -151,7 +158,7 @@ export function createWritingCollection(allPieces: WritingPiece[], { showDrafts 
     pieces,
     latest: (count) => pieces.slice(0, count),
     find: (slug) => pieces.find((piece) => piece.slug === slug),
-    withTag: (tag) => pieces.filter((piece) => piece.tags.some((pieceTag) => pieceTag === tag)),
+    withTag: (tag) => pieces.filter((piece) => (piece.tags as readonly string[]).includes(tag)),
   };
 }
 

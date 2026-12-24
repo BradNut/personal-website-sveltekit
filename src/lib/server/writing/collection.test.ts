@@ -78,6 +78,9 @@ describe('parseWriting', () => {
     [{ tags: ['svelte', 'cooking'] }, '"cooking" is not a Writing Tag'],
     [{ tags: ['toString'] }, '"toString" is not a Writing Tag'],
     [{ tags: 'svelte' }, '"tags" must be a list'],
+    [{ kind: { is: 'post' } }, '"kind" must be post or note, not {"is":"post"}'],
+    [{ date: ['2026-06-01'] }, '"date" must be a real day written as YYYY-MM-DD, not ["2026-06-01"]'],
+    [{ tags: [{ svelte: true }] }, '{"svelte":true} is not a Writing Tag'],
     [{ draft: 'yes' }, '"draft" must be true or false, not "yes"'],
     [{ drafts: true }, '"drafts" is not a field'],
   ])('rejects %j', (fields, problem) => {

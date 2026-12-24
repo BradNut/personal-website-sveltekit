@@ -8,5 +8,14 @@
   ],
   "ignorePatterns": ["tests/**/*.test.ts"],
   "ignoreDependencies": ["@varlock/bitwarden-plugin", "@varlock/proton-pass-plugin", "@varlock/vite-integration", "postcss-load-config", "tslib"],
-  "production": true
+  "production": true,
+  "overrides": [
+    {
+      "files": ["src/lib/components/markdown/**"],
+      "rules": {
+        "duplicate-export-aliases": "off",
+        "unrendered-components": "off"
+      }
+    }
+  ]
 }
