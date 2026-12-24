@@ -42,7 +42,7 @@ const MAX_PUSH_SPEED = 250;
 /** The share of its push speed a particle keeps after one second: it glides, then falls again. */
 const PUSH_KEPT_PER_SECOND = 0.2;
 /** The longest frame step (s), so a particle doesn't jump after the tab was in the background. */
-const MAX_FRAME_STEP = 0.05;
+export const MAX_FRAME_STEP = 0.05;
 /** The most canvas pixels drawn (about 16 MB); larger screens get a lower resolution. */
 const MAX_CANVAS_PIXELS = 4_000_000;
 /** The highest device pixel ratio drawn at. */

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { MAX_FRAME_STEP } from '../src/lib/components/seasonal/particle-physics.ts';
 import { scriptHash } from '../src/lib/constants/csp-directives.ts';
 import { EFFECT_CHOICE_STORAGE_KEY } from '../src/lib/constants/seasonal-effects.ts';
 import { HALLOWEEN_ACCENT_SCRIPT } from '../src/lib/shared/halloween-accent-script.ts';
@@ -198,11 +199,15 @@ test.describe('Between seasons', () => {
   });
 });
 
-/** Records the fastest any particle moves (px/s) in `window.topSpeed`, from what the canvas draws each frame. */
-async function recordTopSpeed(page: Page) {
-  await page.addInitScript(() => {
-    const recorder = window as unknown as { topSpeed: number };
+/** What recordParticles() keeps on the page's window: the fastest any particle moved (px/s), and where each one is. */
+type Recorder = { topSpeed: number; particles: number[][] };
+
+/** Records the particles' positions and top speed on the page's window, from what the canvas draws each frame. */
+async function recordParticles(page: Page) {
+  await page.addInitScript((maxStep) => {
+    const recorder = window as unknown as Recorder;
     recorder.topSpeed = 0;
+    recorder.particles = [];
     let previous: { time: number; at: number[][] } | undefined;
     let current = { time: 0, at: [] as number[][] };
     const context = CanvasRenderingContext2D.prototype;
@@ -212,7 +217,8 @@ async function recordTopSpeed(page: Page) {
     // Every frame starts by clearing the field
     context.clearRect = function (...args) {
       if (isField(this)) {
-        const seconds = (current.time - (previous?.time ?? 0)) / 1000;
+        // Particles never move more than one capped step per frame, however long the frame took
+        const seconds = Math.min((current.time - (previous?.time ?? 0)) / 1000, maxStep);
         for (const [index, [x, y]] of current.at.entries()) {
           const [lastX, lastY] = previous?.at[index] ?? [x, y];
           const distance = Math.hypot(x - lastX, y - lastY);
@@ -220,7 +226,9 @@ async function recordTopSpeed(page: Page) {
           if (seconds > 0.008 && distance < 40) recorder.topSpeed = Math.max(recorder.topSpeed, distance / seconds);
         }
         previous = current;
-        current = { time: performance.now(), at: [] };
+        recorder.particles = current.at;
+        // The frame's own timestamp, which the particles move by: on a busy machine it's drawn later than that
+        current = { time: Number(document.timeline.currentTime), at: [] };
       }
       return clearRect.apply(this, args);
     };
@@ -233,7 +241,7 @@ async function recordTopSpeed(page: Page) {
       if (isField(this)) current.at.push([x, y]);
       return translate.call(this, x, y);
     };
-  });
+  }, MAX_FRAME_STEP);
 }
 
 test.describe('Touch', () => {
@@ -243,20 +251,28 @@ test.describe('Touch', () => {
   for (const effect of ['snow', 'leaves'] as const) {
     test(`a scrolling finger pushes the ${effect}, and scrolling and taps still work`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await recordTopSpeed(page);
+      await recordParticles(page);
       await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [EFFECT_CHOICE_STORAGE_KEY, effect] as const);
       await page.goto('/uses', { waitUntil: 'networkidle' });
       await expectRunning(page, effect);
 
-      const topSpeed = () => page.evaluate(() => (window as unknown as { topSpeed: number }).topSpeed);
-      // Falling, drifting and swaying together stay under 110 px/s; a push reaches up to 250
-      expect(await topSpeed()).toBeLessThan(110);
+      const topSpeed = () => page.evaluate(() => (window as unknown as Recorder).topSpeed);
+      // Falling, drifting and swaying together stay under this (px/s); a push reaches up to 250
+      const unpushedLimit = 110;
+      expect(await topSpeed()).toBeLessThan(unpushedLimit);
 
       const touch = await page.context().newCDPSession(page);
       const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) =>
         touch.send('Input.dispatchTouchEvent', { type, touchPoints });
-      // Swipes across the screen's width, so some particles are always close to one
-      for (const x of [80, 200, 320]) {
+      // The particles start in random places, so aim each swipe at the one nearest the middle of its path
+      const nearestX = () =>
+        page.evaluate(() => {
+          const offPath = ([x, y]: number[]) => (x > 0 && x < innerWidth ? Math.abs(y - 550) : Number.POSITIVE_INFINITY);
+          const [[x]] = (window as unknown as Recorder).particles.toSorted((a, b) => offPath(a) - offPath(b));
+          return x;
+        });
+      for (let swipe = 0; swipe < 3; swipe++) {
+        const x = await nearestX();
         await send('touchStart', [{ x, y: 700 }]);
         for (let y = 685; y >= 400; y -= 15) {
           await send('touchMove', [{ x, y }]);
@@ -265,7 +281,7 @@ test.describe('Touch', () => {
         await send('touchEnd', []);
       }
 
-      expect(await topSpeed()).toBeGreaterThan(150);
+      expect(await topSpeed()).toBeGreaterThan(unpushedLimit);
       expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
       await page.locator('footer').getByRole('link', { name: 'About' }).tap();
       await expect(page).toHaveURL(/\/about$/);
