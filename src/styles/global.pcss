@@ -288,6 +288,27 @@ figure {
 	border-radius: var(--borderRadius);
 }
 
+/* The square icon buttons at the end of the header (the color scheme and snow toggles). Comfortably above the
+   24px minimum target size (WCAG 2.5.8). */
+.header-icon-button {
+	display: inline-grid;
+	place-items: center;
+	min-width: 4.4rem;
+	min-height: 4.4rem;
+	padding: 0;
+	border: 1px solid transparent;
+	border-radius: var(--borderRadius);
+	background: transparent;
+	color: var(--textColor);
+	cursor: pointer;
+	transition: color 0.2s ease, border-color 0.2s ease;
+
+	&:hover {
+		color: var(--accentStroke);
+		border-color: var(--accentStroke);
+	}
+}
+
 /* Readers who prefer reduced motion get every state change at once: no animations, transitions or
    smooth scrolling. View transitions and the page loading indicator are skipped in script. */
 @media (prefers-reduced-motion: reduce) {

@@ -14,30 +14,14 @@
 </script>
 
 <!-- A toggle button: its name stays "Snow" and aria-pressed says whether it's on -->
-<button type="button" class="snow-toggle" aria-label="Snow" aria-pressed={snowPreference.enabled} onclick={toggle}>
+<button type="button" class="header-icon-button snow-toggle" aria-label="Snow" aria-pressed={snowPreference.enabled} onclick={toggle}>
 	<Snowflake size={22} aria-hidden="true" />
 </button>
 
 <style lang="postcss">
+	/* The look comes from .header-icon-button */
 	.snow-toggle {
 		position: relative;
-		display: inline-grid;
-		place-items: center;
-		/* Matches the color scheme trigger; above the 24px minimum target size (WCAG 2.5.8) */
-		min-width: 4.4rem;
-		min-height: 4.4rem;
-		padding: 0;
-		border: 1px solid transparent;
-		border-radius: var(--borderRadius);
-		background: transparent;
-		color: var(--textColor);
-		cursor: pointer;
-		transition: color 0.2s ease, border-color 0.2s ease;
-
-		&:hover {
-			color: var(--accentStroke);
-			border-color: var(--accentStroke);
-		}
 
 		/* Off: a slash through the flake */
 		&[aria-pressed="false"]::after {
