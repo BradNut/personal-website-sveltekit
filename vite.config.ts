@@ -3,6 +3,7 @@ import adapter from '@sveltejs/adapter-node';
 import { enhancedImages } from '@sveltejs/enhanced-img';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { varlockVitePlugin } from '@varlock/vite-integration';
+import { mdsvex } from 'mdsvex';
 import { defineConfig } from 'vitest/config';
 import { createCspDirectives } from './src/lib/constants/csp-directives.ts';
 import { COLOR_SCHEME_SCRIPT } from './src/lib/shared/color-scheme-script.ts';
@@ -12,6 +13,7 @@ export default defineConfig(({ command }) => ({
     sentrySvelteKit({
       telemetry: false,
     }),
+    mdsvex({ extensions: ['.md'], heading_ids: true, highlight: { on_unknown_language: 'throw' } }),
     enhancedImages(),
     varlockVitePlugin(),
     sveltekit({
