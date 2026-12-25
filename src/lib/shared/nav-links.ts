@@ -1,12 +1,16 @@
+import { WRITING_PATH } from '#lib/constants/writing.ts';
 import type { NavLink } from '#lib/types/nav-link.ts';
 
 /** The article list; links straight to its first page because `/articles` only redirects there. */
 export const ARTICLES_NAV_LINK = { label: 'Articles', href: '/articles/1', section: '/articles' } as const satisfies NavLink;
 
+export const WRITING_NAV_LINK = { label: 'Writing', href: WRITING_PATH, section: WRITING_PATH } as const satisfies NavLink;
+
 /** Sections in the header navigation, in display order. */
 export const HEADER_NAV_LINKS = [
   { label: 'Home', href: '/', section: '/' },
   { label: 'About', href: '/about', section: '/about' },
+  WRITING_NAV_LINK,
   ARTICLES_NAV_LINK,
   { label: 'Portfolio', href: '/portfolio', section: '/portfolio' },
   { label: 'Uses', href: '/uses', section: '/uses' },

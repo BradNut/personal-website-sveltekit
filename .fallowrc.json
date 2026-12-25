@@ -1,6 +1,27 @@
 {
-  "entry": ["instrument.mjs", "src/lib/constants/csp-directives.ts", "src/**/*.stories.svelte"],
+  "entry": [
+    "instrument.mjs",
+    "src/lib/constants/csp-directives.ts",
+    "src/lib/server/writing/vite-plugin.ts",
+    "src/lib/components/markdown/elements.ts",
+    "src/**/*.stories.svelte"
+  ],
   "ignorePatterns": ["tests/**/*.test.ts"],
   "ignoreDependencies": ["@varlock/bitwarden-plugin", "@varlock/proton-pass-plugin", "@varlock/vite-integration", "postcss-load-config", "tslib"],
-  "production": true
+  "production": true,
+  "overrides": [
+    {
+      "files": ["src/lib/components/markdown/**"],
+      "rules": {
+        "duplicate-export-aliases": "off",
+        "unrendered-components": "off"
+      }
+    },
+    {
+      "files": ["src/lib/server/testing/**"],
+      "rules": {
+        "unused-files": "off"
+      }
+    }
+  ]
 }

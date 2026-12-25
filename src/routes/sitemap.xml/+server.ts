@@ -1,69 +1,64 @@
 import type { RequestHandler } from '@sveltejs/kit';
+import { WRITING_PATH } from '#lib/constants/writing.ts';
+import { writing } from '#lib/server/writing/index.ts';
 import { fetchArticles } from '#lib/services/articles-api.ts';
 import { resolveSitemapUrl } from '#lib/shared/site-url.ts';
+import { writingPiecePath } from '#lib/shared/writing.ts';
+import { escapeXml } from '#lib/shared/xml.ts';
+
+interface SitemapEntry {
+  path: string;
+  changefreq: 'daily' | 'weekly' | 'monthly';
+  priority: number;
+  /** When the page last changed (YYYY-MM-DD), if known. */
+  lastmod?: string;
+}
+
+function renderEntry({ path, changefreq, priority, lastmod }: SitemapEntry): string {
+  return `
+  <url>
+    <loc>${escapeXml(resolveSitemapUrl(path))}</loc>${lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ''}
+    <changefreq>${changefreq}</changefreq>
+    <priority>${priority}</priority>
+  </url>`;
+}
 
 export const GET: RequestHandler = async function GET({ setHeaders }) {
   const { totalPages } = await fetchArticles({});
 
-  const xml = `<?xml version="1.0" encoding="UTF-8" ?>
-    <urlset
-      xmlns="https://www.sitemaps.org/schemas/sitemap/0.9"
-      xmlns:news="https://www.google.com/schemas/sitemap-news/0.9"
-      xmlns:xhtml="https://www.w3.org/1999/xhtml"
-      xmlns:mobile="https://www.google.com/schemas/sitemap-mobile/1.0"
-      xmlns:image="https://www.google.com/schemas/sitemap-image/1.1"
-      xmlns:video="https://www.google.com/schemas/sitemap-video/1.1"
-    >
-      <url>
-        <loc>${resolveSitemapUrl('/')}</loc>
-        <changefreq>daily</changefreq>
-        <priority>1</priority>
-      </url>
-
-      <url>
-        <loc>${resolveSitemapUrl('/about')}</loc>
-        <changefreq>monthly</changefreq>
-        <priority>0.4</priority>
-      </url>
-
-      <url>
-        <loc>${resolveSitemapUrl('/articles')}</loc>
-        <changefreq>weekly</changefreq>
-        <priority>1</priority>
-      </url>
-
-      ${Array.from({ length: totalPages }, (_, i) => {
-        return `
-          <url>
-            <loc>${resolveSitemapUrl(`/articles/${i + 1}`)}</loc>
-            <changefreq>weekly</changefreq>
-            <priority>0.8</priority>
-          </url>
-        `;
-      })}
-
-			<url>
-        <loc>${resolveSitemapUrl('/portfolio')}</loc>
-        <changefreq>monthly</changefreq>
-        <priority>0.4</priority>
-      </url>
-			<url>
-        <loc>${resolveSitemapUrl('/privacy')}</loc>
-        <changefreq>monthly</changefreq>
-        <priority>0.1</priority>
-      </url>
-			<url>
-        <loc>${resolveSitemapUrl('/uses')}</loc>
-        <changefreq>monthly</changefreq>
-        <priority>0.4</priority>
-      </url>
-    </urlset>
-  `;
+  const entries: SitemapEntry[] = [
+    { path: '/', changefreq: 'daily', priority: 1 },
+    { path: '/about', changefreq: 'monthly', priority: 0.4 },
+    { path: WRITING_PATH, changefreq: 'weekly', priority: 1 },
+    ...writing.pieces.map(
+      ({ slug, date, updated }): SitemapEntry => ({
+        path: writingPiecePath(slug),
+        changefreq: 'monthly',
+        priority: 0.8,
+        lastmod: updated ?? date,
+      }),
+    ),
+    { path: '/articles', changefreq: 'weekly', priority: 1 },
+    ...Array.from({ length: totalPages }, (_, i): SitemapEntry => ({ path: `/articles/${i + 1}`, changefreq: 'weekly', priority: 0.8 })),
+    { path: '/portfolio', changefreq: 'monthly', priority: 0.4 },
+    { path: '/privacy', changefreq: 'monthly', priority: 0.1 },
+    { path: '/uses', changefreq: 'monthly', priority: 0.4 },
+  ];
 
   setHeaders({
     'cache-control': 'max-age=0, s-maxage=3600',
     'Content-Type': 'application/xml',
   });
 
-  return new Response(xml);
+  return new Response(`<?xml version="1.0" encoding="UTF-8" ?>
+<urlset
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"
+  xmlns:xhtml="http://www.w3.org/1999/xhtml"
+  xmlns:mobile="http://www.google.com/schemas/sitemap-mobile/1.0"
+  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+  xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"
+>${entries.map(renderEntry).join('')}
+</urlset>
+`);
 };

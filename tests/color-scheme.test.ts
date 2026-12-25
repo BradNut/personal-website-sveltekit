@@ -1,13 +1,26 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { expectWcagAA } from './helpers/axe.ts';
 import { backgroundOf, boxShadowOf, colorOf, resolveColor } from './helpers/computed-style.ts';
+import { WRITING_FIXTURES } from './helpers/writing-fixtures.ts';
 
-const PAGES = ['/', '/about', '/articles/1', '/portfolio', '/uses', '/privacy', '/this-page-does-not-exist'];
-const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const PAGES = [
+  '/',
+  '/about',
+  '/writing',
+  WRITING_FIXTURES.postWithEverything.path,
+  WRITING_FIXTURES.sharedTag.path,
+  '/articles/1',
+  '/portfolio',
+  '/uses',
+  '/privacy',
+  '/this-page-does-not-exist',
+];
 
 /** Computed colors in `rgb()` form, as `getComputedStyle` reports them. */
 const DARK = { background: 'rgb(19, 20, 21)', heading: 'rgb(255, 255, 255)', accentStroke: 'rgb(255, 200, 80)' };
 const LIGHT = { background: 'rgb(248, 247, 245)', heading: 'rgb(19, 20, 21)', accentStroke: 'rgb(122, 79, 0)' };
+
+const HALLOWEEN_STROKE = { dark: 'rgb(255, 140, 26)', light: 'rgb(150, 58, 0)' } as const;
 
 async function rootColors(page: Page) {
   return {
@@ -54,12 +67,18 @@ test.describe('Color Scheme', () => {
 
   for (const colorScheme of ['dark', 'light'] as const) {
     for (const path of PAGES) {
-      test(`${path} meets WCAG 2.2 AA in the ${colorScheme} scheme`, async ({ page }) => {
-        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-        await page.goto(path, { waitUntil: 'networkidle' });
-        const { violations } = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
-        expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([]);
-      });
+      for (const accent of ['normal', 'halloween'] as const) {
+        test(`${path} meets WCAG 2.2 AA in the ${colorScheme} scheme with the ${accent} accent`, async ({ page }) => {
+          await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+          await page.goto(path, { waitUntil: 'networkidle' });
+          // The server sets this on October 31 only; its unit test covers the date
+          if (accent === 'halloween') {
+            await page.locator('html').evaluate((el) => el.setAttribute('data-accent', 'halloween'));
+            await expect.poll(() => resolveColor(page, '--accentStroke')).toBe(HALLOWEEN_STROKE[colorScheme]);
+          }
+          await expectWcagAA(page);
+        });
+      }
     }
   }
 });

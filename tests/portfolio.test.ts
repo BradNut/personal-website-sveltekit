@@ -72,6 +72,26 @@ test.describe('Portfolio page', () => {
 
 const LEAD_SCREENSHOT_ALT = "Picture of Bradley Shellnut's Personal Website";
 
+test.describe('Portfolio page: credits', () => {
+  test('only the Personal Website card lists credits, with linked sources', async ({ page }) => {
+    await page.goto('/portfolio');
+    const heading = page.getByRole('heading', { level: 3, name: 'Credits:' });
+    await expect(heading).toHaveCount(1);
+
+    const credits = page
+      .locator('.portfolio')
+      .filter({ has: page.getByRole('heading', { level: 2, name: 'Personal Website', exact: true }) })
+      .locator('section')
+      .filter({ has: heading });
+    await expect(credits.getByRole('listitem')).toHaveText([
+      'Bee, Shell and Nut icons by Freepik from Flaticon',
+      'Falling snow adapted from Synology DSM 7.4',
+      'Turnip icon from SVG Repo',
+    ]);
+    await expect(credits.getByRole('link', { name: 'Freepik' })).toHaveAttribute('href', 'https://www.flaticon.com/authors/freepik');
+  });
+});
+
 test.describe('Portfolio page: screenshots', () => {
   test('the lead screenshot loads first, the others wait until needed', async ({ page }) => {
     await page.goto('/portfolio');

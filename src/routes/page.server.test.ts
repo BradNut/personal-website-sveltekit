@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./$types', () => ({}));
+vi.mock('$app/env', () => ({ dev: false }));
+vi.mock('virtual:writing-pieces', async () => ({ pieces: (await import('#lib/server/testing/writing-pieces.ts')).TEST_PIECES }));
 
 const mockArticle = {
   title: 'Article 1',
@@ -65,6 +67,7 @@ describe('load (root page)', () => {
     expect(result.albums).toEqual(mockAlbums);
     expect(result.articlesData).toEqual(mockArticles);
     expect(result.metaTagsChild).toBeDefined();
+    expect(result.latestWriting).toMatchObject([{ slug: 'a-post' }, { slug: 'first-note' }]);
   });
 
   it('sends no-cache when the articles result is marked no-cache', async () => {

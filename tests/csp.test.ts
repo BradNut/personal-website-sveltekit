@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
+import { WRITING_FIXTURES } from './helpers/writing-fixtures.ts';
 
 const POLICY_HEADER = 'content-security-policy-report-only';
 
 /** Pages with no per-request data, which should render identically on every request. */
 const DETERMINISTIC_PAGES = ['/about', '/portfolio', '/uses', '/privacy'];
-const ALL_PAGES = ['/', '/articles/1', ...DETERMINISTIC_PAGES];
+const ALL_PAGES = ['/', '/articles/1', '/writing', WRITING_FIXTURES.postWithEverything.path, ...DETERMINISTIC_PAGES];
 
 /** Records every Content Security Policy violation the page reports, from the first script onward. */
 async function trackCspViolations(page: Page) {

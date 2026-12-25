@@ -60,6 +60,17 @@ describe('buildPageMetaTags', () => {
     expect(params.get('header')).toBe('Header');
   });
 
+  it('describes a plain page as a website', () => {
+    expect(build().openGraph).toMatchObject({ type: 'website' });
+    expect(build().openGraph).not.toHaveProperty('article');
+  });
+
+  it('describes a published piece as an article with its dates', () => {
+    const { openGraph } = build({ article: { publishedTime: '2026-06-01', modifiedTime: '2026-06-02' } });
+
+    expect(openGraph).toMatchObject({ type: 'article', article: { publishedTime: '2026-06-01', modifiedTime: '2026-06-02' } });
+  });
+
   it('uses the page imageAlt for both the openGraph image and the twitter image', () => {
     const meta = build({ imageAlt: 'Bradley Shellnut Uses Page' });
 

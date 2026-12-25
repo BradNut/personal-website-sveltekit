@@ -22,6 +22,20 @@ _Avoid_: Valid tag, article tag
 The page of the article list a reader is viewing. It is the only pagination item that looks selected. Hovering over or clicking any other item, including Previous and Next, never makes that item look like the Current Page.
 _Avoid_: Selected page, active page
 
+### Writing
+
+**Post**:
+A finished piece Bradley wrote that explains or argues something. It always has a description written for it.
+_Avoid_: Article (those are saved from other authors), blog, entry
+
+**Note**:
+A short piece Bradley wrote that records one thing learned, published with little polish. What makes it a Note is that purpose, not its length. A Note that grows into an explanation becomes a Post.
+_Avoid_: TIL, snippet, short post
+
+**Writing Tag**:
+A topic Bradley assigns to a Post or a Note, chosen from a fixed list. Optional, and a piece may have several. Unrelated to the tags on Articles, which come from Wallabag. Readers just see "Tags".
+_Avoid_: Allowed Tag, Tag Slug, category, subject
+
 ### Appearance
 
 **Color Scheme**:
@@ -36,14 +50,24 @@ _Avoid_: Mode, theme preference, setting
 The toggle option that leaves the choice to the reader's OS setting instead of fixing it to Light or Dark.
 _Avoid_: Auto, default
 
-**Snow Season**:
-November through February, by the server's clock. Only then does the site show falling snow and the snow toggle. Readers who prefer reduced motion never see the snow or the toggle.
-_Avoid_: Holiday mode, Christmas theme, winter theme
+**Seasonal Effect**:
+A decoration that falls down the page: Autumn leaves, in season August and September, Pumpkins, in season October, or Snow, in season November through February. The server's clock decides which one is in season, and no two seasons overlap. Readers who prefer reduced motion never see any effect or the effects menu.
+_Avoid_: Snow Season, holiday mode, theme, animation
 
-**Snow Choice**:
-Whether a reader turned the snow on or off with the snow toggle. On unless they turned it off. It is remembered in the reader's browser.
-_Avoid_: Snow setting, snow mode
+**Effect Choice**:
+The one option a reader picked in the effects menu: Seasonal (whichever effect is in season, the default), Snow or Autumn leaves whatever the date, Halloween (the Pumpkins and the Halloween Accent whatever the date), or Off. It is remembered in the reader's browser.
+_Avoid_: Snow Choice, snow setting, effect toggle
+
+**Halloween Accent**:
+The orange accent color that replaces the usual yellow and amber. On October 31, by the server's clock, every reader sees it, whatever their Effect Choice. On other days only readers whose Effect Choice is Halloween see it, unless they prefer reduced motion. It is a color, not a Seasonal Effect: in October the Pumpkins fall without it until the 31st.
+_Avoid_: Halloween theme, Halloween mode
 
 **Card**:
 A raised surface that holds one item, such as an article, a Learning Source, a project or an album, so it reads as separate from the page and from its neighbors. Every card shares the same look in both Color Schemes. Each kind of card sets its own content layout.
 _Avoid_: Tile, box, panel
+
+### Attribution
+
+**Credit**:
+A visible acknowledgement, on the site itself, of outside work that was copied or adapted and is currently in use, such as code, artwork or design. It names the source and links to it. Libraries belong to the Project Stack instead, and inspiration or feedback is mentioned where it is relevant.
+_Avoid_: Attribution, thanks, acknowledgement

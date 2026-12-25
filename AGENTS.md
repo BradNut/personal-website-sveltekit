@@ -23,6 +23,7 @@ Locate code with CodeGraph (`codegraph_explore`) first when the repo is indexed,
 - **Svelte/component/style work**: [core principles](.knowledge-base/core-principles.md), [Svelte](docs/agents/svelte.md), or the Svelte MCP
 - **Routes/loading/boundaries**: [SvelteKit](docs/agents/sveltekit.md)
 - **Naming/TypeScript**: [TypeScript](docs/agents/typescript.md)
+- **Posts, Notes and Markdown**: [writing guide](docs/writing.md)
 - **Tests**: [testing](docs/agents/testing.md)
 - **Ops/deployment/env**: [runbooks](.knowledge-base/runbooks/index.md)
 - **All docs**: [KB index](.knowledge-base/index.md)

@@ -2,6 +2,7 @@
 	import Articles from "#lib/components/articles.svelte";
 	import Bandcamp from "#lib/components/bandcamp.svelte";
 	import ExternalLink from "#lib/components/external-link.svelte";
+	import LatestWriting from "#lib/components/writing/latest-writing.svelte";
 	import type { Album } from "#lib/types/album.ts";
 	import type { Article, ArticlePageLoad } from "#lib/types/article.ts";
 
@@ -58,6 +59,7 @@
 		, or read more <a href="/about">about me</a>.
 	</p>
 	<hr />
+	<LatestWriting pieces={data.latestWriting} />
 	<div class="social-info">
 		<Bandcamp {albums} />
 		<Articles data={{ articles, totalArticles, compact: true }} />

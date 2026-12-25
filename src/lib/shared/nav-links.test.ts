@@ -18,6 +18,12 @@ describe('isNavLinkActive', () => {
     expect(isNavLinkActive('/articles/12', '/articles')).toBe(true);
   });
 
+  it('keeps Writing active on every piece and Writing Tag page', () => {
+    expect(isNavLinkActive('/writing', '/writing')).toBe(true);
+    expect(isNavLinkActive('/writing/a-post', '/writing')).toBe(true);
+    expect(isNavLinkActive('/writing/tags/svelte', '/writing')).toBe(true);
+  });
+
   it('ignores trailing slashes', () => {
     expect(isNavLinkActive('/articles/', '/articles')).toBe(true);
     expect(isNavLinkActive('/about//', '/about')).toBe(true);
@@ -40,6 +46,7 @@ describe('HEADER_NAV_LINKS', () => {
     expect(HEADER_NAV_LINKS.map(({ label, href }) => [label, href])).toEqual([
       ['Home', '/'],
       ['About', '/about'],
+      ['Writing', '/writing'],
       ['Articles', '/articles/1'],
       ['Portfolio', '/portfolio'],
       ['Uses', '/uses'],

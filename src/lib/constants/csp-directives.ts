@@ -34,8 +34,8 @@ type Origin = `${string}://${string}.${string}`;
  * Wallabag article images are not allowed: the articles list renders no preview images, and
  * the Wallabag hostname must not be published (it would ship in this header).
  *
- * - **Inline scripts** (`inlineScripts`): the Color Scheme first-paint script (`lib/shared/color-scheme-script.ts`)
- *   is allowed by its SHA-256 hash, the same way SvelteKit allows its own bootstrap script.
+ * - **Inline scripts** (`inlineScripts`): the Color Scheme and Halloween Accent first-paint scripts
+ *   (`lib/shared/*-script.ts`) are allowed by their SHA-256 hashes, the same way SvelteKit allows its own bootstrap script.
  *
  * Never put secret values here: the policy is sent to every browser as a response header.
  */

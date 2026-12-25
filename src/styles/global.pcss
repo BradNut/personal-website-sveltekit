@@ -28,6 +28,33 @@
 	--linen: #d0cdc8;
 	--stone: #8c8c8c;
 	--amber: #7a4f00;
+	--ash: #a9b1ba;
+	--iron: #57606a;
+	--coral: #ff9b93;
+	--crimson: #a40e26;
+	--mint: #a5d6a7;
+	--forest: #0f5a2c;
+	--sky: #8cc8ff;
+	--cobalt: #0550ae;
+	--lavender: #d6b4ff;
+	--violet: #6639ba;
+	--peach: #ffc68a;
+	--umber: #8a3d00;
+	--pumpkin: #ff8c1a;
+	--paleOrange: #ffa040;
+	--burntOrange: #963a00;
+	--maroon: #a3341c;
+	--rust: #c2571a;
+	--ochre: #b5830f;
+	--ember: #e0593a;
+	--tangerine: #f0913a;
+	--gold: #f2c14e;
+	--chestnut: #8a5a2b;
+	--bark: #54381e;
+	--hazel: #c98d4f;
+	--cork: #8f6238;
+	--moss: #56702c;
+	--sage: #93b35f;
 
 	/* Roles: surfaces */
 	--background: var(--lighterDark);
@@ -38,8 +65,15 @@
 	--overlayFaint: rgba(255, 255, 255, 0.02);
 	--overlaySoft: rgba(255, 255, 255, 0.05);
 	--overlayStrong: rgba(255, 255, 255, 0.1);
-	/* The falling snow in the Snow Season. */
+	/* The falling particles of the Seasonal Effects. */
 	--snowColor: var(--white);
+	--leafRed: var(--ember);
+	--leafOrange: var(--tangerine);
+	--leafGold: var(--gold);
+	--acornNut: var(--hazel);
+	--acornCap: var(--cork);
+	--pumpkinSkin: var(--pumpkin);
+	--pumpkinStem: var(--sage);
 	--skeletonBg: #0f172a0d;
 	--skeletonShimmer: rgba(148, 163, 184, 0.18);
 	--skeletonShimmerPeak: rgba(148, 163, 184, 0.35);
@@ -60,6 +94,18 @@
 	/* The accent as text, lines and state indicators: hover colors, link underlines, the nav underline. */
 	--accentStroke: var(--shellYellow);
 	--focusRing: var(--shellYellow);
+
+	/* Roles: code */
+	--codeBackground: var(--darkGrey);
+	--codeText: var(--lightShade);
+	--codeComment: var(--ash);
+	--codeKeyword: var(--coral);
+	--codeString: var(--mint);
+	/* Fixed values and names that hold them: numbers, booleans, properties, attributes. */
+	--codeConstant: var(--sky);
+	--codeFunction: var(--lavender);
+	/* Types, parameters, tag names and selectors. */
+	--codeType: var(--peach);
 
 	/* Roles: lines */
 	--lineColor: var(--grey);
@@ -110,6 +156,18 @@
 }
 
 /*
+ * The Halloween Accent: on October 31, or when a reader picks Halloween in the effects menu, <html> is marked and the
+ * accent roles turn orange. Dark values here, both schemes in the @supports block; accent-contrast.test.ts checks
+ * every pairing.
+ */
+:root[data-accent='halloween'] {
+	--accentFill: var(--pumpkin);
+	--onAccentFill: var(--nearBlack);
+	--accentStroke: var(--pumpkin);
+	--focusRing: var(--pumpkin);
+}
+
+/*
  * Light and dark values for every role: light-dark(<light>, <dark>), picked by `color-scheme`.
  * All light text, accent and focus colors meet WCAG AA on every light surface. The shell yellow is
  * only a fill behind dark text in the light scheme (about 1.5:1 on light surfaces); the amber
@@ -134,6 +192,13 @@
 		--overlaySoft: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.05));
 		--overlayStrong: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.1));
 		--snowColor: light-dark(var(--stone), var(--white));
+		--leafRed: light-dark(var(--maroon), var(--ember));
+		--leafOrange: light-dark(var(--rust), var(--tangerine));
+		--leafGold: light-dark(var(--ochre), var(--gold));
+		--acornNut: light-dark(var(--chestnut), var(--hazel));
+		--acornCap: light-dark(var(--bark), var(--cork));
+		--pumpkinSkin: light-dark(var(--rust), var(--pumpkin));
+		--pumpkinStem: light-dark(var(--moss), var(--sage));
 
 		--textColor: light-dark(var(--black), var(--lightGrey));
 		--bodyCopyColor: light-dark(var(--nearBlack), var(--lightShade));
@@ -145,10 +210,25 @@
 		--accentStroke: light-dark(var(--amber), var(--shellYellow));
 		--focusRing: light-dark(var(--amber), var(--shellYellow));
 
+		--codeBackground: light-dark(var(--white), var(--darkGrey));
+		--codeText: light-dark(var(--nearBlack), var(--lightShade));
+		--codeComment: light-dark(var(--iron), var(--ash));
+		--codeKeyword: light-dark(var(--crimson), var(--coral));
+		--codeString: light-dark(var(--forest), var(--mint));
+		--codeConstant: light-dark(var(--cobalt), var(--sky));
+		--codeFunction: light-dark(var(--violet), var(--lavender));
+		--codeType: light-dark(var(--umber), var(--peach));
+
 		--lineColor: light-dark(var(--stone), var(--grey));
 		--hairlineColor: light-dark(var(--linen), var(--silver));
 		--scrollbarThumb: light-dark(var(--stone), var(--lightGrey));
 		--scrollbarTrack: light-dark(var(--sand), var(--darkGrey));
+	}
+
+	:root[data-accent='halloween'] {
+		--accentFill: light-dark(var(--paleOrange), var(--pumpkin));
+		--accentStroke: light-dark(var(--burntOrange), var(--pumpkin));
+		--focusRing: light-dark(var(--burntOrange), var(--pumpkin));
 	}
 }
 
@@ -288,7 +368,7 @@ figure {
 	border-radius: var(--borderRadius);
 }
 
-/* The square icon buttons at the end of the header (the color scheme and snow toggles). Comfortably above the
+/* The square icon buttons at the end of the header (the effects and color scheme menus). Comfortably above the
    24px minimum target size (WCAG 2.5.8). */
 .header-icon-button {
 	display: inline-grid;

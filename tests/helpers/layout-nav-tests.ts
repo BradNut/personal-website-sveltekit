@@ -11,6 +11,7 @@ const NAV_AREAS = [HEADER_NAV, FOOTER_NAV];
 const HEADER_ROUTES = [
   { name: 'Home', url: HOME_URL },
   { name: 'About', url: /\/about\/?$/ },
+  { name: 'Writing', url: /\/writing\/?$/ },
   // `/articles` redirects to the first page of the article list.
   { name: 'Articles', url: /\/articles(\/\d+)?\/?$/ },
   { name: 'Portfolio', url: /\/portfolio\/?$/ },

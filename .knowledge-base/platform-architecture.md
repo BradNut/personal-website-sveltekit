@@ -11,6 +11,10 @@ Browser
 
 Home `load` fires both in parallel via `Promise.all`.
 
+## Writing
+
+Posts and Notes are Markdown in `src/content/writing/`, compiled by mdsvex. `src/lib/server/writing/vite-plugin.ts` validates them at build time and leaves drafts out, so pages read them without any request to another service. See the [writing guide](../docs/writing.md).
+
 ## Server/Client Boundaries
 
 - `src/lib/server/` — server-only: `redis.ts`, `response-cache.ts`, `probe-request.ts`

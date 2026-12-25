@@ -2,6 +2,13 @@ import { expect, test } from '@playwright/test';
 import { ARTICLES_PER_PAGE, FAKE_WALLABAG } from './helpers/fake-services/fixture.ts';
 
 test.describe('Articles page', () => {
+  test('says the pieces are by other authors and links to Writing', async ({ page }) => {
+    await page.goto('/articles/1');
+    const line = page.getByText('These pieces are by other authors.');
+    await expect(line).toBeVisible();
+    await expect(line.getByRole('link', { name: 'Writing' })).toHaveAttribute('href', '/writing');
+  });
+
   test('mobile layout: columns grid is a single column and fits viewport', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 900 });
     await page.goto('/articles/1');
