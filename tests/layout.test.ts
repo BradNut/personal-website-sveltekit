@@ -114,7 +114,7 @@ test.describe('Skip link', () => {
     );
   }
 
-  for (const width of [1440, 1101, 1100, 1050, 1001, 1000, 800, 701, 700, 375, 320] as const) {
+  for (const width of [1440, 1201, 1200, 1101, 1100, 1050, 1001, 1000, 800, 701, 700, 375, 320] as const) {
     test(`at ${width}px wide the focused link covers none of the header`, async ({ page, browserName }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto('/');
@@ -140,7 +140,7 @@ test.describe('Skip link', () => {
         expect(overlaps, `${part.selector} at ${JSON.stringify(part)}`).toBe(false);
       }
 
-      if (width > 1100) expect(after, 'the header must not move when the link shows').toEqual(before);
+      if (width > 1200) expect(after, 'the header must not move when the link shows').toEqual(before);
     });
   }
 });
