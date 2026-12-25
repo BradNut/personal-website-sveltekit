@@ -23,7 +23,7 @@
 		display: grid;
 		grid-template-areas: "logo nav controls";
 		grid-template-columns: auto 1fr auto;
-		/* Columns only: the skip link's row below 1100px must add no space while it's empty */
+		/* Columns only: the skip link's row below 1200px must add no space while it's empty */
 		column-gap: 2rem;
 		align-items: center;
 		background: var(--headerBackground);
@@ -32,9 +32,9 @@
 		font-size: 1.6rem;
 	}
 
-	/* Up to 1100px the gap between the logo and the nav is too narrow for the focused skip link (with the
-	   header controls, it ran out at about 1050px in some browsers), so the link gets its own row */
-	@media (max-width: 1100px) {
+	/* Up to 1200px the gap between the logo and the nav can be too narrow for the focused skip link (with six
+	   nav links and wide fallback fonts, it runs out at about 1100px), so the link gets its own row */
+	@media (max-width: 1200px) {
 		header {
 			grid-template-areas:
 				"skip-link skip-link skip-link"
@@ -69,7 +69,7 @@
 		}
 
 		/* Narrower headers have no gap wide enough, so the link takes its own row and pushes the logo and nav down */
-		@media (max-width: 1100px) {
+		@media (max-width: 1200px) {
 			&:focus-visible {
 				grid-area: skip-link;
 				justify-self: stretch;

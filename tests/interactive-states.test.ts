@@ -55,12 +55,10 @@ test.describe('Interactive states: global link transition', () => {
     const bodyLink = page.locator('.home p a').first();
     await expect(bodyLink).toBeVisible();
 
-    // Poll: on hydration mode-watcher turns every transition off for a frame
+    // Poll the whole value in one read: on hydration mode-watcher turns every transition off for a frame
     const transition = () => bodyLink.evaluate((el) => getComputedStyle(el).transition);
 
-    // Transition should include color
-    await expect.poll(transition).toContain('color');
-    expect(await transition()).toMatch(/0\.\d+s/);
+    await expect.poll(transition).toMatch(/color 0\.\d+s/);
   });
 });
 
@@ -181,11 +179,10 @@ test.describe('Interactive states: footer nav transition', () => {
     const footerLink = page.locator('footer nav[aria-label="footer navigation"] a').first();
     await expect(footerLink).toBeVisible();
 
-    // Poll: on hydration mode-watcher turns every transition off for a frame
+    // Poll the whole value in one read: on hydration mode-watcher turns every transition off for a frame
     const transition = () => footerLink.evaluate((el) => getComputedStyle(el).transition);
 
-    await expect.poll(transition).toContain('color');
-    expect(await transition()).toMatch(/0\.\d+s/);
+    await expect.poll(transition).toMatch(/color 0\.\d+s/);
   });
 });
 
