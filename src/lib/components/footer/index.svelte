@@ -14,43 +14,43 @@
 	<ContactHub showGithub showLinkedIn showEmail justify {userNames} />
 	<nav class="footer-list" aria-label="footer navigation">
 		<a
-			class:active={page.url.pathname === "/"}
+			class={{ active: page.url.pathname === "/" }}
 			href="/"
 			data-umami-event="Footer Navigation"
 			data-umami-event-page="Home">Home</a
 		>
 		<a
-			class:active={page.url.pathname === "/about"}
+			class={{ active: page.url.pathname === "/about" }}
 			href="/about"
 			data-umami-event="Footer Navigation"
 			data-umami-event-page="About">About</a
 		>
 		<a
-			class:active={page.url.pathname === "/portfolio"}
+			class={{ active: page.url.pathname === "/portfolio" }}
 			href="/portfolio"
 			data-umami-event="Footer Navigation"
 			data-umami-event-page="Portfolio">Portfolio</a
 		>
 		<a
-			class:active={page.url.pathname === "/uses"}
+			class={{ active: page.url.pathname === "/uses" }}
 			href="/uses"
 			data-umami-event="Footer Navigation"
 			data-umami-event-page="Uses">Uses</a
 		>
 		<a
-			class:active={page.url.pathname === "/privacy"}
+			class={{ active: page.url.pathname === "/privacy" }}
 			href="/privacy"
 			data-umami-event="Footer Navigation"
 			data-umami-event-page="Privacy">Privacy</a
 		>
 		<a
-			class:active={isNavLinkActive(page.url.pathname, WRITING_NAV_LINK.section)}
+			class={{ active: isNavLinkActive(page.url.pathname, WRITING_NAV_LINK.section) }}
 			href={WRITING_NAV_LINK.href}
 			data-umami-event="Footer Navigation"
 			data-umami-event-page={WRITING_NAV_LINK.label}>{WRITING_NAV_LINK.label}</a
 		>
 		<a
-			class:active={isNavLinkActive(page.url.pathname, ARTICLES_NAV_LINK.section)}
+			class={{ active: isNavLinkActive(page.url.pathname, ARTICLES_NAV_LINK.section) }}
 			href={ARTICLES_NAV_LINK.href}
 			data-umami-event="Footer Navigation"
 			data-umami-event-page="Favorite Articles">Favorite Articles</a

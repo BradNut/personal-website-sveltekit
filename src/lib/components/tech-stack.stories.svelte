@@ -1,5 +1,5 @@
-<script context="module" lang="ts">
-  import { defineMeta } from "@storybook/addon-svelte-csf";
+<script module lang="ts">
+  import { defineMeta } from "@storybook/sveltekit";
   import TechStack from "./tech-stack.svelte";
 
   const { Story } = defineMeta({
