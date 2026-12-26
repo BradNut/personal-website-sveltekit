@@ -75,7 +75,7 @@
     "htmlparser2": "^12.0.0",
     "ioredis": "^6.2.0",
     "mode-watcher": "^1.1.0",
-    "satori": "^0.63.2",
+    "satori": "^0.67.1",
     "satori-html": "^0.3.2",
     "svelte": "^5.63.0",
     "svelte-meta-tags": "^5.0.3",
