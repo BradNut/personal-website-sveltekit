@@ -68,9 +68,9 @@ y &= \alpha x + \beta
 - Plain `$...$` and `$$...$$` don't work: they show up as typed, or fail the build if they contain `{`.
 - Put long formulas in a block, which scrolls on a small screen. Inline math can't wrap or scroll.
 - A mistake in the LaTeX fails the build.
-- Give a Note that opens with math a `description`. Without one, lists, the feed and link previews show the formula's LaTeX.
-- Windows and Apple devices use their own math font, so formulas look slightly different there. Other devices download Fira Math (96 KB), only for pieces with math.
-- `src/lib/components/prose.svelte` has only the Temml style rules that common formulas need. Check a rarer command, such as `\cancel`, `\boxed` or `\mathscr`, in several browsers before publishing.
+- Give a Note a `description` if it has inline math before its first heading. Without one, lists, the feed and link previews show the formula's LaTeX.
+- Windows and Apple devices use their own math font, so formulas look slightly different there. Devices without a math font download Fira Math (96 KB), only for pieces with math.
+- `src/lib/components/prose.svelte` has only the Temml style rules that common formulas need. Check a rarer command, such as `\vec`, `\cancel`, `\boxed` or `\mathscr`, in several browsers before publishing.
 
 ## Images
 

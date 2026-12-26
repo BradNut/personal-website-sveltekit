@@ -1,10 +1,20 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { colorOf } from './helpers/computed-style.ts';
 import { ACTIVE_CLASS, expectOnlyCurrentHeaderLink, FOOTER_NAV, HEADER_NAV, registerLayoutNavTests } from './helpers/layout-nav-tests.ts';
 import { WRITING_FIXTURES } from './helpers/writing-fixtures.ts';
 
-const { postWithEverything, recentNote, posts, notes, newestFirst, draft, sharedTag, draftOnlyTag } = WRITING_FIXTURES;
+const { postWithEverything, plainPost, recentNote, posts, notes, newestFirst, draft, sharedTag, draftOnlyTag } = WRITING_FIXTURES;
 const titlesOf = (pieces: readonly { title: string }[]) => pieces.map(({ title }) => title);
+
+/** The page fits its width, while `block` is wider than its box and scrolls with the arrow keys. */
+async function expectOnlyBlockScrolls(page: Page, block: Locator) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  expect(await block.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  await block.focus();
+  await expect(block).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => block.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+}
 
 test.describe('Writing list', () => {
   registerLayoutNavTests({ path: '/writing', activeLink: 'Writing', hoverLink: 'Portfolio' });
@@ -131,14 +141,7 @@ test.describe('A piece of writing', () => {
   test('on a phone, long code scrolls inside its block, by keyboard too, and the page does not', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
-
-    const code = page.locator('pre').first();
-    expect(await code.evaluate((pre) => pre.scrollWidth > pre.clientWidth)).toBe(true);
-    await code.focus();
-    await expect(code).toBeFocused();
-    await page.keyboard.press('ArrowRight');
-    await expect.poll(() => code.evaluate((pre) => pre.scrollLeft)).toBeGreaterThan(0);
+    await expectOnlyBlockScrolls(page, page.locator('pre').first());
   });
 
   test('lines up a multi-line formula at its equals signs', async ({ page }) => {
@@ -202,9 +205,16 @@ test.describe('A piece of writing', () => {
     page.on('request', (request) => {
       if (/math.*\.woff2/i.test(request.url())) fonts.push(request.url());
     });
-    await page.goto(posts[1].path, { waitUntil: 'networkidle' });
+    await page.goto(plainPost.path, { waitUntil: 'networkidle' });
     await expect(page.locator('.prose')).toBeVisible();
     expect(fonts).toEqual([]);
+  });
+
+  test('has a math font for devices without one', async ({ page }) => {
+    await page.goto(plainPost.path, { waitUntil: 'networkidle' });
+    // Asked for by name, since a device with its own math font never downloads it
+    const loaded = await page.evaluate(async () => (await document.fonts.load('16px "Fira Math"')).map(({ status }) => status));
+    expect(loaded).toEqual(['loaded']);
   });
 
   test('stretches brackets around tall math', async ({ page }) => {
@@ -220,14 +230,13 @@ test.describe('A piece of writing', () => {
   test('on a phone, a long formula scrolls inside its block, by keyboard too, and the page does not', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
-
     const formula = page.locator('.prose [tabindex="0"]', { has: page.locator('math') }).last();
-    expect(await formula.evaluate((block) => block.scrollWidth > block.clientWidth)).toBe(true);
-    await formula.focus();
-    await expect(formula).toBeFocused();
-    await page.keyboard.press('ArrowRight');
-    await expect.poll(() => formula.evaluate((block) => block.scrollLeft)).toBeGreaterThan(0);
+    // Its start is in view, not cut off by centering
+    const startOffset = await formula.evaluate(
+      (block) => (block.querySelector('mo')?.getBoundingClientRect().left ?? 0) - block.getBoundingClientRect().left,
+    );
+    expect(startOffset).toBeGreaterThanOrEqual(0);
+    await expectOnlyBlockScrolls(page, formula);
   });
 });
 

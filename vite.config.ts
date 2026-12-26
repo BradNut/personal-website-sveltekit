@@ -28,7 +28,7 @@ export default defineConfig(({ command }) => ({
       heading_ids: true,
       // Focusable, so keyboard readers can scroll long lines
       highlight: { on_unknown_language: 'throw', render: { attributes: { tabindex: 0 } } },
-      // The same for long formulas, which mdsvex has no option for
+      // The same for long formulas, which mdsvex has no option for; prose.svelte styles .math-scroll
       math: (latex, info) => {
         const mathML = renderMathML(latex, info);
         return info.display ? `<div class="math-scroll" tabindex="0">${mathML}</div>` : mathML;

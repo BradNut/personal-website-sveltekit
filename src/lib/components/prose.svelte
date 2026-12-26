@@ -83,11 +83,12 @@
 		/*
 		 * Math: MathML written at build time by Temml. The rules about its .tml- and .wbk- classes come from
 		 * temml/dist/Temml-Local.css; only the ones common formulas need are here (docs/writing.md).
+		 * mdsvex writes .math-inline, and vite.config.ts .math-scroll.
 		 */
 		& :global(math) {
-			/* The math fonts that come with Windows and Apple devices, then ours (typeography.pcss). Not Noto Sans Math:
+			/* The math fonts that come with Windows and Apple devices, one often installed on Linux, then ours (typeography.pcss). Not Noto Sans Math:
 			   some Linux systems have a version that can't stretch brackets and roots. */
-			font-family: "Cambria Math", "STIX Two Math", "STIXTwoMath-Regular", "Fira Math", math;
+			font-family: "Cambria Math", "STIX Two Math", "STIXTwoMath-Regular", "Latin Modern Math", "Fira Math", math;
 			font-style: normal;
 			font-weight: normal;
 			letter-spacing: normal;
@@ -137,6 +138,21 @@
 
 		& :global(.tml-jot > mtr > mtd) {
 			padding-block: 0.7ex;
+		}
+
+		/* Not Firefox, which does this itself: room between a slanted letter and its exponent */
+		@supports (not (-moz-appearance: none)) {
+			& :global(.tml-sml-pad) {
+				padding-left: 0.05em;
+			}
+
+			& :global(.tml-med-pad) {
+				padding-left: 0.1em;
+			}
+
+			& :global(.tml-lrg-pad) {
+				padding-left: 0.15em;
+			}
 		}
 
 		/* WebKit only: it draws accents, such as \hat, too high */
