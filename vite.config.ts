@@ -4,6 +4,7 @@ import { enhancedImages } from '@sveltejs/enhanced-img';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { varlockVitePlugin } from '@varlock/vite-integration';
 import { mdsvex } from 'mdsvex';
+import { load_math } from 'mdsvex/math';
 import { defineConfig } from 'vitest/config';
 import { createCspDirectives } from './src/lib/constants/csp-directives.ts';
 import { writing } from './src/lib/server/writing/vite-plugin.ts';
@@ -12,6 +13,8 @@ import { HALLOWEEN_ACCENT_SCRIPT } from './src/lib/shared/halloween-accent-scrip
 
 /** Posts and Notes; e2e and Lighthouse runs swap in fixed ones, which therefore never get into a real build. */
 const WRITING_DIRECTORY = process.env.WRITING_FIXTURES === 'true' ? 'tests/fixtures/writing' : 'src/content/writing';
+
+const renderMathML = await load_math();
 
 export default defineConfig(({ command }) => ({
   plugins: [
@@ -25,6 +28,11 @@ export default defineConfig(({ command }) => ({
       heading_ids: true,
       // Focusable, so keyboard readers can scroll long lines
       highlight: { on_unknown_language: 'throw', render: { attributes: { tabindex: 0 } } },
+      // The same for long formulas, which mdsvex has no option for; prose.svelte styles .math-scroll
+      math: (latex, info) => {
+        const mathML = renderMathML(latex, info);
+        return info.display ? `<div class="math-scroll" tabindex="0">${mathML}</div>` : mathML;
+      },
     }),
     enhancedImages(),
     varlockVitePlugin(),

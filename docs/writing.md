@@ -44,6 +44,34 @@ To turn a Note into a Post, change `kind` and add a `description`. The URL stays
 - Name a code block's language (` ```ts `); an unknown language fails the build. `title="file.ts"` adds a file name, `{2,4-6}` marks lines, and a `// [!add]` or `// [!del]` comment marks a change.
 - `{` and `<` outside code are Svelte syntax. Write `\{` or put them in backticks.
 
+## Math
+
+Write formulas in LaTeX. The build turns them into MathML, so they need no script, and screen readers can read them.
+
+Inside a sentence, put the formula in dollar signs and backticks:
+
+```markdown
+The area is $`\pi r^2`$, whatever the units.
+```
+
+On its own line, use a `math` code block. `aligned` lines up several lines at each `&`, and `\\` ends a line:
+
+````markdown
+```math
+\begin{aligned}
+x &= \frac{-b \pm \sqrt{b^2 - 4ac}}{2a} \\
+y &= \alpha x + \beta
+\end{aligned}
+```
+````
+
+- Plain `$...$` and `$$...$$` don't work: they show up as typed, or fail the build if they contain `{`.
+- Put long formulas in a block, which scrolls on a small screen. Inline math can't wrap or scroll.
+- A mistake in the LaTeX fails the build.
+- Give a Note a `description` if it has inline math before its first heading. Without one, lists, the feed and link previews show the formula's LaTeX.
+- Windows and Apple devices use their own math font, so formulas look slightly different there. Devices without a math font download Fira Math (96 KB), only for pieces with math.
+- `src/lib/components/prose.svelte` has only the Temml style rules that common formulas need. Check a rarer command, such as `\vec`, `\cancel`, `\boxed` or `\mathscr`, in several browsers before publishing.
+
 ## Images
 
 Put images in the piece's folder and describe them in the alt text: `![A graph of page speed over time](./graph.png)`. The build makes the sizes and formats. A missing file fails the build.
@@ -68,5 +96,5 @@ Add it to `WRITING_TAGS` in `src/lib/constants/writing.ts`: the key is the URL p
 
 - `src/lib/server/writing/collection.ts` holds every rule: valid fields, hidden drafts, order and lookup.
 - `src/lib/server/writing/vite-plugin.ts` reads the files, applies those rules at build time and hands the result to the app.
-- `src/lib/components/prose.svelte` styles the text and the code colors.
+- `src/lib/components/prose.svelte` styles the text, the math and the code colors.
 - e2e and Lighthouse builds use the pieces in `tests/fixtures/writing` instead (`WRITING_FIXTURES`), so tests don't change with the real writing.
