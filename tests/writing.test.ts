@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { colorOf } from './helpers/computed-style.ts';
 import { ACTIVE_CLASS, expectOnlyCurrentHeaderLink, FOOTER_NAV, HEADER_NAV, registerLayoutNavTests } from './helpers/layout-nav-tests.ts';
 import { WRITING_FIXTURES } from './helpers/writing-fixtures.ts';
 
@@ -138,6 +139,106 @@ test.describe('A piece of writing', () => {
     await expect(code).toBeFocused();
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => code.evaluate((pre) => pre.scrollLeft)).toBeGreaterThan(0);
+  });
+
+  test('lines up a multi-line formula at its equals signs', async ({ page }) => {
+    await page.goto(postWithEverything.path);
+    const rows = await page
+      .locator('.prose mtr')
+      .filter({ has: page.locator('mtd:nth-child(2)') })
+      .evaluateAll((rows) =>
+        rows.map((row) => {
+          const [left, right] = [...row.children].map((cell) => cell.firstElementChild ?? cell);
+          return { leftEnds: left.getBoundingClientRect().right, rightStarts: right.getBoundingClientRect().left };
+        }),
+      );
+    expect(rows).toHaveLength(2);
+    expect(Math.abs(rows[0].leftEnds - rows[1].leftEnds)).toBeLessThan(1);
+    expect(Math.abs(rows[0].rightStarts - rows[1].rightStarts)).toBeLessThan(1);
+  });
+
+  test('keeps the line spacing of a paragraph with inline math', async ({ page }) => {
+    await page.goto(postWithEverything.path);
+    const paragraph = page.locator('.prose > p', { hasText: 'Inline math' });
+    await expect(paragraph.locator('math')).toHaveCount(5);
+    const { height, lineHeight } = await paragraph.evaluate((p) => ({
+      height: p.getBoundingClientRect().height,
+      lineHeight: Number.parseFloat(getComputedStyle(p).lineHeight),
+    }));
+    const lines = Math.round(height / lineHeight);
+    expect(lines).toBeGreaterThan(1);
+    expect(Math.abs(height - lines * lineHeight)).toBeLessThan(2);
+  });
+
+  test('keeps accents close to their letter', async ({ page }) => {
+    await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+    const { accentTop, letterTop, size } = await page
+      .locator('.prose mover')
+      .first()
+      .evaluate((accented) => {
+        const [letter, accent] = accented.children;
+        return {
+          accentTop: accent.getBoundingClientRect().top,
+          letterTop: letter.getBoundingClientRect().top,
+          size: Number.parseFloat(getComputedStyle(accented).fontSize),
+        };
+      });
+    expect(letterTop - accentTop).toBeLessThan(size * 0.5);
+  });
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`gives formulas the color of the text around them in the ${colorScheme} scheme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(postWithEverything.path);
+      const textColor = await colorOf(page.locator('.prose > p').first());
+      const formulas = page.locator('.prose math');
+      const colors = await formulas.evaluateAll((all) => all.map((formula) => getComputedStyle(formula).color));
+      expect(new Set(colors)).toEqual(new Set([textColor]));
+    });
+  }
+
+  test('downloads no math font for a piece without math', async ({ page }) => {
+    const fonts: string[] = [];
+    page.on('request', (request) => {
+      if (/math.*\.woff2/i.test(request.url())) fonts.push(request.url());
+    });
+    await page.goto(posts[1].path, { waitUntil: 'networkidle' });
+    await expect(page.locator('.prose')).toBeVisible();
+    expect(fonts).toEqual([]);
+  });
+
+  test('stretches brackets around tall math', async ({ page }) => {
+    await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+    const binomial = page.locator('.prose mrow', { has: page.locator('> mfrac[linethickness="0px"]') }).last();
+    const { bracket, content } = await binomial.evaluate((row) => ({
+      bracket: row.querySelector('mo')?.getBoundingClientRect().height ?? 0,
+      content: row.querySelector('mfrac')?.getBoundingClientRect().height ?? Number.POSITIVE_INFINITY,
+    }));
+    expect(bracket).toBeGreaterThan(content * 0.8);
+  });
+
+  test('on a phone, a long formula scrolls inside its block, by keyboard too, and the page does not', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+
+    const formula = page.locator('.prose [tabindex="0"]', { has: page.locator('math') }).last();
+    expect(await formula.evaluate((block) => block.scrollWidth > block.clientWidth)).toBe(true);
+    await formula.focus();
+    await expect(formula).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => formula.evaluate((block) => block.scrollLeft)).toBeGreaterThan(0);
+  });
+});
+
+test.describe('Math without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('is MathML, which screen readers can read', async ({ page }) => {
+    await page.goto(postWithEverything.path);
+    const formulas = page.locator('.prose').getByRole('math');
+    await expect(formulas).toHaveCount(7);
+    await expect(formulas.filter({ has: page.locator('mfrac') }).first()).toBeVisible();
   });
 });
 
