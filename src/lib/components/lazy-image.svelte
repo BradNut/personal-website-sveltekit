@@ -30,7 +30,7 @@
 		decoding="async"
 		bind:this={ref}
 	/>
-	<div class:blur={loaded} class:loaded></div>
+	<div class={{ blur: loaded, loaded }}></div>
 </div>
 
 <style lang="postcss">

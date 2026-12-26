@@ -34,7 +34,7 @@
 {#if showText}
 	<h3>Contact Information</h3>
 {/if}
-<div class:justifyCenter={justify}>
+<div class={{ justifyCenter: justify }}>
 	{#if showX && userNames?.x}
 		<ExternalLink
 			linkData={{

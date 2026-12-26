@@ -40,7 +40,7 @@
 	onNavigate((navigation) => {
 		if ((navigation.shallow && navigation.type === 'goto') || prefersReducedMotion.current) return;
 
-		let start = performance.now();
+		const start = performance.now();
 
 		// Resolve the promise when the page is done loading
 		navigation?.complete.then(() => {

@@ -58,7 +58,7 @@ export default defineConfig(({ command }) => ({
     include: ['src/**/*.{test,spec}.{js,ts}'],
     mockReset: true,
   },
-  css: {
-    devSourcemap: true,
+  dev: {
+    sourcemap: { css: true },
   },
 }));
