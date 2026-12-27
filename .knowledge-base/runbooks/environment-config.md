@@ -42,8 +42,25 @@ Reference: `.env.schema` (varlock; types and validation for every variable below
 ```bash
 # No .env to copy: varlock reads .env.schema (plus .env.[ENVIRONMENT] when set); secrets resolve from Proton Pass, so its CLI must be signed in
 # Override locally in .env.local, e.g. USE_REDIS_CACHE=false to skip Redis
-pnpm dev
+docker compose up -d   # optional: Redis, Spotlight (http://localhost:8969) and Jaeger (http://localhost:16686)
+pnpm dev               # http://localhost:5173
 ```
+
+The dev server and the Docker services listen only on localhost, so other machines on the network can't reach them.
+After pulling a change to `docker-compose.yaml`, run `docker compose up -d` again: containers created before it keep
+their old network settings.
+
+### Testing from a phone
+
+To open the site on a phone or another machine on the same network, start the dev server with `--host`:
+
+```bash
+pnpm dev --host   # then open the "Network" URL that Vite prints
+```
+
+Everyone on that network can then reach the dev server, so use it only on a network you trust, and stop it when you're
+done. The Docker services stay on localhost: the server still reaches them, but the phone's browser can't, so its errors
+don't show up in Spotlight.
 
 ## Unit Testing
 

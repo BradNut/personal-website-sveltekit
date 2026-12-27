@@ -9,7 +9,7 @@
   },
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
-    "dev": "NODE_OPTIONS=\"--inspect\" vite dev --host",
+    "dev": "NODE_OPTIONS=\"--inspect\" vite dev",
     "build": "vite build",
     "start": "varlock run -- node build/index.js",
     "preview": "vite preview",
