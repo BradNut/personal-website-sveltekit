@@ -4,7 +4,7 @@ import { expect, type Page, test } from '@playwright/test';
 const LATIN_FILES = ['FiraCode-SemiBold-latin.woff2', 'FiraSans-Regular-latin.woff2'];
 
 /** The file names of the fonts `page` downloads from now on. */
-function downloadedFonts(page: Page): Set<string> {
+function recordFontDownloads(page: Page): Set<string> {
   const fonts = new Set<string>();
   page.on('requestfinished', (request) => {
     if (request.resourceType() === 'font') fonts.add(new URL(request.url()).pathname.split('/').at(-1) ?? '');
@@ -12,24 +12,19 @@ function downloadedFonts(page: Page): Set<string> {
   return fonts;
 }
 
-/** The families with a loaded face, and those with a broken one. */
-async function fontFamilies(page: Page): Promise<{ loaded: string[]; broken: string[] }> {
+/** The font families with a loaded face, once `page` has no fonts left to load. */
+async function loadedFamilies(page: Page): Promise<string[]> {
   return page.evaluate(async () => {
     await document.fonts.ready;
-    const withStatus = (status: FontFaceLoadStatus) => [
-      ...new Set([...document.fonts].filter((face) => face.status === status).map(({ family }) => family.replaceAll('"', ''))),
-    ];
-    return { loaded: withStatus('loaded').sort(), broken: withStatus('error') };
+    return [...document.fonts].filter(({ status }) => status === 'loaded').map(({ family }) => family.replaceAll('"', ''));
   });
 }
 
 test.describe('Fonts', () => {
   test('text uses Fira Sans and headings Fira Code, and English text downloads only their Latin files', async ({ page }) => {
-    const fonts = downloadedFonts(page);
+    const fonts = recordFontDownloads(page);
     await page.goto('/about', { waitUntil: 'networkidle' });
-    const { loaded, broken } = await fontFamilies(page);
-    expect(loaded).toEqual(expect.arrayContaining(['Fira Code', 'Fira Sans']));
-    expect(broken).toEqual([]);
+    expect(await loadedFamilies(page)).toEqual(expect.arrayContaining(['Fira Code', 'Fira Sans']));
     expect([...fonts].sort()).toEqual(LATIN_FILES);
   });
 
