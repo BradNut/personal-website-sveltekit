@@ -43,7 +43,13 @@
 		void mode.current;
 		const element = canvas;
 		if (!element) return;
-		sprites = createSprites(element, config);
+		const recolor = () => {
+			sprites = createSprites(element, config);
+		};
+		recolor();
+		// mode-watcher switches the page to the new scheme one frame after `mode` changes
+		const frame = requestAnimationFrame(recolor);
+		return () => cancelAnimationFrame(frame);
 	});
 
 	$effect(() => {

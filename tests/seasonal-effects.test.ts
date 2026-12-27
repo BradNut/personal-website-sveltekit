@@ -3,6 +3,7 @@ import { scriptHash } from '../src/lib/constants/csp-directives.ts';
 import { EFFECT_CHOICE_STORAGE_KEY } from '../src/lib/constants/seasonal-effects.ts';
 import { HALLOWEEN_ACCENT_SCRIPT } from '../src/lib/shared/halloween-accent-script.ts';
 import { expectWcagAA } from './helpers/axe.ts';
+import { showsColor } from './helpers/canvas.ts';
 import { resolveColor } from './helpers/computed-style.ts';
 
 /** The effect in season on the date the e2e app server is pinned to (E2E_SEASON_DATE, in December). */
@@ -103,6 +104,15 @@ test.describe('Seasonal effects', () => {
       await expectRunning(page, effect);
     });
   }
+
+  test('the particles change color with the Color Scheme', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await choose(page, 'Autumn leaves');
+    await expect.poll(() => showsColor(field(page), '--leafRed')).toBe(true);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect.poll(() => showsColor(field(page), '--leafRed')).toBe(true);
+    await expect.poll(() => showsColor(field(page), '--leafGold')).toBe(true);
+  });
 
   test('Off stops every effect and is remembered on the next load', async ({ page }) => {
     await choose(page, 'Off');
