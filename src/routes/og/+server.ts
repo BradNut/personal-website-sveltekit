@@ -13,24 +13,29 @@ const faviconDataUri = read(faviconPng)
   .arrayBuffer()
   .then((buffer) => `data:image/png;base64,${Buffer.from(buffer).toString('base64')}`);
 
-/** A text field from the query, cut to its maximum length; spreading counts an emoji as one character, so none is cut in half. */
+/** A text field from the query, cut to its maximum length; spreading splits by code point, so a surrogate pair is never cut in half. */
 function readField(params: URLSearchParams, field: keyof typeof SOCIAL_IMAGE_MAX_LENGTHS): string | undefined {
   const value = params.get(field);
   return value === null ? undefined : [...value].slice(0, SOCIAL_IMAGE_MAX_LENGTHS[field]).join('');
 }
 
-type Card = { header?: string; page?: string; content: string; url: string };
+interface SocialImageText {
+  header?: string;
+  page?: string;
+  content: string;
+  url: string;
+}
 
 interface RenderedImage {
   png: ArrayBuffer;
   headers: Headers;
 }
 
-async function renderImage(card: Card): Promise<RenderedImage> {
+async function renderImage(text: SocialImageText): Promise<RenderedImage> {
   const response = await componentToPng(
     // biome-ignore lint/suspicious/noExplicitAny: Svelte component type cast for renderer
     SocialImageCard as any,
-    { ...card, image: await faviconDataUri, width: `${width}`, height: `${height}` },
+    { ...text, image: await faviconDataUri, width: `${width}`, height: `${height}` },
     height,
     width,
   );
@@ -42,15 +47,16 @@ const renderedImages = new Map<string, Promise<RenderedImage>>();
 
 /** @type {import('./$types').RequestHandler} */
 export async function GET({ url }) {
-  const card = {
+  const text = {
     header: readField(url.searchParams, 'header'),
     page: readField(url.searchParams, 'page'),
     content: readField(url.searchParams, 'content') ?? '',
     url: resolveSiteUrl(url),
   };
 
-  const key = JSON.stringify(card);
-  const rendering = renderedImages.get(key) ?? renderImage(card);
+  // The card's footer shows the year
+  const key = JSON.stringify([text, new Date().getFullYear()]);
+  const rendering = renderedImages.get(key) ?? renderImage(text);
   // Removing the key first moves it to the end of the Map
   renderedImages.delete(key);
   renderedImages.set(key, rendering);

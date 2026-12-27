@@ -84,7 +84,7 @@ describe('GET /og', () => {
     expect(props.content).toBe('c'.repeat(200));
   });
 
-  it('never cuts an emoji in half', async () => {
+  it('never cuts a character in half', async () => {
     componentToPngMock.mockResolvedValueOnce(new Response('png'));
 
     await GET(makeEvent({ header: `${'h'.repeat(59)}🐝🐝` }));
@@ -162,5 +162,20 @@ describe('GET /og', () => {
     await expect(GET(event)).rejects.toThrow('render failed');
 
     expect(await (await GET(event)).text()).toBe('png');
+  });
+
+  it('renders again in a new year, because the footer shows the year', async () => {
+    componentToPngMock.mockImplementation(async () => new Response('png'));
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 31, 12));
+      await GET(makeEvent({ header: 'New year' }));
+      vi.setSystemTime(new Date(2027, 0, 1, 12));
+      await GET(makeEvent({ header: 'New year' }));
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(componentToPngMock).toHaveBeenCalledTimes(2);
   });
 });
