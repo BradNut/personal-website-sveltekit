@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
 import { isWritingTag, WRITING_TAGS } from '#lib/constants/writing.ts';
+import { buildPageMetaTags } from '#lib/server/page-meta.ts';
 import { groupByKind } from '#lib/server/writing/collection.ts';
 import { writing } from '#lib/server/writing/index.ts';
-import { buildPageMetaTags } from '#lib/shared/page-meta.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ params, url }) => {

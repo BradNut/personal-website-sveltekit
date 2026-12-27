@@ -1,4 +1,4 @@
-import { buildPageMetaTags } from '#lib/shared/page-meta.ts';
+import { buildPageMetaTags } from '#lib/server/page-meta.ts';
 import type { PageServerLoad } from './$types';
 import { portfolioProjects } from './portfolio-projects';
 

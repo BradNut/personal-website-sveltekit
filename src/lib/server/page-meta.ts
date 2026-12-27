@@ -1,5 +1,6 @@
 import type { MetaTagsProps } from 'svelte-meta-tags';
-import { type OgEndpointParams, resolveCurrentPageUrl, resolveOgEndpointUrl } from '#lib/shared/site-url.ts';
+import { type OgImageFields, resolveOgImageUrl } from '#lib/server/og-image-url.ts';
+import { resolveCurrentPageUrl } from '#lib/shared/site-url.ts';
 
 const SITE_NAME = 'Bradley Shellnut Personal Website';
 const OG_IMAGE_WIDTH = 1200;
@@ -9,7 +10,7 @@ type PageMetaInput = {
   url: URL;
   title: string;
   description: string;
-  og: OgEndpointParams;
+  og: OgImageFields;
   imageAlt: string;
   twitterDescription?: string;
   /** Set for a page that is one published piece; every other page is a plain website page. */
@@ -18,7 +19,7 @@ type PageMetaInput = {
 
 export function buildPageMetaTags({ url, title, description, og, imageAlt, twitterDescription, article }: PageMetaInput): MetaTagsProps {
   const currentPageUrl = resolveCurrentPageUrl(url);
-  const ogImageUrl = resolveOgEndpointUrl(url, og);
+  const ogImageUrl = resolveOgImageUrl(url, og);
 
   return Object.freeze({
     title,
