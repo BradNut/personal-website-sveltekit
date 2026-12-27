@@ -6,12 +6,6 @@ type SiteUrlOptions = {
   publicSiteUrl?: string;
 };
 
-export type OgEndpointParams = {
-  header: string;
-  page: string;
-  content?: string;
-};
-
 function ensureTrailingSlash(value: string) {
   return new URL(value).href;
 }
@@ -28,18 +22,6 @@ export function resolveSiteUrl(url: URL, options: SiteUrlOptions = {}) {
 
 export function resolveCurrentPageUrl(url: URL, options: SiteUrlOptions = {}) {
   return new URL(url.pathname, resolveSiteUrl(url, options)).href;
-}
-
-export function resolveOgEndpointUrl(url: URL, params: OgEndpointParams, options: SiteUrlOptions = {}) {
-  const ogUrl = new URL('og', resolveSiteUrl(url, options));
-
-  for (const [key, value] of Object.entries(params)) {
-    if (value) {
-      ogUrl.searchParams.set(key, value);
-    }
-  }
-
-  return ogUrl.href;
 }
 
 export function resolveSitemapUrl(pathname: string, options: SiteUrlOptions = {}) {

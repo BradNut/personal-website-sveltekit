@@ -29,6 +29,7 @@ env:
   WALLABAG_PASSWORD: test-password
   WALLABAG_URL: https://wallabag.test
   BANDCAMP_USERNAME: test-user
+  OG_IMAGE_SECRET: test-og-image-secret-that-is-not-real
   PUBLIC_SITE_URL: https://example.test
   PUBLIC_URL: https://localhost:5173
   PUBLIC_SENTRY_URL: https://sentry.test

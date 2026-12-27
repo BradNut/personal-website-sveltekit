@@ -99,6 +99,13 @@ test.describe('A piece of writing', () => {
     const image = await page.locator('meta[property="og:image"]').getAttribute('content');
     expect(new URL(image ?? '').searchParams.get('page')).toBe(postWithEverything.title);
 
+    const signed = new URL(image ?? '');
+    const rendered = await page.request.get(signed.href);
+    expect(rendered.status()).toBe(200);
+    expect(rendered.headers()['content-type']).toBe('image/png');
+    signed.searchParams.set('page', 'Something official');
+    expect((await page.request.get(signed.href)).status()).toBe(404);
+
     await page.goto(recentNote.path);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'This opening text describes the note.');
   });
