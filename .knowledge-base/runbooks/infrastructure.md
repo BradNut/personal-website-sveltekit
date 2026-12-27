@@ -84,6 +84,8 @@ Check `BANDCAMP_USERNAME` is correct (no `@`, just username).
 | Bandcamp HTML changed | Scrape selectors in `+server.ts` may need updating — inspect `bandcamp.com/<username>` |
 | Rate limited by Bandcamp | Response cached 12h — rarely an issue |
 
+**Cooldown:** a scrape gets 10 seconds in total, retries included. After a failed scrape the app skips Bandcamp for 5 minutes (in memory) and serves an empty, `no-cache` collection. After fixing the cause, restart the app in Coolify or wait out the cooldown before deciding the fix didn't work.
+
 Scrape selectors: `src/routes/api/bandcamp/albums/+server.ts`.
 
 ---
@@ -183,5 +185,7 @@ await cache.read(key)          // → { value, cacheControl } | null (miss, disa
 await cache.write(key, value)  // JSON with the cache TTL as expiry
 cache.freshCacheControl        // `max-age=<ttlSeconds>`
 ```
+
+On a miss, both services call their source through `createSharedRequest` (`src/lib/server/shared-request.ts`): overlapping requests share one call, and a failure starts the 5-minute cooldown.
 
 A hit sends `max-age=<remaining TTL>`. If the TTL is 0 or negative (expired, no expiry, lookup failed), it sends `no-cache`, never a zero or negative `max-age`.

@@ -3,6 +3,7 @@ import { ENV } from 'varlock/env';
 import { ARTICLES_CACHE_TTL_SECONDS, NO_CACHE } from '#lib/constants/cache-control.ts';
 import { REDIS_PREFIXES } from '#lib/server/redis.ts';
 import { type CachedResponse, createResponseCache } from '#lib/server/response-cache.ts';
+import { createSharedRequest } from '#lib/server/shared-request.ts';
 import type { Article, ArticlePageLoad, WallabagArticle } from '#lib/types/article.ts';
 import { ArticleTag } from '#lib/types/article-tag.ts';
 import { retryWithBackoff } from '#lib/util/retry.ts';
@@ -47,8 +48,6 @@ type ArticleList = { articles: Article[] };
 
 const articlesCache = createResponseCache<ArticleList>({ prefix: REDIS_PREFIXES.ARTICLES, ttlSeconds: ARTICLES_CACHE_TTL_SECONDS });
 
-/** How long to stop calling Wallabag after a failure, so a dead upstream can't stall every page. */
-const WALLABAG_COOLDOWN_MS = 5 * 60 * 1000;
 /** Refresh the access token this long before Wallabag says it expires. */
 const TOKEN_EXPIRY_MARGIN_MS = 60 * 1000;
 
@@ -78,8 +77,6 @@ type CachedToken = { accessToken: string; expiresAt: number };
 
 let cachedToken: CachedToken | null = null;
 let pendingAuth: Promise<CachedToken> | null = null;
-let unavailableUntil = 0;
-let pendingList: Promise<CachedResponse<ArticleList>> | null = null;
 
 async function requestAccessToken(): Promise<CachedToken> {
   return retryWithBackoff(
@@ -201,9 +198,9 @@ function byNewestAdded(a: Article, b: Article): number {
 /** Fetches every tagged Wallabag entry and sorts the published ones newest added first. */
 async function fetchArticleList(): Promise<CachedResponse<ArticleList>> {
   // The first batch reports how many batches there are; the rest are fetched in parallel (arrival order is irrelevant, the list is sorted below)
-  const first = await fetchEntriesOrCoolDown(buildEntriesParams(1));
+  const first = await fetchEntriesWithAuth(buildEntriesParams(1));
   const batches = Math.min(Number(first.wallabagResponse.pages) || 1, MAX_WALLABAG_BATCHES);
-  const rest = await Promise.all(Array.from({ length: batches - 1 }, (_, i) => fetchEntriesOrCoolDown(buildEntriesParams(i + 2))));
+  const rest = await Promise.all(Array.from({ length: batches - 1 }, (_, i) => fetchEntriesWithAuth(buildEntriesParams(i + 2))));
   const items = [first, ...rest].flatMap(({ wallabagResponse }) => (wallabagResponse._embedded?.items ?? []) as WallabagArticle[]);
   const { cacheControl } = first;
 
@@ -218,17 +215,12 @@ async function fetchArticleList(): Promise<CachedResponse<ArticleList>> {
   return { value: { articles }, cacheControl };
 }
 
+const requestArticleList = createSharedRequest('Wallabag', fetchArticleList);
+
 /** The sorted article list from cache, or from Wallabag (one shared fetch for concurrent callers); `null` during a cool-down. */
 async function loadArticleList(): Promise<CachedResponse<ArticleList> | null> {
   const cached = await articlesCache.read(ARTICLE_LIST_CACHE_KEY);
-  if (cached) return cached;
-
-  if (Date.now() < unavailableUntil) return null;
-
-  pendingList ??= fetchArticleList().finally(() => {
-    pendingList = null;
-  });
-  return pendingList;
+  return cached ?? requestArticleList();
 }
 
 function buildFallbackResponse(currentPage: number, limit: number): ArticlePageLoad {
@@ -263,16 +255,5 @@ export async function fetchArticles(queryParams: ArticlesQuery): Promise<Article
   } catch (error) {
     console.error(`Error fetching articles for page ${queryParams.page}:`, error);
     return buildFallbackResponse(currentPage, perPage);
-  }
-}
-
-/** Calls Wallabag; on failure, skips it for WALLABAG_COOLDOWN_MS so every page doesn't wait on a dead upstream. */
-async function fetchEntriesOrCoolDown(params: URLSearchParams) {
-  try {
-    return await fetchEntriesWithAuth(params);
-  } catch (error) {
-    unavailableUntil = Date.now() + WALLABAG_COOLDOWN_MS;
-    console.warn(`Wallabag unavailable; skipping requests for ${WALLABAG_COOLDOWN_MS / 1000}s`);
-    throw error;
   }
 }

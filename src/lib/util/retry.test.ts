@@ -40,6 +40,26 @@ describe('retryWithBackoff', () => {
     expect(fn).toHaveBeenCalledTimes(1);
   });
 
+  it('ends the backoff with the abort reason when the signal aborts', async () => {
+    const controller = new AbortController();
+    const fn = vi.fn().mockRejectedValue(new Error('down'));
+
+    const assertion = expect(retryWithBackoff(fn, 3, 500, { signal: controller.signal })).rejects.toThrow('out of time');
+    await vi.advanceTimersByTimeAsync(100);
+    controller.abort(new Error('out of time'));
+    await assertion;
+
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('does not retry an attempt that fails after the signal aborted', async () => {
+    const fn = vi.fn().mockRejectedValue(new Error('down'));
+
+    await expect(retryWithBackoff(fn, 3, 500, { signal: AbortSignal.abort() })).rejects.toThrow('down');
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
   it('gives up after maxRetries and rethrows the last error', async () => {
     const fn = vi.fn().mockRejectedValue(new Error('down'));
 
