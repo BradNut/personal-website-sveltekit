@@ -47,6 +47,7 @@
 		gap: 1rem;
 		font-family: var(--headingFont);
 		font-size: var(--h2);
+		font-weight: 600;
 		color: var(--headingColor);
 		background: transparent;
 		border: 1px solid var(--lineColor);
