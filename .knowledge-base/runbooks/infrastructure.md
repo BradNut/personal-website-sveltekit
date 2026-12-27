@@ -137,6 +137,12 @@ Browsers POST violations to `/api/csp-report`, which logs one line per violation
 [csp] img-src blocked https://f9.bcbits.com/img/a1.jpg on /
 ```
 
+Anyone can post to the endpoint, so it ignores reports over 16 KB and logs at most 30 violations per minute (per app process). When it drops reports, one line at the end of that minute says how many:
+
+```
+[csp] dropped 5 reports over the limit of 30 per minute
+```
+
 To allow a new origin, add it to `createCspDirectives` with a comment saying what loads from it, and extend `tests/csp.test.ts` if a page starts loading it. Never put a secret or the Wallabag hostname in the directives: the policy is sent to every browser.
 
 Every page carries the policy, so **don't prerender pages**: adapter-node serves prerendered pages as static files, which never get the header (or, later, the #127 security headers). The policy uses `csp.mode: 'hash'` rather than nonces, so a page renders identically on every request and its etag can revalidate. The one inline script of our own, the color scheme first-paint script (`src/lib/shared/color-scheme-script.ts`), is allowed by its SHA-256 hash: `vite.config.ts` passes it to `createCspDirectives({ inlineScripts })` and `hooks.server.ts` inserts the same string, so editing the script needs no manual policy change ([ADR-0003](../../docs/adr/0003-color-scheme-choice-via-mode-watcher.md)). One exception remains: Bits UI 2.21 numbers the NavigationMenu list wrapper with a process-wide counter (`id="bits-<n>"`), so pages with the nav don't get 304s until Bits UI uses `$props.id()` there ([huntabyte/bits-ui#2311](https://github.com/huntabyte/bits-ui/issues/2311)).
