@@ -36,6 +36,15 @@
 		uses the open-source Sentry SDK, most ad blockers can block this if you
 		desire.
 	</p>
+	<p>
+		An error report contains the error and where in the code it happened, the
+		time and the address of the page, including anything after the "?". It can
+		also contain the response status and a random error ID. Reports sent by your
+		browser include its language and time zone, and what happened on the page
+		just before the error, such as clicks, key presses (not what you typed), page
+		changes and network requests. Reports leave out your IP address, cookies and
+		request headers (which name your browser and the page you came from).
+	</p>
 </section>
 <Separator.Root class="privacy-separator" decorative={true} />
 <section>

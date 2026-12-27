@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST } from './+server.js';
 
 function report(body: string) {
@@ -23,7 +23,14 @@ const violation = {
 let warn: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
+  vi.useFakeTimers();
   warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  // Ends the current logging minute, so no test starts with some of the cap used up
+  vi.runAllTimers();
+  vi.useRealTimers();
 });
 
 describe('POST /api/csp-report', () => {
@@ -77,4 +84,73 @@ describe('POST /api/csp-report', () => {
       expect(warn).not.toHaveBeenCalled();
     });
   }
+
+  it('refuses a report whose declared length is over the limit without reading its body', async () => {
+    const request = new Request('http://localhost/api/csp-report', {
+      method: 'POST',
+      headers: { 'content-type': 'application/csp-report', 'content-length': '16385' },
+      body: JSON.stringify(violation),
+    });
+
+    const response = await POST({ request } as unknown as Parameters<typeof POST>[0]);
+
+    expect(response.status).toBe(204);
+    expect(request.bodyUsed).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  describe('log cap', () => {
+    async function sendReports(count: number) {
+      const responses = [];
+      for (let sent = 0; sent < count; sent++) responses.push(await report(JSON.stringify(violation)));
+      return responses;
+    }
+    const lines = () => warn.mock.calls.map((call: unknown[]) => call.join(' '));
+
+    it('logs at most 30 violations per minute and still answers 204 to the rest', async () => {
+      const responses = await sendReports(35);
+
+      expect(responses.every(({ status }) => status === 204)).toBe(true);
+      expect(warn).toHaveBeenCalledTimes(30);
+    });
+
+    it('says how many reports were dropped once the minute is over', async () => {
+      await sendReports(35);
+      vi.advanceTimersByTime(59_999);
+      expect(warn).toHaveBeenCalledTimes(30);
+
+      vi.advanceTimersByTime(1);
+
+      expect(warn).toHaveBeenCalledTimes(31);
+      expect(lines().at(-1)).toBe('[csp] dropped 5 reports over the limit of 30 per minute');
+    });
+
+    it('logs no summary when nothing was dropped', async () => {
+      await sendReports(30);
+
+      vi.advanceTimersByTime(60_000);
+
+      expect(warn).toHaveBeenCalledTimes(30);
+    });
+
+    it('starts each minute with a fresh cap and dropped count', async () => {
+      await sendReports(35);
+      vi.advanceTimersByTime(60_000);
+      warn.mockClear();
+
+      await sendReports(32);
+      expect(warn).toHaveBeenCalledTimes(30);
+
+      vi.advanceTimersByTime(60_000);
+      expect(lines().at(-1)).toBe('[csp] dropped 2 reports over the limit of 30 per minute');
+    });
+
+    it('does not count ignored reports toward the cap', async () => {
+      for (let sent = 0; sent < 40; sent++) await report('{not json');
+
+      await sendReports(1);
+
+      expect(warn).toHaveBeenCalledOnce();
+    });
+  });
 });

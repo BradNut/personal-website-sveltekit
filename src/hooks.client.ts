@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/sveltekit';
 import type { HandleClientError } from '@sveltejs/kit/hooks';
 import { ENV } from 'varlock/env';
+import { SENTRY_DATA_COLLECTION } from '#lib/constants/sentry-data-collection.ts';
 import { reportError } from '#lib/shared/error-reporter.ts';
 import { dev } from '$app/env';
 
@@ -9,8 +10,7 @@ Sentry.init({
   dsn: `${ENV.PUBLIC_SENTRY_URL}`,
   environment: dev ? 'development' : 'production',
   spotlight: dev,
-  // Bugsink only needs the error; request/response bodies add size without helping debug.
-  dataCollection: { httpBodies: [] },
+  dataCollection: SENTRY_DATA_COLLECTION,
 });
 
 export const handleError: HandleClientError = async ({ error, event, kind }) =>

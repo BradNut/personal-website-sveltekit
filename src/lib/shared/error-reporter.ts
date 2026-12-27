@@ -4,7 +4,8 @@ const GENERIC_ERROR_MESSAGE = 'Whoops!';
 
 type CaptureContext = {
   extra: {
-    event: unknown;
+    /** The matched route's pattern, such as `/writing/[slug]`. */
+    route: string | null;
     errorId: string;
     status: number;
   };
@@ -14,7 +15,7 @@ type CaptureAdapter = (error: unknown, context: CaptureContext) => unknown;
 
 type ReportErrorInput = {
   error: unknown;
-  event: unknown;
+  event: { route: { id: string | null } };
   status: number;
   capture: CaptureAdapter;
 };
@@ -34,7 +35,7 @@ export function reportError({ error, event, status, capture }: ReportErrorInput)
   const errorId = crypto.randomUUID();
 
   try {
-    capture(error, { extra: { event, errorId, status } });
+    capture(error, { extra: { route: event.route.id, errorId, status } });
   } catch {
     // A tracking outage must never change what the visitor sees.
   }

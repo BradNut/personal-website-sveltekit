@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/sveltekit';
 import { type Handle, type HandleServerError, sequence } from '@sveltejs/kit/hooks';
 import { ENV } from 'varlock/env';
+import { SENTRY_DATA_COLLECTION } from '#lib/constants/sentry-data-collection.ts';
 import { handleColorSchemeScript } from '#lib/server/color-scheme-script-handle.ts';
 import { handleHalloweenAccent } from '#lib/server/halloween-accent-handle.ts';
 import { handleProbeRequest } from '#lib/server/probe-request.ts';
@@ -12,8 +13,7 @@ Sentry.init({
   dsn: `${ENV.SENTRY_BACKEND_URL}`,
   environment: dev ? 'development' : 'production',
   spotlight: dev,
-  // Bugsink only needs the error; request/response bodies add size without helping debug.
-  dataCollection: { httpBodies: [] },
+  dataCollection: SENTRY_DATA_COLLECTION,
 });
 
 export const handle: Handle = sequence(handleProbeRequest, handleColorSchemeScript, handleHalloweenAccent, Sentry.sentryHandle());

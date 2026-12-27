@@ -55,6 +55,7 @@ When reading the page's `__data.json`, remember it is devalue-encoded: object fi
 | `WALLABAG_URL` has a trailing path | Must be the base URL only, e.g. `https://wallabag.example.com` |
 | Total is non-zero but the list is empty | The Tag Slug format changed (self-hosted 2.6+ prefixes slugs with `t:`). Slugs are normalized (prefix removed, lowercased) before matching Allowed Tags; check the slugs above and update the normalisation if the format changed again |
 | Articles have no Allowed Tag | Tag articles in Wallabag with a tag in `src/lib/types/article-tag.ts` |
+| One article is missing | Its URL must be an absolute `http:` or `https:` address; others are left out. Correct the URL in Wallabag |
 | Instance down | Check the Wallabag service and its database in Coolify |
 
 Articles are fetched with the `programming` tag and published only if one of their Tag Slugs is an Allowed Tag (`src/lib/types/article-tag.ts`). Matching uses Tag Slugs, never Tag Labels (see `GLOSSARY.md`).
@@ -82,6 +83,7 @@ Check `BANDCAMP_USERNAME` is correct (no `@`, just username).
 |---|---|
 | Wrong `BANDCAMP_USERNAME` | Verify exact Bandcamp profile URL slug |
 | Bandcamp HTML changed | Scrape selectors in `+server.ts` may need updating — inspect `bandcamp.com/<username>` |
+| Album links or artwork aren't absolute `http:`/`https:` URLs | Those albums are left out. Inspect the page's `href` and `src` values, then update `src/lib/services/bandcamp-collection.ts` |
 | Rate limited by Bandcamp | Response cached 12h — rarely an issue |
 
 **Cooldown:** a scrape gets 10 seconds in total, retries included. After a failed scrape the app skips Bandcamp for 5 minutes (in memory) and serves an empty, `no-cache` collection. After fixing the cause, restart the app in Coolify or wait out the cooldown before deciding the fix didn't work.
@@ -98,6 +100,12 @@ Scrape selectors: `src/routes/api/bandcamp/albums/+server.ts`.
 ### Fixes
 - Verify `PUBLIC_SENTRY_URL` (browser) and `SENTRY_BACKEND_URL` (server) both set
 - Verify `SENTRY_AUTH_TOKEN` set for source map uploads during build
+
+### What an error report contains
+
+- `src/lib/constants/sentry-data-collection.ts` — `SENTRY_DATA_COLLECTION`, shared by `src/hooks.client.ts`, `src/hooks.server.ts` and `instrument.mjs`. Turns off IP addresses, cookies, headers and bodies, which the SDK collects by default. URL query parameters are still collected.
+- `src/lib/shared/error-reporter.ts` — `reportError()` adds the route, status and error ID as extra data, never the request event.
+- The privacy page (`src/routes/privacy/+page.svelte`) describes this to visitors; update it with any change here.
 
 ### Reportable Error Policy & Backup Crawler Filtering
 
@@ -135,6 +143,12 @@ Browsers POST violations to `/api/csp-report`, which logs one line per violation
 
 ```
 [csp] img-src blocked https://f9.bcbits.com/img/a1.jpg on /
+```
+
+Anyone can post to the endpoint, so it ignores reports over 16 KB and logs at most 30 violations per minute (per app process). When it drops reports, one line at the end of that minute says how many:
+
+```
+[csp] dropped 5 reports over the limit of 30 per minute
 ```
 
 To allow a new origin, add it to `createCspDirectives` with a comment saying what loads from it, and extend `tests/csp.test.ts` if a page starts loading it. Never put a secret or the Wallabag hostname in the directives: the policy is sent to every browser.

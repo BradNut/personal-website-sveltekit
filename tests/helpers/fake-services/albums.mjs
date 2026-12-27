@@ -1,7 +1,11 @@
 // The fake Bandcamp collection, shared by `server.mjs` and `fixture.ts`. Artwork is a same-origin image
 // from `static/`, so the Content Security Policy's `img-src` allows it as it allows Bandcamp's CDN.
+// Its URL is absolute, like Bandcamp's own.
 
 /** @typedef {{ url: string; artwork: string; title: string; artist: string }} FakeAlbum */
+
+/** The preview server e2e and Lighthouse runs browse; the only origin allowed to post Sentry envelopes to the fake. */
+export const APP_ORIGIN = 'http://localhost:4173';
 
 /** The Bandcamp username the e2e app server scrapes; the fake answers only for it. */
 export const BANDCAMP_USERNAME = 'test-user';
@@ -21,7 +25,7 @@ export const albums = [
   ['Fake Album Seven', 'Never Shown'],
 ].map(([title, artist], index) => ({
   url: `https://fake-artist.example/album/${index + 1}`,
-  artwork: '/icon-512.png',
+  artwork: `${APP_ORIGIN}/icon-512.png`,
   title,
   artist: `by ${artist}`,
 }));
