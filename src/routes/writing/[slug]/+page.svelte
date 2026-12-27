@@ -88,12 +88,12 @@
 		.reading-progress {
 			display: block;
 			position: fixed;
-			/* Below the page loading bar, which has the window's edge */
-			top: var(--loadingBarHeight);
+			/* Flush with the window's edge, so no text shows above it */
+			top: 0;
 			left: 0;
 			width: 100%;
 			height: 0.3rem;
-			/* Above the seasonal particles (40), below the page loading bar (50) */
+			/* Above the seasonal particles (40) */
 			z-index: 45;
 			background: var(--accentStroke);
 			pointer-events: none;
@@ -106,6 +106,11 @@
 			animation-timeline: --text;
 			/* From the text's start at the top of the window to its end at the bottom */
 			animation-range: exit-crossing 0% entry-crossing 100%;
+		}
+
+		/* Makes way for the page loading bar (page-loading-indicator.svelte), which uses the same edge */
+		:global(body:has(.progress)) .reading-progress {
+			visibility: hidden;
 		}
 	}
 
