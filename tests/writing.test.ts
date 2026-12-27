@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { backgroundOf, colorOf } from './helpers/computed-style.ts';
+import { colorOf } from './helpers/computed-style.ts';
 import { ACTIVE_CLASS, expectOnlyCurrentHeaderLink, FOOTER_NAV, HEADER_NAV, registerLayoutNavTests } from './helpers/layout-nav-tests.ts';
 import { WRITING_FIXTURES } from './helpers/writing-fixtures.ts';
 
@@ -333,18 +333,16 @@ test.describe('Reading progress', () => {
     expect(barIsHit).toBe(false);
   });
 
-  test('stays clear of the page loading bar', async ({ page }) => {
+  test("sits at the window's edge, and makes way there for the page loading bar", async ({ page }) => {
     await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
     await scrollToText(page, 'end');
+    await expect(readingBar(page)).toBeVisible();
+    expect(await readingBar(page).evaluate((bar) => bar.getBoundingClientRect().top)).toBe(0);
     // Never answered, so the loading bar stays
     await page.route('**/__data.json*', () => {});
     await page.getByRole('link', { name: 'All writing' }).click();
-    const loadingBar = page.locator('.progress');
-    await expect(loadingBar).toBeVisible();
-    const loadingBottom = await loadingBar.evaluate((bar) => bar.getBoundingClientRect().bottom);
-    const readingTop = await readingBar(page).evaluate((bar) => bar.getBoundingClientRect().top);
-    expect(readingTop).toBeGreaterThanOrEqual(loadingBottom);
-    expect(await backgroundOf(loadingBar)).not.toBe(await backgroundOf(readingBar(page)));
+    await expect(page.locator('.progress')).toBeVisible();
+    await expect(readingBar(page)).toBeHidden();
   });
 
   test('shows nothing in browsers without scroll-driven animations', async ({ page }) => {
