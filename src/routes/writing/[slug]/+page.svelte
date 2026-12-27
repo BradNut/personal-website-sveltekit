@@ -64,7 +64,8 @@
 		margin-top: 4rem;
 	}
 
-	/* How far the reader is through a Post's text. Only browsers with scroll-driven animations show it. */
+	/* How far the reader is through a Post's text. Only browsers with scroll-driven animations show it. It moves only
+	   with the reader's own scrolling, so it stays with reduced motion. */
 	.reading-progress {
 		display: none;
 	}
@@ -89,7 +90,7 @@
 			/* Empty when the page is too short to scroll, which leaves the animation without a timeline */
 			transform: scaleX(0);
 			transform-origin: left;
-			animation-name: fill;
+			animation-name: reading-progress;
 			animation-timing-function: linear;
 			animation-fill-mode: both;
 			animation-timeline: --text;
@@ -98,7 +99,7 @@
 		}
 	}
 
-	@keyframes fill {
+	@keyframes reading-progress {
 		from {
 			transform: scaleX(0);
 		}

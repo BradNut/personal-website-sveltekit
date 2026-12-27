@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { colorOf } from './helpers/computed-style.ts';
+import { backgroundOf, colorOf } from './helpers/computed-style.ts';
 import { ACTIVE_CLASS, expectOnlyCurrentHeaderLink, FOOTER_NAV, HEADER_NAV, registerLayoutNavTests } from './helpers/layout-nav-tests.ts';
 import { WRITING_FIXTURES } from './helpers/writing-fixtures.ts';
 
@@ -296,12 +296,21 @@ test.describe('Reading progress', () => {
   test('is never partly full when the text fits in the window but the page scrolls', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 300 });
     await page.goto(plainPost.path, { waitUntil: 'networkidle' });
+    expect(await page.locator('.prose').evaluate((text) => text.clientHeight < window.innerHeight)).toBe(true);
     const furthest = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
-    expect(furthest).toBeGreaterThan(0);
+    const shares: number[] = [];
     for (let top = 0; top <= furthest; top += 20) {
-      await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), top);
-      expect([0, 1]).toContain(await filledShare(page));
+      await page.evaluate(async (top) => {
+        window.scrollTo({ top, behavior: 'instant' });
+        // The bar follows in the next frame
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      }, top);
+      shares.push(await filledShare(page));
     }
+    expect(shares.length).toBeGreaterThan(1);
+    expect(shares[0]).toBe(0);
+    // Such text has no distance to measure: Chromium and Firefox fill the bar at once, WebKit leaves it empty
+    expect(shares.filter((share) => share !== 0 && share !== 1)).toEqual([]);
   });
 
   for (const path of [recentNote.path, '/writing', sharedTag.path, '/', '/articles/1']) {
@@ -335,9 +344,7 @@ test.describe('Reading progress', () => {
     const loadingBottom = await loadingBar.evaluate((bar) => bar.getBoundingClientRect().bottom);
     const readingTop = await readingBar(page).evaluate((bar) => bar.getBoundingClientRect().top);
     expect(readingTop).toBeGreaterThanOrEqual(loadingBottom);
-    expect(await loadingBar.evaluate((bar) => getComputedStyle(bar).backgroundColor)).not.toBe(
-      await readingBar(page).evaluate((bar) => getComputedStyle(bar).backgroundColor),
-    );
+    expect(await backgroundOf(loadingBar)).not.toBe(await backgroundOf(readingBar(page)));
   });
 
   test('shows nothing in browsers without scroll-driven animations', async ({ page }) => {
