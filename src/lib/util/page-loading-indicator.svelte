@@ -75,7 +75,7 @@
 		top: 0;
 		left: 0;
 		right: 0;
-		height: 0.25rem;
+		height: var(--loadingBarHeight);
 		z-index: 50;
 		transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 	}
