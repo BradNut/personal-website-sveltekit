@@ -1,6 +1,6 @@
 import type { MetaTagsProps } from 'svelte-meta-tags';
-import { type OgImageFields, resolveOgImageUrl } from '#lib/server/og-image-url.ts';
 import { resolveCurrentPageUrl } from '#lib/shared/site-url.ts';
+import { type OgImageFields, resolveOgImageUrl } from './og-image-url.ts';
 
 const SITE_NAME = 'Bradley Shellnut Personal Website';
 const OG_IMAGE_WIDTH = 1200;

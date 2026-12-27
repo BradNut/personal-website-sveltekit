@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { hasValidOgSignature, resolveOgImageUrl } from './og-image-url.js';
+import { hasValidOgSignature, type OgImageFields, resolveOgImageUrl } from './og-image-url.js';
 
 const SECRET = 'a-fake-secret-for-the-signing-tests';
 const PAGE_URL = new URL('http://localhost:5173/about');
 const CARD = { header: 'About | bradleyshellnut.com', page: 'Hey there!', content: 'Full stack & more' };
 
-function signedParams(card: Parameters<typeof resolveOgImageUrl>[1] = CARD) {
+function signedParams(card: OgImageFields = CARD) {
   return new URL(resolveOgImageUrl(PAGE_URL, card, { secret: SECRET })).searchParams;
 }
 

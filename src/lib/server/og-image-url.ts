@@ -1,18 +1,19 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { ENV } from 'varlock/env';
+import { SOCIAL_IMAGE_MAX_LENGTHS } from '#lib/constants/social-image.ts';
 import { resolveSiteUrl } from '#lib/shared/site-url.ts';
 
 /** The text on a social image card. */
-export type OgImageFields = {
+export interface OgImageFields {
   header: string;
   page: string;
   content?: string;
-};
+}
 
-type OgImageUrlOptions = {
+interface OgImageUrlOptions {
   secret?: string;
   publicSiteUrl?: string;
-};
+}
 
 const SIGNATURE_PARAM = 'signature';
 
@@ -22,9 +23,9 @@ const SIGNATURE_PARAM = 'signature';
  */
 const defaultSecret = ENV.OG_IMAGE_SECRET || randomBytes(32).toString('hex');
 
-/** Signs the values a request carries. JSON keeps the fields apart, so text can't move from one to the next. */
+/** Signs every field the endpoint reads, so none can be changed. JSON keeps the fields apart, so text can't move from one to the next. */
 function sign(params: URLSearchParams, secret: string) {
-  const fields = JSON.stringify([params.get('header'), params.get('page'), params.get('content')]);
+  const fields = JSON.stringify(Object.keys(SOCIAL_IMAGE_MAX_LENGTHS).map((field) => params.get(field)));
   return createHmac('sha256', secret).update(fields).digest('base64url');
 }
 
