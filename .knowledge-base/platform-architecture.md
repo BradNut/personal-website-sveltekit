@@ -38,6 +38,8 @@ Redis key pattern: `personal-website:<prefix>:<key>`
 
 `/og?header=...&page=...&content=...` → satori SVG → resvg PNG. Used in `<meta og:image>` on all pages.
 
+Each field is cut to its maximum length, and the server keeps the most recently requested images in memory (`src/lib/constants/social-image.ts`).
+
 ## Storybook
 
 Stories colocated with components (`src/**/*.stories.svelte`); config in `.storybook/`. `pnpm storybook` → port 6006. Chromatic for visual regression.
