@@ -170,7 +170,7 @@ function normaliseTagSlug(slug: string): string {
   return slug.replace(/^t:/i, '').toLowerCase();
 }
 
-/** The entries with an Allowed Tag and a web URL, as Articles. Anything else is left out. */
+/** The entries with an Allowed Tag and a web URL, as Articles. Anything else is left out; a preview picture without a web URL is only cleared. */
 function mapWallabagArticles(items: WallabagArticle[]): Article[] {
   const validTags = Object.values(ArticleTag);
   return items.reduce<Article[]>((acc, article) => {
@@ -184,7 +184,7 @@ function mapWallabagArticles(items: WallabagArticle[]): Article[] {
         domain_name: article.domain_name?.replace('www.', '') ?? '',
         hashed_url: article.hashed_url,
         reading_time: article.reading_time,
-        preview_picture: article.preview_picture,
+        preview_picture: parseWebUrl(article.preview_picture)?.href ?? null,
         created_at: new Date(article.created_at),
         updated_at: new Date(article.updated_at),
         archived_at: article.archived_at ? new Date(article.archived_at) : null,

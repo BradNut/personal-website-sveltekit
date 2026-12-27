@@ -270,6 +270,26 @@ describe('fetchArticles', () => {
     });
   }
 
+  for (const [kind, picture, expected] of [
+    ['keeps an https: preview picture', 'https://example.com/img.jpg', 'https://example.com/img.jpg'],
+    ['keeps an http: preview picture', 'http://example.com/img.jpg', 'http://example.com/img.jpg'],
+    ['drops a javascript: preview picture', 'javascript:alert(1)', null],
+    ['drops a data: preview picture', 'data:image/svg+xml,<svg/>', null],
+    ['drops a malformed preview picture', 'https://', null],
+    ['accepts a missing preview picture', null, null],
+  ] as const) {
+    it(`${kind} and still publishes the article`, async () => {
+      redisGet.mockResolvedValueOnce(null);
+      const wallabagResponse = makeWallabagResponse();
+      const [article] = wallabagResponse._embedded.items;
+      mockEntries({ ...wallabagResponse, _embedded: { items: [{ ...article, preview_picture: picture }] } });
+
+      const result = await fetchArticles({ page: '1', limit: '10' });
+
+      expect(result.articles.map(({ preview_picture }) => preview_picture)).toEqual([expected]);
+    });
+  }
+
   it('marks the result no-cache and skips Redis when every entry is filtered out, even if Wallabag says cacheable', async () => {
     redisGet.mockResolvedValueOnce(null);
 

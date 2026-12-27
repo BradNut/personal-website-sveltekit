@@ -7,7 +7,7 @@ export type Article = {
   domain_name: string;
   hashed_url: string;
   reading_time: number;
-  preview_picture: string;
+  preview_picture: string | null;
   created_at: Date;
   updated_at: Date;
   archived_at: Date | null;
@@ -20,7 +20,7 @@ export type WallabagArticle = {
   domain_name: string;
   hashed_url: string;
   reading_time: number;
-  preview_picture: string;
+  preview_picture: string | null;
   created_at: Date;
   updated_at: Date;
   archived_at: Date | null;
