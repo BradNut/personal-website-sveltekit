@@ -99,4 +99,5 @@ Add it to `WRITING_TAGS` in `src/lib/constants/writing.ts`: the key is the URL p
 - `src/lib/server/writing/collection.ts` holds every rule: valid fields, hidden drafts, order and lookup.
 - `src/lib/server/writing/vite-plugin.ts` reads the files, applies those rules at build time and hands the result to the app.
 - `src/lib/components/prose.svelte` styles the text, the math and the code colors.
+- `src/routes/writing/[slug]/+page.svelte` lays out the page. Its reading progress bar, on Posts only, is a CSS scroll-driven animation; browsers without those show no bar.
 - e2e and Lighthouse builds use the pieces in `tests/fixtures/writing` instead (`WRITING_FIXTURES`), so tests don't change with the real writing.
