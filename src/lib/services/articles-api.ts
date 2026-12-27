@@ -4,6 +4,7 @@ import { ARTICLES_CACHE_TTL_SECONDS, NO_CACHE } from '#lib/constants/cache-contr
 import { REDIS_PREFIXES } from '#lib/server/redis.ts';
 import { type CachedResponse, createResponseCache } from '#lib/server/response-cache.ts';
 import { createSharedRequest } from '#lib/server/shared-request.ts';
+import { parseWebUrl } from '#lib/shared/web-url.ts';
 import type { Article, ArticlePageLoad, WallabagArticle } from '#lib/types/article.ts';
 import { ArticleTag } from '#lib/types/article-tag.ts';
 import { retryWithBackoff } from '#lib/util/retry.ts';
@@ -169,15 +170,17 @@ function normaliseTagSlug(slug: string): string {
   return slug.replace(/^t:/i, '').toLowerCase();
 }
 
+/** The entries with an Allowed Tag and a web URL, as Articles. Anything else is left out. */
 function mapWallabagArticles(items: WallabagArticle[]): Article[] {
   const validTags = Object.values(ArticleTag);
   return items.reduce<Article[]>((acc, article) => {
     const tagSlugs = (article?.tags ?? []).map((tag) => normaliseTagSlug(tag.slug));
-    if (intersect(tagSlugs, validTags).length > 0) {
+    const url = parseWebUrl(article?.url);
+    if (url && intersect(tagSlugs, validTags).length > 0) {
       acc.push({
         tags: tagSlugs.map((slug) => slug as unknown as ArticleTag),
         title: article.title,
-        url: new URL(article.url),
+        url,
         domain_name: article.domain_name?.replace('www.', '') ?? '',
         hashed_url: article.hashed_url,
         reading_time: article.reading_time,

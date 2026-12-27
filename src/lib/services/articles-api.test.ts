@@ -216,6 +216,57 @@ describe('fetchArticles', () => {
     expect(result.articles.map((article) => article.title)).toEqual(['Article 1']);
   });
 
+  it('skips a null entry without failing the page', async () => {
+    redisGet.mockResolvedValueOnce(null);
+    const wallabagResponse = makeWallabagResponse();
+    const entriesJson = { ...wallabagResponse, _embedded: { items: [null, ...wallabagResponse._embedded.items] } };
+    const pageResponse = { ok: true, headers: { get: () => null }, json: async () => entriesJson };
+    globalThis.fetch = vi.fn().mockResolvedValueOnce(authOk()).mockResolvedValueOnce(pageResponse);
+
+    const result = await fetchArticles({ page: '1', limit: '10' });
+
+    expect(result.articles.map((article) => article.title)).toEqual(['Article 1']);
+  });
+
+  for (const url of ['http://example.com/post', 'https://example.com/post']) {
+    it(`publishes an article at ${url}`, async () => {
+      redisGet.mockResolvedValueOnce(null);
+      const entriesJson = makeWallabagResponse();
+      entriesJson._embedded.items[0].url = url;
+      const pageResponse = { ok: true, headers: { get: () => null }, json: async () => entriesJson };
+      globalThis.fetch = vi.fn().mockResolvedValueOnce(authOk()).mockResolvedValueOnce(pageResponse);
+
+      const result = await fetchArticles({ page: '1', limit: '10' });
+
+      expect(result.articles.map((article) => article.url.toString())).toEqual([url]);
+    });
+  }
+
+  for (const [kind, url] of [
+    ['javascript:', 'javascript:alert(1)'],
+    ['disguised javascript:', ' JaVa\tScript:alert(1)'],
+    ['data:', 'data:text/html,<script>alert(1)</script>'],
+    ['ftp:', 'ftp://example.com/post'],
+    ['malformed', 'https://'],
+    ['relative', '/post'],
+    ['empty', ''],
+    ['null', null],
+  ] as const) {
+    it(`leaves out only the article with a ${kind} URL`, async () => {
+      redisGet.mockResolvedValueOnce(null);
+      const wallabagResponse = makeWallabagResponse();
+      const [article] = wallabagResponse._embedded.items;
+      const entriesJson = { ...wallabagResponse, _embedded: { items: [{ ...article, title: 'Bad link', url }, article] } };
+      const pageResponse = { ok: true, headers: { get: () => null }, json: async () => entriesJson };
+      globalThis.fetch = vi.fn().mockResolvedValueOnce(authOk()).mockResolvedValueOnce(pageResponse);
+
+      const result = await fetchArticles({ page: '1', limit: '10' });
+
+      expect(result.articles.map(({ title }) => title)).toEqual(['Article 1']);
+      expect(result.totalArticles).toBe(1);
+    });
+  }
+
   it('marks the result no-cache and skips Redis when every entry is filtered out, even if Wallabag says cacheable', async () => {
     redisGet.mockResolvedValueOnce(null);
 

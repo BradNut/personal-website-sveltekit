@@ -16,7 +16,7 @@ export type Article = {
 export type WallabagArticle = {
   tags: WallabagTag[];
   title: string;
-  url: URL;
+  url: string;
   domain_name: string;
   hashed_url: string;
   reading_time: number;

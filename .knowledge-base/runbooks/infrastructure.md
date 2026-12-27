@@ -55,6 +55,7 @@ When reading the page's `__data.json`, remember it is devalue-encoded: object fi
 | `WALLABAG_URL` has a trailing path | Must be the base URL only, e.g. `https://wallabag.example.com` |
 | Total is non-zero but the list is empty | The Tag Slug format changed (self-hosted 2.6+ prefixes slugs with `t:`). Slugs are normalized (prefix removed, lowercased) before matching Allowed Tags; check the slugs above and update the normalisation if the format changed again |
 | Articles have no Allowed Tag | Tag articles in Wallabag with a tag in `src/lib/types/article-tag.ts` |
+| One article is missing | Its URL must be an absolute `http:` or `https:` address; others are left out. Correct the URL in Wallabag |
 | Instance down | Check the Wallabag service and its database in Coolify |
 
 Articles are fetched with the `programming` tag and published only if one of their Tag Slugs is an Allowed Tag (`src/lib/types/article-tag.ts`). Matching uses Tag Slugs, never Tag Labels (see `GLOSSARY.md`).
@@ -82,6 +83,7 @@ Check `BANDCAMP_USERNAME` is correct (no `@`, just username).
 |---|---|
 | Wrong `BANDCAMP_USERNAME` | Verify exact Bandcamp profile URL slug |
 | Bandcamp HTML changed | Scrape selectors in `+server.ts` may need updating — inspect `bandcamp.com/<username>` |
+| Album links or artwork aren't absolute `http:`/`https:` URLs | Those albums are left out. Inspect the page's `href` and `src` values, then update `src/lib/services/bandcamp-collection.ts` |
 | Rate limited by Bandcamp | Response cached 12h — rarely an issue |
 
 **Cooldown:** a scrape gets 10 seconds in total, retries included. After a failed scrape the app skips Bandcamp for 5 minutes (in memory) and serves an empty, `no-cache` collection. After fixing the cause, restart the app in Coolify or wait out the cooldown before deciding the fix didn't work.

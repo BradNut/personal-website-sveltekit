@@ -40,8 +40,30 @@ describe('parseCollectionPage', () => {
     expect(album.artist).toBe("by A's Band");
   });
 
-  it('reads missing fields as empty strings', () => {
-    expect(parseCollectionPage(collectionPage(collectionItem({})))).toEqual([{ url: '', artwork: '', title: '', artist: '' }]);
+  it('reads a missing title or artist as an empty string', () => {
+    const { url, artwork } = makeAlbum();
+    expect(parseCollectionPage(collectionPage(collectionItem({ url, artwork })))).toEqual([{ url, artwork, title: '', artist: '' }]);
+  });
+
+  it('keeps albums with http: and https: addresses', () => {
+    const album = { ...makeAlbum(), url: 'http://bandcamp.com/album/123', artwork: 'http://img.bandcamp.com/art.jpg' };
+    expect(parseCollectionPage(collectionPage(collectionItem(album), collectionItem(makeAlbum())))).toEqual([album, makeAlbum()]);
+  });
+
+  describe.each(['url', 'artwork'] as const)('with an unusable %s', (field) => {
+    it.each([
+      ['javascript:', 'javascript:alert(1)'],
+      ['disguised javascript:', ' JaVa&#9;Script:alert(1)'],
+      ['data:', 'data:image/svg+xml,<svg/>'],
+      ['ftp:', 'ftp://bandcamp.com/album/123'],
+      ['malformed', 'https://'],
+      ['relative', '/album/123'],
+      ['empty', ''],
+      ['missing', undefined],
+    ])('leaves out only the album whose value is %s', (_kind, value) => {
+      const unusable = { ...makeAlbum(), title: 'Unusable', [field]: value };
+      expect(parseCollectionPage(collectionPage(collectionItem(unusable), collectionItem(makeAlbum())))).toEqual([makeAlbum()]);
+    });
   });
 
   it('ignores markup outside collection items', () => {
