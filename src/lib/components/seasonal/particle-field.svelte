@@ -8,9 +8,9 @@
 	import { mode } from "mode-watcher";
 	import { type ParticleConfig, SEASONAL_EFFECTS, type SeasonalEffect } from "#lib/constants/seasonal-effects.ts";
 	import { whenIdle } from "#lib/util/when-idle.ts";
+	import { fitCanvas } from "./particle-canvas.ts";
 	import {
 		advanceParticle,
-		canvasScale,
 		createParticle,
 		type Field,
 		fieldSettings,
@@ -19,9 +19,8 @@
 		type Point,
 		pushKept,
 		pushParticles,
-		rescaleParticles,
 	} from "./particle-physics.ts";
-	import { createSprite, type Sprite } from "./particle-sprite.ts";
+	import { createSprites, type Sprite } from "./particle-sprite.ts";
 
 	interface Props {
 		name: SeasonalEffect;
@@ -39,20 +38,12 @@
 	/** One drawing per kind of particle, in the order of the effect's `kinds`. */
 	let sprites: Sprite[] = [];
 
-	/** What a role token resolves to on the canvas right now. */
-	function readColor(element: HTMLCanvasElement, token: string): string {
-		element.style.color = `var(${token})`;
-		const { color } = getComputedStyle(element);
-		element.style.removeProperty("color");
-		return color;
-	}
-
 	// The role tokens resolve through light-dark(), so draw the sprites again whenever the Color Scheme changes
 	$effect(() => {
 		void mode.current;
 		const element = canvas;
 		if (!element) return;
-		sprites = config.kinds.map((kind) => createSprite(kind, config.radius.max, (token) => readColor(element, token)));
+		sprites = createSprites(element, config);
 	});
 
 	$effect(() => {
@@ -70,17 +61,7 @@
 		let frame = 0;
 		let pushRadius = 0;
 
-		function resize() {
-			const next = { width: element.clientWidth, height: element.clientHeight };
-			// Mobile address bars fire resize while scrolling without changing the size
-			if (next.width === field.width && next.height === field.height) return;
-			rescaleParticles(particles, field, next);
-			Object.assign(field, next);
-			const scale = canvasScale(field, devicePixelRatio);
-			element.width = Math.round(field.width * scale);
-			element.height = Math.round(field.height * scale);
-			ctx.setTransform(scale, 0, 0, scale, 0, 0);
-		}
+		const resize = () => fitCanvas(ctx, field, particles);
 
 		function draw(particle: Particle) {
 			ctx.globalAlpha = particle.alpha;
