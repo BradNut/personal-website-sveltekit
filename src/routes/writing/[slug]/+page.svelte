@@ -5,7 +5,7 @@
 	import WritingDate from "#lib/components/writing/writing-date.svelte";
 	import WritingTags from "#lib/components/writing/writing-tags.svelte";
 	import { MAIN_CONTENT_ID } from "#lib/constants/layout.ts";
-	import { WRITING_KIND_LABELS, WRITING_PATH } from "#lib/constants/writing.ts";
+	import { WRITING_KIND_LABELS, WRITING_KINDS, WRITING_PATH } from "#lib/constants/writing.ts";
 	import type { PageData } from "./$types";
 
 	interface Props {
@@ -28,7 +28,10 @@
 		</p>
 		<WritingTags tags={piece.tags} />
 	</header>
-	<Prose><Content /></Prose>
+	<div class="text">
+		{#if piece.kind === WRITING_KINDS.POST}<div class="reading-progress" aria-hidden="true"></div>{/if}
+		<Prose><Content /></Prose>
+	</div>
 	<p class="back"><a href={WRITING_PATH}>All writing</a></p>
 	<!-- The tabindex makes Safari focus it on click too, which the smooth scrolling below needs -->
 	<a class="icon-button back-to-top" href="#{MAIN_CONTENT_ID}" tabindex="0">
@@ -69,6 +72,50 @@
 
 	.back {
 		margin-top: 4rem;
+	}
+
+	/* How far the reader is through a Post's text. Only browsers with scroll-driven animations show it. It moves only
+	   with the reader's own scrolling, so it stays with reduced motion. */
+	.reading-progress {
+		display: none;
+	}
+
+	@supports (animation-timeline: view()) {
+		.text {
+			view-timeline-name: --text;
+		}
+
+		.reading-progress {
+			display: block;
+			position: fixed;
+			/* Below the page loading bar, which has the window's edge */
+			top: var(--loadingBarHeight);
+			left: 0;
+			width: 100%;
+			height: 0.3rem;
+			/* Above the seasonal particles (40), below the page loading bar (50) */
+			z-index: 45;
+			background: var(--accentStroke);
+			pointer-events: none;
+			/* Empty when the page is too short to scroll, which leaves the animation without a timeline */
+			transform: scaleX(0);
+			transform-origin: left;
+			animation-name: reading-progress;
+			animation-timing-function: linear;
+			animation-fill-mode: both;
+			animation-timeline: --text;
+			/* From the text's start at the top of the window to its end at the bottom */
+			animation-range: exit-crossing 0% entry-crossing 100%;
+		}
+	}
+
+	@keyframes reading-progress {
+		from {
+			transform: scaleX(0);
+		}
+		to {
+			transform: scaleX(1);
+		}
 	}
 
 	/* Beside the text, level with the article's last line, so it covers neither the text nor the footer. On narrow screens

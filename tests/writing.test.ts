@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { expectWcagAA } from './helpers/axe.ts';
-import { colorOf, resolveColor } from './helpers/computed-style.ts';
+import { backgroundOf, colorOf, resolveColor } from './helpers/computed-style.ts';
 import { ACTIVE_CLASS, expectOnlyCurrentHeaderLink, FOOTER_NAV, HEADER_NAV, registerLayoutNavTests } from './helpers/layout-nav-tests.ts';
 import { WRITING_FIXTURES } from './helpers/writing-fixtures.ts';
 
@@ -15,6 +15,18 @@ async function expectOnlyBlockScrolls(page: Page, block: Locator) {
   await expect(block).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await expect.poll(() => block.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+}
+
+const readingBar = (page: Page) => page.locator('.reading-progress');
+
+/** Scrolls until the text's start is at the top of the window, or its end is at the bottom. */
+async function scrollToText(page: Page, edge: 'start' | 'end') {
+  await page.locator('.prose').evaluate((text, block) => text.scrollIntoView({ block, behavior: 'instant' }), edge);
+}
+
+/** How much of the window's width the bar fills, from 0 to 1. */
+function filledShare(page: Page) {
+  return readingBar(page).evaluate((bar) => bar.getBoundingClientRect().width / document.documentElement.clientWidth);
 }
 
 test.describe('Writing list', () => {
@@ -245,6 +257,124 @@ test.describe('A piece of writing', () => {
     );
     expect(startOffset).toBeGreaterThanOrEqual(0);
     await expectOnlyBlockScrolls(page, formula);
+  });
+});
+
+test.describe('Reading progress', () => {
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test(`fills from the start of a Post's text to its end, with reduced motion set to ${reducedMotion}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+      await expect.poll(() => filledShare(page)).toBe(0);
+
+      await scrollToText(page, 'start');
+      await expect.poll(() => filledShare(page)).toBeLessThan(0.01);
+
+      await page.locator('.prose').evaluate((text) => {
+        const { top, height } = text.getBoundingClientRect();
+        window.scrollBy({ top: top + (height - window.innerHeight) / 2, behavior: 'instant' });
+      });
+      await expect.poll(() => filledShare(page)).toBeCloseTo(0.5, 1);
+
+      await scrollToText(page, 'end');
+      await expect.poll(() => filledShare(page)).toBeGreaterThan(0.99);
+
+      await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+      await expect.poll(() => filledShare(page)).toBeGreaterThan(0.99);
+
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await expect.poll(() => filledShare(page)).toBe(0);
+    });
+  }
+
+  test('stays empty on a Post too short to scroll', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 2000 });
+    await page.goto(plainPost.path, { waitUntil: 'networkidle' });
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
+    expect(await filledShare(page)).toBe(0);
+  });
+
+  test('is never partly full when the text fits in the window but the page scrolls', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 300 });
+    await page.goto(plainPost.path, { waitUntil: 'networkidle' });
+    expect(await page.locator('.prose').evaluate((text) => text.clientHeight < window.innerHeight)).toBe(true);
+    const furthest = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+    const shares: number[] = [];
+    for (let top = 0; top <= furthest; top += 20) {
+      await page.evaluate(async (top) => {
+        window.scrollTo({ top, behavior: 'instant' });
+        // The bar follows in the next frame
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      }, top);
+      shares.push(await filledShare(page));
+    }
+    expect(shares.length).toBeGreaterThan(1);
+    expect(shares[0]).toBe(0);
+    // Such text has no distance to measure: Chromium and Firefox fill the bar at once, WebKit leaves it empty
+    expect(shares.filter((share) => share !== 0 && share !== 1)).toEqual([]);
+  });
+
+  for (const path of [recentNote.path, '/writing', sharedTag.path, '/', '/articles/1']) {
+    test(`is not on ${path}`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole('main')).toBeVisible();
+      await expect(readingBar(page)).toHaveCount(0);
+    });
+  }
+
+  test('is hidden from assistive technology and lets clicks through', async ({ page }) => {
+    await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+    await expect(readingBar(page)).toHaveAttribute('aria-hidden', 'true');
+    await scrollToText(page, 'end');
+    await expect.poll(() => filledShare(page)).toBeGreaterThan(0.99);
+    const barIsHit = await readingBar(page).evaluate((bar) => {
+      const { left, top, width, height } = bar.getBoundingClientRect();
+      return document.elementFromPoint(left + width / 2, top + height / 2) === bar;
+    });
+    expect(barIsHit).toBe(false);
+  });
+
+  test('stays clear of the page loading bar', async ({ page }) => {
+    await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+    await scrollToText(page, 'end');
+    // Never answered, so the loading bar stays
+    await page.route('**/__data.json*', () => {});
+    await page.getByRole('link', { name: 'All writing' }).click();
+    const loadingBar = page.locator('.progress');
+    await expect(loadingBar).toBeVisible();
+    const loadingBottom = await loadingBar.evaluate((bar) => bar.getBoundingClientRect().bottom);
+    const readingTop = await readingBar(page).evaluate((bar) => bar.getBoundingClientRect().top);
+    expect(readingTop).toBeGreaterThanOrEqual(loadingBottom);
+    expect(await backgroundOf(loadingBar)).not.toBe(await backgroundOf(readingBar(page)));
+  });
+
+  test('shows nothing in browsers without scroll-driven animations', async ({ page }) => {
+    // Every browser under test has them, so the feature query in the page's inline styles is made to fail
+    let failedQueries = 0;
+    await page.route(`**${postWithEverything.path}`, async (route) => {
+      const response = await route.fetch();
+      const html = (await response.text()).replaceAll('@supports (animation-timeline: view())', () => {
+        failedQueries += 1;
+        return '@supports (not-a-property: none)';
+      });
+      await route.fulfill({ response, body: html });
+    });
+    await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+    expect(failedQueries).toBeGreaterThan(0);
+    await scrollToText(page, 'end');
+    await expect(readingBar(page)).toBeHidden();
+    await expect(page.locator('.prose')).toBeVisible();
+  });
+});
+
+test.describe('Reading progress without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('still follows the text', async ({ page }) => {
+    await page.goto(postWithEverything.path);
+    await expect.poll(() => filledShare(page)).toBe(0);
+    await scrollToText(page, 'end');
+    await expect.poll(() => filledShare(page)).toBeGreaterThan(0.99);
   });
 });
 
