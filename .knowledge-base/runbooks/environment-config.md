@@ -16,6 +16,7 @@ Reference: `.env.schema` (varlock; types and validation for every variable below
 | `WALLABAG_PASSWORD` | `<pass>` | Wallabag account password. |
 | `BANDCAMP_URL` | `https://bandcamp.com` | Where the collection page is scraped from. Defaults to Bandcamp; e2e runs point it at the fake services server. |
 | `BANDCAMP_USERNAME` | `<username>` | Bandcamp profile username for scraping. |
+| `OG_IMAGE_SECRET` | `<secret>` | Signs the social image URLs in the meta tags; `/og` answers 404 to any URL not signed with it. At least 32 characters (`openssl rand -hex 32`). Required when `ENVIRONMENT=production`. Elsewhere, leave it unset: the server makes up a random key at each start. Prod: Coolify env var, available at build time and runtime. Changing it breaks the image URLs that social apps have already saved. |
 | `REDIS_URI` | `<redis-uri>` | Redis connection URI. |
 | `USE_REDIS_CACHE` | `true` | Enable Redis caching. Always `true` in prod. |
 | `PAGE_SIZE` | `6` | Default articles per page. |

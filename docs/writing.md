@@ -29,6 +29,8 @@ Posts and Notes are Markdown files in this repo, published by an ordinary commit
 | `tags` | optional | optional | A list of Writing Tags, such as `[svelte, css]` |
 | `draft` | optional | optional | `true` hides it everywhere except `pnpm dev` |
 
+The social image shows up to 100 characters of the title and 200 of the description; the rest is cut (`src/lib/constants/social-image.ts`).
+
 A missing, misspelled or invalid field fails the build with the file's name and the problem.
 
 To turn a Note into a Post, change `kind` and add a `description`. The URL stays the same.

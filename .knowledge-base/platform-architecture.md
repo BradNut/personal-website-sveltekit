@@ -36,7 +36,11 @@ Redis key pattern: `personal-website:<prefix>:<key>`
 
 ## OG Images
 
-`/og?header=...&page=...&content=...` → satori SVG → resvg PNG. Used in `<meta og:image>` on all pages.
+`/og?header=...&page=...&content=...&signature=...` → satori SVG → resvg PNG. Used in `<meta og:image>` on all pages.
+
+`src/lib/server/og-image-url.ts` signs every URL with `OG_IMAGE_SECRET` (HMAC-SHA256 over the three fields), and `/og` answers 404 without rendering to a request whose signature doesn't match. Pages therefore build their meta tags in server loads.
+
+Each field is cut to its maximum length, and the server keeps the most recently requested images in memory (`src/lib/constants/social-image.ts`).
 
 ## Storybook
 

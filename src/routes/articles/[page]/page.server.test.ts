@@ -134,4 +134,22 @@ describe('load (articles [page])', () => {
     expect(ogUrl.searchParams.get('page')).toBe('My favorite articles');
     expect(meta.twitter?.image).toBe(image?.url);
   });
+
+  it('never puts text from the URL into the signed OG image', async () => {
+    fetchArticlesMock.mockResolvedValueOnce({
+      articles: [],
+      currentPage: 1,
+      totalPages: 4,
+      limit: 10,
+      totalArticles: 37,
+      cacheControl: 'max-age=120',
+    });
+
+    const { args } = makeLoadArgs('Something official');
+    const { metaTagsChild } = (await load(args)) as { metaTagsChild: MetaTagsProps };
+    const image = metaTagsChild.openGraph?.images?.[0];
+
+    expect(new URL(image?.url ?? '').searchParams.get('header')).toBe('Articles Page 1 | bradleyshellnut.com');
+    expect(image?.alt).toBe('Bradley Shellnut Articles Page 1');
+  });
 });

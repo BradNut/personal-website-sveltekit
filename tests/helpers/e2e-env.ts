@@ -26,6 +26,7 @@ export const E2E_SERVER_ENV = {
   WALLABAG_CLIENT_SECRET: 'fake-client-secret',
   WALLABAG_USERNAME: 'fake-user',
   WALLABAG_PASSWORD: 'fake-password',
+  OG_IMAGE_SECRET: 'fake-og-image-secret-that-is-not-real',
   PAGE_SIZE: `${ARTICLES_PER_PAGE}`,
   USE_REDIS_CACHE: 'false',
   // In the snow's season, so Lighthouse always measures the page with an effect on.
