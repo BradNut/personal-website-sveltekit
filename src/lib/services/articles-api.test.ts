@@ -62,6 +62,12 @@ const makeWallabagResponse = () => ({
 // The cached value is the full sorted article list; pages are sliced from it
 const makeCachedResponse = () => ({ articles: [] });
 
+/** Answers the login, then one page of entries. */
+const mockEntries = (entriesJson: unknown) => {
+  const pageResponse = { ok: true, headers: { get: () => null }, json: async () => entriesJson };
+  globalThis.fetch = vi.fn().mockResolvedValueOnce(authOk()).mockResolvedValueOnce(pageResponse);
+};
+
 const originalFetch: typeof globalThis.fetch = globalThis.fetch;
 
 beforeEach(async () => {
@@ -215,6 +221,74 @@ describe('fetchArticles', () => {
 
     expect(result.articles.map((article) => article.title)).toEqual(['Article 1']);
   });
+
+  it('skips a null entry without failing the page', async () => {
+    redisGet.mockResolvedValueOnce(null);
+    const wallabagResponse = makeWallabagResponse();
+    const entriesJson = { ...wallabagResponse, _embedded: { items: [null, ...wallabagResponse._embedded.items] } };
+    mockEntries(entriesJson);
+
+    const result = await fetchArticles({ page: '1', limit: '10' });
+
+    expect(result.articles.map((article) => article.title)).toEqual(['Article 1']);
+  });
+
+  for (const url of ['http://example.com/post', 'https://example.com/post']) {
+    it(`publishes an article at ${url}`, async () => {
+      redisGet.mockResolvedValueOnce(null);
+      const entriesJson = makeWallabagResponse();
+      entriesJson._embedded.items[0].url = url;
+      mockEntries(entriesJson);
+
+      const result = await fetchArticles({ page: '1', limit: '10' });
+
+      expect(result.articles.map((article) => article.url.toString())).toEqual([url]);
+    });
+  }
+
+  for (const [kind, url] of [
+    ['javascript:', 'javascript:alert(1)'],
+    ['disguised javascript:', ' JaVa\tScript:alert(1)'],
+    ['data:', 'data:text/html,<script>alert(1)</script>'],
+    ['ftp:', 'ftp://example.com/post'],
+    ['malformed', 'https://'],
+    ['relative', '/post'],
+    ['empty', ''],
+    ['null', null],
+  ] as const) {
+    it(`leaves out only the article with a ${kind} URL`, async () => {
+      redisGet.mockResolvedValueOnce(null);
+      const wallabagResponse = makeWallabagResponse();
+      const [article] = wallabagResponse._embedded.items;
+      const entriesJson = { ...wallabagResponse, _embedded: { items: [{ ...article, title: 'Bad link', url }, article] } };
+      mockEntries(entriesJson);
+
+      const result = await fetchArticles({ page: '1', limit: '10' });
+
+      expect(result.articles.map(({ title }) => title)).toEqual(['Article 1']);
+      expect(result.totalArticles).toBe(1);
+    });
+  }
+
+  for (const [kind, picture, expected] of [
+    ['keeps an https: preview picture', 'https://example.com/img.jpg', 'https://example.com/img.jpg'],
+    ['keeps an http: preview picture', 'http://example.com/img.jpg', 'http://example.com/img.jpg'],
+    ['drops a javascript: preview picture', 'javascript:alert(1)', null],
+    ['drops a data: preview picture', 'data:image/svg+xml,<svg/>', null],
+    ['drops a malformed preview picture', 'https://', null],
+    ['accepts a missing preview picture', null, null],
+  ] as const) {
+    it(`${kind} and still publishes the article`, async () => {
+      redisGet.mockResolvedValueOnce(null);
+      const wallabagResponse = makeWallabagResponse();
+      const [article] = wallabagResponse._embedded.items;
+      mockEntries({ ...wallabagResponse, _embedded: { items: [{ ...article, preview_picture: picture }] } });
+
+      const result = await fetchArticles({ page: '1', limit: '10' });
+
+      expect(result.articles.map(({ preview_picture }) => preview_picture)).toEqual([expected]);
+    });
+  }
 
   it('marks the result no-cache and skips Redis when every entry is filtered out, even if Wallabag says cacheable', async () => {
     redisGet.mockResolvedValueOnce(null);

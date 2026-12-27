@@ -4,13 +4,10 @@
 // here (see `scripts/lighthouse.mjs`), so the browser logs no errors for analytics hosts that do not exist.
 // Usage: node tests/helpers/fake-services/server.mjs <port>
 import { createServer } from 'node:http';
-import { BANDCAMP_USERNAME, collectionPage } from './albums.mjs';
+import { APP_ORIGIN, BANDCAMP_USERNAME, collectionPage } from './albums.mjs';
 import { entriesTagged } from './entries.mjs';
 
 const ACCESS_TOKEN = 'fake-wallabag-access-token';
-
-/** The preview server e2e and Lighthouse runs browse; the only origin allowed to post Sentry envelopes here. */
-const APP_ORIGIN = 'http://localhost:4173';
 
 /**
  * @param {import('node:http').ServerResponse} response
