@@ -32,7 +32,8 @@
 	<p class="back"><a href={WRITING_PATH}>All writing</a></p>
 	<!-- The tabindex makes Safari focus it on click too, which the smooth scrolling below needs -->
 	<a class="icon-button back-to-top" href="#{MAIN_CONTENT_ID}" tabindex="0">
-		<ArrowUp size={24} role="img" aria-label="Back to top" />
+		<ArrowUp size={20} aria-hidden="true" />
+		<span class="label"><span class="prefix">Back to</span> top</span>
 	</a>
 </article>
 
@@ -70,15 +71,60 @@
 		margin-top: 4rem;
 	}
 
-	/* Beside the text, level with the article's last line, so it covers neither the text nor the footer */
+	/* Beside the text, level with the article's last line, so it covers neither the text nor the footer. On narrow screens
+	   it is a square with "Top" under the arrow. */
 	.back-to-top {
-		/* The minimum of .icon-button in global.pcss */
-		--size: 4.4rem;
-		/* Grows with the margin, keeping 0.8rem to the window's edge */
-		--gap: clamp(0.4rem, 7.5vw - 5.2rem, 2.4rem);
+		position: relative;
+		align-content: center;
 		display: grid;
-		width: var(--size);
-		margin: calc(-1 * var(--size)) calc(-1 * (var(--size) + var(--gap))) 0 auto;
+		width: max-content;
+		/* Up by its own height, the minimum of .icon-button in global.pcss. The space before it grows with the margin
+		   beside <main>, keeping 0.8rem to the window's edge. */
+		margin: -4.4rem 0 0 calc(100% + clamp(0.4rem, 7.5vw - 5.2rem, 2.4rem));
+		border-color: var(--lineColor);
+		background: var(--cardBg);
+		box-shadow: var(--level-2);
+		font-weight: 600;
+		line-height: 1;
+		text-decoration: none;
+
+		&:hover {
+			border-color: var(--accentStroke);
+		}
+	}
+
+	.label {
+		font-size: 1.2rem;
+		text-transform: capitalize;
+	}
+
+	/* Still part of the link's name */
+	.prefix {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	/* Room for all the words beside the text. In em, so it also holds with a larger browser text size. */
+	@media (min-width: 68.75em) {
+		.back-to-top {
+			grid-auto-flow: column;
+			gap: 0.6rem;
+			padding-inline: 1.2rem;
+		}
+
+		.label {
+			font-size: 1.5rem;
+			text-transform: none;
+		}
+
+		.prefix {
+			position: static;
+			clip-path: none;
+		}
 	}
 
 	/* Follows the reader once they have scrolled one screen, without JavaScript. Browsers that can't do this keep the

@@ -310,6 +310,20 @@ test.describe('Back to top', () => {
     await expect(backToTop(page)).toBeInViewport({ ratio: 1 });
   });
 
+  for (const { screen, width, visibleWords } of [
+    { screen: 'phone', width: 360, visibleWords: 'top' },
+    { screen: 'wide screen', width: 1280, visibleWords: 'Back to top' },
+  ]) {
+    test(`on a ${screen} it reads "${visibleWords}", and is named "Back to top"`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+      await scrollToScreens(page, 1.1);
+      await expect(backToTop(page)).toHaveAccessibleName(/^back to top$/i);
+      const prefix = await backToTop(page).getByText('Back to', { exact: true }).boundingBox();
+      expect((prefix?.width ?? 0) > 1).toBe(visibleWords === 'Back to top');
+    });
+  }
+
   for (const { length, height, scrolls } of [
     { length: 'too short to scroll', height: 2000, scrolls: false },
     { length: 'that scrolls less than a screen', height: 500, scrolls: true },
@@ -381,6 +395,7 @@ test.describe('Back to top', () => {
     { name: 'on a 360 px phone', width: 360, height: 800 },
     { name: 'at 200% zoom', width: 640, height: 400 },
     { name: 'on a tablet', width: 820, height: 1180 },
+    { name: 'on a screen just wide enough for its words', width: 1100, height: 800 },
     { name: 'on a wide screen', width: 1920, height: 1080 },
   ]) {
     test(`never covers text or the footer ${name}`, async ({ page }) => {
