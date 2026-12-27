@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { ArrowUp } from "@lucide/svelte";
 	import Badge from "#lib/components/badge.svelte";
 	import Prose from "#lib/components/prose.svelte";
 	import WritingDate from "#lib/components/writing/writing-date.svelte";
 	import WritingTags from "#lib/components/writing/writing-tags.svelte";
+	import { MAIN_CONTENT_ID } from "#lib/constants/layout.ts";
 	import { WRITING_KIND_LABELS, WRITING_PATH } from "#lib/constants/writing.ts";
 	import type { PageData } from "./$types";
 
@@ -28,6 +30,10 @@
 	</header>
 	<Prose><Content /></Prose>
 	<p class="back"><a href={WRITING_PATH}>All writing</a></p>
+	<!-- The tabindex makes Safari focus it on click too, which the smooth scrolling below needs -->
+	<a class="icon-button back-to-top" href="#{MAIN_CONTENT_ID}" tabindex="0">
+		<ArrowUp size={24} role="img" aria-label="Back to top" />
+	</a>
 </article>
 
 <style lang="postcss">
@@ -35,6 +41,8 @@
 		/* The text column; markdown/image.svelte sizes images by it */
 		width: 70rem;
 		max-width: 100%;
+		/* On narrow screens the margin beside <main> (7.5vw) is too small for the back-to-top link, so the text makes room */
+		padding-right: max(0rem, 5.6rem - 7.5vw);
 	}
 
 	header {
@@ -59,5 +67,40 @@
 
 	.back {
 		margin-top: 4rem;
+	}
+
+	/* Beside the text, level with the article's last line, so it covers neither the text nor the footer */
+	.back-to-top {
+		--size: 4.4rem;
+		--gap: clamp(0.4rem, 7.5vw - 5.2rem, 2.4rem);
+		display: grid;
+		width: var(--size);
+		margin: calc(-1 * var(--size)) calc(-1 * (var(--size) + var(--gap))) 0 auto;
+	}
+
+	/* Follows the reader once they have scrolled one screen, without JavaScript. Browsers that can't do this keep the
+	   link at the end of the article. */
+	@supports (animation-timeline: scroll()) {
+		.back-to-top {
+			position: sticky;
+			bottom: max(1.6rem, env(safe-area-inset-bottom));
+			visibility: hidden;
+			animation: show linear forwards;
+			animation-timeline: scroll(root);
+			animation-range: 100vh 101vh;
+		}
+	}
+
+	@keyframes show {
+		from,
+		to {
+			visibility: visible;
+		}
+	}
+
+	/* Only while using the link, so the browser's Back and other links still jump. Chromium moves focus to <main> before
+	   it scrolls, the others after. global.pcss turns this off for reduced motion. */
+	:global(html:has(.back-to-top:focus, main:target:focus .back-to-top)) {
+		scroll-behavior: smooth;
 	}
 </style>

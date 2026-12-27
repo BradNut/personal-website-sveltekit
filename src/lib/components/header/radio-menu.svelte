@@ -27,7 +27,7 @@
 
 <!-- A header icon button that opens a menu to pick exactly one option from -->
 <DropdownMenu.Root bind:open>
-	<DropdownMenu.Trigger class="header-icon-button radio-menu-trigger" aria-label={`${name}: ${current}`}>
+	<DropdownMenu.Trigger class="icon-button radio-menu-trigger" aria-label={`${name}: ${current}`}>
 		{@render trigger()}
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Portal>
@@ -50,7 +50,7 @@
 </DropdownMenu.Root>
 
 <style lang="postcss">
-	/* The look comes from .header-icon-button; an open menu keeps the hover color */
+	/* The look comes from .icon-button; an open menu keeps the hover color */
 	:global(.radio-menu-trigger[data-state="open"]) {
 		color: var(--accentStroke);
 		border-color: var(--accentStroke);
