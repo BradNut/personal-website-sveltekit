@@ -62,6 +62,12 @@ const makeWallabagResponse = () => ({
 // The cached value is the full sorted article list; pages are sliced from it
 const makeCachedResponse = () => ({ articles: [] });
 
+/** Answers the login, then one page of entries. */
+const mockEntries = (entriesJson: unknown) => {
+  const pageResponse = { ok: true, headers: { get: () => null }, json: async () => entriesJson };
+  globalThis.fetch = vi.fn().mockResolvedValueOnce(authOk()).mockResolvedValueOnce(pageResponse);
+};
+
 const originalFetch: typeof globalThis.fetch = globalThis.fetch;
 
 beforeEach(async () => {
@@ -220,8 +226,7 @@ describe('fetchArticles', () => {
     redisGet.mockResolvedValueOnce(null);
     const wallabagResponse = makeWallabagResponse();
     const entriesJson = { ...wallabagResponse, _embedded: { items: [null, ...wallabagResponse._embedded.items] } };
-    const pageResponse = { ok: true, headers: { get: () => null }, json: async () => entriesJson };
-    globalThis.fetch = vi.fn().mockResolvedValueOnce(authOk()).mockResolvedValueOnce(pageResponse);
+    mockEntries(entriesJson);
 
     const result = await fetchArticles({ page: '1', limit: '10' });
 
@@ -233,8 +238,7 @@ describe('fetchArticles', () => {
       redisGet.mockResolvedValueOnce(null);
       const entriesJson = makeWallabagResponse();
       entriesJson._embedded.items[0].url = url;
-      const pageResponse = { ok: true, headers: { get: () => null }, json: async () => entriesJson };
-      globalThis.fetch = vi.fn().mockResolvedValueOnce(authOk()).mockResolvedValueOnce(pageResponse);
+      mockEntries(entriesJson);
 
       const result = await fetchArticles({ page: '1', limit: '10' });
 
@@ -257,8 +261,7 @@ describe('fetchArticles', () => {
       const wallabagResponse = makeWallabagResponse();
       const [article] = wallabagResponse._embedded.items;
       const entriesJson = { ...wallabagResponse, _embedded: { items: [{ ...article, title: 'Bad link', url }, article] } };
-      const pageResponse = { ok: true, headers: { get: () => null }, json: async () => entriesJson };
-      globalThis.fetch = vi.fn().mockResolvedValueOnce(authOk()).mockResolvedValueOnce(pageResponse);
+      mockEntries(entriesJson);
 
       const result = await fetchArticles({ page: '1', limit: '10' });
 
