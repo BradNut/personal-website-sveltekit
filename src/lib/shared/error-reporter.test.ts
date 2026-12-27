@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { reportError } from './error-reporter';
 
-const event = { url: new URL('https://example.com/missing') };
+const event = { url: new URL('https://example.com/writing/a-post'), route: { id: '/writing/[slug]' } };
 
 describe('reportError', () => {
   it('stays silent for expected 4xx errors', () => {
@@ -21,9 +21,18 @@ describe('reportError', () => {
     const result = reportError({ error, event, status: 500, capture });
 
     expect(capture).toHaveBeenCalledOnce();
-    expect(capture).toHaveBeenCalledWith(error, { extra: { event, errorId: result.errorId, status: 500 } });
+    expect(capture).toHaveBeenCalledWith(error, { extra: { route: '/writing/[slug]', errorId: result.errorId, status: 500 } });
     expect(result.message).toBe('Whoops!');
     expect(result.errorId).toEqual(expect.any(String));
+  });
+
+  it('reports a null route when no route matched', () => {
+    const capture = vi.fn();
+    const error = new Error('boom');
+
+    const { errorId } = reportError({ error, event: { route: { id: null } }, status: 500, capture });
+
+    expect(capture).toHaveBeenCalledWith(error, { extra: { route: null, errorId, status: 500 } });
   });
 
   it('stays silent when the error carries an expected 4xx status and the passed status says 5xx', () => {
@@ -68,7 +77,7 @@ describe('reportError', () => {
     const result = reportError({ error: 'just a string', event, status: 500, capture });
 
     expect(capture).toHaveBeenCalledWith('just a string', {
-      extra: { event, errorId: result.errorId, status: 500 },
+      extra: { route: '/writing/[slug]', errorId: result.errorId, status: 500 },
     });
   });
 

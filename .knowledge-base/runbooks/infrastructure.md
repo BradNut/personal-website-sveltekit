@@ -101,6 +101,12 @@ Scrape selectors: `src/routes/api/bandcamp/albums/+server.ts`.
 - Verify `PUBLIC_SENTRY_URL` (browser) and `SENTRY_BACKEND_URL` (server) both set
 - Verify `SENTRY_AUTH_TOKEN` set for source map uploads during build
 
+### What an error report contains
+
+- `src/lib/constants/sentry-data-collection.ts` — `SENTRY_DATA_COLLECTION`, shared by `src/hooks.client.ts`, `src/hooks.server.ts` and `instrument.mjs`. Turns off IP addresses, cookies, headers and bodies, which the SDK collects by default. URL query parameters are still collected.
+- `src/lib/shared/error-reporter.ts` — `reportError()` adds the route, status and error ID as extra data, never the request event.
+- The privacy page (`src/routes/privacy/+page.svelte`) describes this to visitors; update it with any change here.
+
 ### Reportable Error Policy & Backup Crawler Filtering
 
 App-owned policy (primary layer, enforced in code):
