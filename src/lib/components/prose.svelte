@@ -80,6 +80,100 @@
 			tab-size: 2;
 		}
 
+		/*
+		 * Math: MathML written at build time by Temml. The rules about its .tml- and .wbk- classes come from
+		 * temml/dist/Temml-Local.css; only the ones common formulas need are here (docs/writing.md).
+		 * mdsvex writes .math-inline, and vite.config.ts .math-scroll.
+		 */
+		& :global(math) {
+			/* The math fonts that come with Windows and Apple devices, one often installed on Linux, then ours (typeography.pcss). Not Noto Sans Math:
+			   some Linux systems have a version that can't stretch brackets and roots. */
+			font-family: "Cambria Math", "STIX Two Math", "STIXTwoMath-Regular", "Latin Modern Math", "Fira Math", math;
+			font-style: normal;
+			font-weight: normal;
+			letter-spacing: normal;
+			line-height: normal;
+		}
+
+		/* Its height in a line is a little less than it looks, so small fractions and Firefox's taller boxes
+		   don't push the lines apart */
+		& :global(.math-inline) {
+			display: inline-block;
+			margin-block: -0.3em;
+			line-height: 1;
+		}
+
+		& :global(.math-scroll) {
+			/* Room for tall symbols, so the block never scrolls up and down */
+			padding-block: 1rem;
+			overflow-x: auto;
+			color: var(--bodyCopyColor);
+			font-size: 1.1em;
+		}
+
+		/* Firefox and WebKit ignore Temml's inline "block math" */
+		& :global(math.tml-display) {
+			display: block;
+		}
+
+		/* Lines of a multi-line formula: aligned at the &, with room between them */
+		& :global(.tml-right) {
+			text-align: right;
+		}
+
+		& :global(.tml-left) {
+			text-align: left;
+		}
+
+		/* Chromium only: it ignores right and left here, and WebKit misplaces the -webkit- values */
+		@supports (not (-webkit-backdrop-filter: blur(1px))) and (not (-moz-appearance: none)) {
+			& :global(.tml-right) {
+				text-align: -webkit-right;
+			}
+
+			& :global(.tml-left) {
+				text-align: -webkit-left;
+			}
+		}
+
+		& :global(.tml-jot > mtr > mtd) {
+			padding-block: 0.7ex;
+		}
+
+		/* Not Firefox, which does this itself: room between a slanted letter and its exponent */
+		@supports (not (-moz-appearance: none)) {
+			& :global(.tml-sml-pad) {
+				padding-left: 0.05em;
+			}
+
+			& :global(.tml-med-pad) {
+				padding-left: 0.1em;
+			}
+
+			& :global(.tml-lrg-pad) {
+				padding-left: 0.15em;
+			}
+		}
+
+		/* WebKit only: it draws accents, such as \hat, too high */
+		@supports (-webkit-backdrop-filter: blur(1px)) {
+			& :global(.wbk-acc) {
+				transform: translate(0, 0.431em);
+			}
+
+			& :global(.wbk-sml-acc) {
+				transform: translate(0.07em, 0.431em);
+			}
+
+			& :global(.wbk-med-acc) {
+				transform: translate(0.14em, 0.431em);
+			}
+
+			& :global(.wbk-lrg-acc) {
+				transform: translate(0.21em, 0.431em);
+			}
+		}
+
 		& :global(.twinkleplop-title),
 		& :global(.twinkleplop-caption),
 		& :global(figcaption) {

@@ -6,6 +6,8 @@ const OLDER_NOTE = { title: 'Fixture older note', path: '/writing/older-note' } 
 
 export const WRITING_FIXTURES = {
   postWithEverything: POST_WITH_EVERYTHING,
+  /** Text only: no code, images or math. */
+  plainPost: PLAIN_POST,
   recentNote: RECENT_NOTE,
   posts: [POST_WITH_EVERYTHING, PLAIN_POST],
   notes: [RECENT_NOTE, OLDER_NOTE],

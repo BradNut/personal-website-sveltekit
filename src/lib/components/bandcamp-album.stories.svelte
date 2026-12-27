@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from "@storybook/addon-svelte-csf";
+  import { defineMeta } from "@storybook/sveltekit";
   import type { Album } from "#lib/types/album.ts";
   import BandcampAlbum from "./bandcamp-album.svelte";
 

@@ -100,10 +100,10 @@
 			{@render icon()}
 		</svg>
 	{:else if type === "icon" && icon}
-		{@const Icon = icon}
+		{const Icon = $derived(icon)}
 		<Icon {size} strokeWidth={2} aria-hidden="true" />
 	{:else}
-		{@const Icon = ExternalLink}
+		{const Icon = $derived(ExternalLink)}
 		<Icon {size} strokeWidth={2} aria-hidden="true" />
 	{/if}
 {/snippet}

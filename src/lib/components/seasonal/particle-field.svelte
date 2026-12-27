@@ -150,7 +150,7 @@
 	});
 </script>
 
-<canvas bind:this={canvas} class="particle-field" class:running data-effect={name} aria-hidden="true"></canvas>
+<canvas bind:this={canvas} class={["particle-field", { running }]} data-effect={name} aria-hidden="true"></canvas>
 
 <style lang="postcss">
 	.particle-field {

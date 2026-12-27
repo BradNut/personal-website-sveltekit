@@ -15,7 +15,9 @@ Start: `pnpm start`, which runs `varlock run -- node build/index.js` (adapter-no
 
 ## Required Env Before Deploy
 
-`ORIGIN` (optional in `.env.schema` so dev can omit it, but set it in production), `PUBLIC_SITE_URL`, `WALLABAG_*`, `REDIS_URI`, `USE_REDIS_CACHE=true`.
+`ORIGIN` (optional in `.env.schema` so dev can omit it, but set it in production), `PUBLIC_SITE_URL`, `WALLABAG_*`, `REDIS_URI`, `USE_REDIS_CACHE=true`, `ENVIRONMENT=production`, `OG_IMAGE_SECRET`.
+
+Varlock insists on `OG_IMAGE_SECRET` only when `ENVIRONMENT=production`. Without either, the server signs social image URLs with a random key, so shared ones stop working at each restart.
 
 Full list: [environment-config.md](./environment-config.md).
 

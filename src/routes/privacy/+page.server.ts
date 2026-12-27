@@ -1,7 +1,7 @@
-import { buildPageMetaTags } from '#lib/shared/page-meta.ts';
-import type { PageLoad } from './$types';
+import { buildPageMetaTags } from '#lib/server/page-meta.ts';
+import type { PageServerLoad } from './$types';
 
-export const load: PageLoad = async ({ url }) => {
+export const load: PageServerLoad = async ({ url }) => {
   const metaTags = buildPageMetaTags({
     url,
     title: 'Privacy Blog',

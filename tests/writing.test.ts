@@ -1,9 +1,20 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+import { colorOf } from './helpers/computed-style.ts';
 import { ACTIVE_CLASS, expectOnlyCurrentHeaderLink, FOOTER_NAV, HEADER_NAV, registerLayoutNavTests } from './helpers/layout-nav-tests.ts';
 import { WRITING_FIXTURES } from './helpers/writing-fixtures.ts';
 
-const { postWithEverything, recentNote, posts, notes, newestFirst, draft, sharedTag, draftOnlyTag } = WRITING_FIXTURES;
+const { postWithEverything, plainPost, recentNote, posts, notes, newestFirst, draft, sharedTag, draftOnlyTag } = WRITING_FIXTURES;
 const titlesOf = (pieces: readonly { title: string }[]) => pieces.map(({ title }) => title);
+
+/** The page fits its width, while `block` is wider than its box and scrolls with the arrow keys. */
+async function expectOnlyBlockScrolls(page: Page, block: Locator) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  expect(await block.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  await block.focus();
+  await expect(block).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => block.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+}
 
 test.describe('Writing list', () => {
   registerLayoutNavTests({ path: '/writing', activeLink: 'Writing', hoverLink: 'Portfolio' });
@@ -88,6 +99,13 @@ test.describe('A piece of writing', () => {
     const image = await page.locator('meta[property="og:image"]').getAttribute('content');
     expect(new URL(image ?? '').searchParams.get('page')).toBe(postWithEverything.title);
 
+    const signed = new URL(image ?? '');
+    const rendered = await page.request.get(signed.href);
+    expect(rendered.status()).toBe(200);
+    expect(rendered.headers()['content-type']).toBe('image/png');
+    signed.searchParams.set('page', 'Something official');
+    expect((await page.request.get(signed.href)).status()).toBe(404);
+
     await page.goto(recentNote.path);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'This opening text describes the note.');
   });
@@ -130,14 +148,113 @@ test.describe('A piece of writing', () => {
   test('on a phone, long code scrolls inside its block, by keyboard too, and the page does not', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+    await expectOnlyBlockScrolls(page, page.locator('pre').first());
+  });
 
-    const code = page.locator('pre').first();
-    expect(await code.evaluate((pre) => pre.scrollWidth > pre.clientWidth)).toBe(true);
-    await code.focus();
-    await expect(code).toBeFocused();
-    await page.keyboard.press('ArrowRight');
-    await expect.poll(() => code.evaluate((pre) => pre.scrollLeft)).toBeGreaterThan(0);
+  test('lines up a multi-line formula at its equals signs', async ({ page }) => {
+    await page.goto(postWithEverything.path);
+    const rows = await page
+      .locator('.prose mtr')
+      .filter({ has: page.locator('mtd:nth-child(2)') })
+      .evaluateAll((rows) =>
+        rows.map((row) => {
+          const [left, right] = [...row.children].map((cell) => cell.firstElementChild ?? cell);
+          return { leftEnds: left.getBoundingClientRect().right, rightStarts: right.getBoundingClientRect().left };
+        }),
+      );
+    expect(rows).toHaveLength(2);
+    expect(Math.abs(rows[0].leftEnds - rows[1].leftEnds)).toBeLessThan(1);
+    expect(Math.abs(rows[0].rightStarts - rows[1].rightStarts)).toBeLessThan(1);
+  });
+
+  test('keeps the line spacing of a paragraph with inline math', async ({ page }) => {
+    await page.goto(postWithEverything.path);
+    const paragraph = page.locator('.prose > p', { hasText: 'Inline math' });
+    await expect(paragraph.locator('math')).toHaveCount(5);
+    const { height, lineHeight } = await paragraph.evaluate((p) => ({
+      height: p.getBoundingClientRect().height,
+      lineHeight: Number.parseFloat(getComputedStyle(p).lineHeight),
+    }));
+    const lines = Math.round(height / lineHeight);
+    expect(lines).toBeGreaterThan(1);
+    expect(Math.abs(height - lines * lineHeight)).toBeLessThan(2);
+  });
+
+  test('keeps accents close to their letter', async ({ page }) => {
+    await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+    const { accentTop, letterTop, size } = await page
+      .locator('.prose mover')
+      .first()
+      .evaluate((accented) => {
+        const [letter, accent] = accented.children;
+        return {
+          accentTop: accent.getBoundingClientRect().top,
+          letterTop: letter.getBoundingClientRect().top,
+          size: Number.parseFloat(getComputedStyle(accented).fontSize),
+        };
+      });
+    expect(letterTop - accentTop).toBeLessThan(size * 0.5);
+  });
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`gives formulas the color of the text around them in the ${colorScheme} scheme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(postWithEverything.path);
+      const textColor = await colorOf(page.locator('.prose > p').first());
+      const formulas = page.locator('.prose math');
+      const colors = await formulas.evaluateAll((all) => all.map((formula) => getComputedStyle(formula).color));
+      expect(new Set(colors)).toEqual(new Set([textColor]));
+    });
+  }
+
+  test('downloads no math font for a piece without math', async ({ page }) => {
+    const fonts: string[] = [];
+    page.on('request', (request) => {
+      if (/math.*\.woff2/i.test(request.url())) fonts.push(request.url());
+    });
+    await page.goto(plainPost.path, { waitUntil: 'networkidle' });
+    await expect(page.locator('.prose')).toBeVisible();
+    expect(fonts).toEqual([]);
+  });
+
+  test('has a math font for devices without one', async ({ page }) => {
+    await page.goto(plainPost.path, { waitUntil: 'networkidle' });
+    // Asked for by name, since a device with its own math font never downloads it
+    const loaded = await page.evaluate(async () => (await document.fonts.load('16px "Fira Math"')).map(({ status }) => status));
+    expect(loaded).toEqual(['loaded']);
+  });
+
+  test('stretches brackets around tall math', async ({ page }) => {
+    await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+    const binomial = page.locator('.prose mrow', { has: page.locator('> mfrac[linethickness="0px"]') }).last();
+    const { bracket, content } = await binomial.evaluate((row) => ({
+      bracket: row.querySelector('mo')?.getBoundingClientRect().height ?? 0,
+      content: row.querySelector('mfrac')?.getBoundingClientRect().height ?? Number.POSITIVE_INFINITY,
+    }));
+    expect(bracket).toBeGreaterThan(content * 0.8);
+  });
+
+  test('on a phone, a long formula scrolls inside its block, by keyboard too, and the page does not', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+    const formula = page.locator('.prose [tabindex="0"]', { has: page.locator('math') }).last();
+    // Its start is in view, not cut off by centering
+    const startOffset = await formula.evaluate(
+      (block) => (block.querySelector('mo')?.getBoundingClientRect().left ?? 0) - block.getBoundingClientRect().left,
+    );
+    expect(startOffset).toBeGreaterThanOrEqual(0);
+    await expectOnlyBlockScrolls(page, formula);
+  });
+});
+
+test.describe('Math without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('is MathML, which screen readers can read', async ({ page }) => {
+    await page.goto(postWithEverything.path);
+    const formulas = page.locator('.prose').getByRole('math');
+    await expect(formulas).toHaveCount(7);
+    await expect(formulas.filter({ has: page.locator('mfrac') }).first()).toBeVisible();
   });
 });
 

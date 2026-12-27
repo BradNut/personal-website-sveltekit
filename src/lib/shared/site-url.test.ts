@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveCurrentPageUrl, resolveOgEndpointUrl, resolveSitemapUrl, resolveSiteUrl } from './site-url.js';
+import { resolveCurrentPageUrl, resolveSitemapUrl, resolveSiteUrl } from './site-url.js';
 
 describe('site URL resolution', () => {
   it('uses configured public site URL for prerender origins', () => {
@@ -31,15 +31,6 @@ describe('site URL resolution', () => {
     });
 
     expect(resolved).toBe('https://bradleyshellnut.com/articles/2');
-  });
-
-  it('resolves OG endpoint URLs against the public site URL', () => {
-    const url = new URL('http://prerender.internal/about');
-    const options = { publicSiteUrl: 'https://bradleyshellnut.com' };
-
-    expect(resolveOgEndpointUrl(url, { header: 'About | bradleyshellnut.com', page: 'About Bradley Shellnut' }, options)).toBe(
-      'https://bradleyshellnut.com/og?header=About+%7C+bradleyshellnut.com&page=About+Bradley+Shellnut',
-    );
   });
 
   it('resolves sitemap URLs against the configured public site URL', () => {
