@@ -1,7 +1,9 @@
+import { error } from '@sveltejs/kit';
 import faviconPng from '#lib/assets/images/b_shell_nut_favicon.png';
 import SocialImageCard from '#lib/components/social-image-card.svelte';
 import { SOCIAL_IMAGE_CACHE_SIZE, SOCIAL_IMAGE_MAX_LENGTHS } from '#lib/constants/social-image.ts';
 import { componentToPng } from '#lib/render-image.ts';
+import { hasValidOgSignature } from '#lib/server/og-image-url.ts';
 import { resolveSiteUrl } from '#lib/shared/site-url.ts';
 import { read } from '$app/server';
 
@@ -47,6 +49,9 @@ const renderedImages = new Map<string, Promise<RenderedImage>>();
 
 /** @type {import('./$types').RequestHandler} */
 export async function GET({ url }) {
+  // Checked before anything else, so nobody can have the site render a card of their own
+  if (!hasValidOgSignature(url.searchParams)) error(404, 'Not found');
+
   const text = {
     header: readField(url.searchParams, 'header'),
     page: readField(url.searchParams, 'page'),
@@ -68,9 +73,9 @@ export async function GET({ url }) {
   try {
     const { png, headers } = await rendering;
     return new Response(png, { headers });
-  } catch (error) {
+  } catch (cause) {
     // Forget the failure so the next request tries again; SvelteKit answers 500 and reports it (`handleError`)
     if (renderedImages.get(key) === rendering) renderedImages.delete(key);
-    throw error;
+    throw cause;
   }
 }

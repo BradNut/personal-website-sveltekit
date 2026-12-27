@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { type OgImageFields, resolveOgImageUrl } from '#lib/server/og-image-url.ts';
 
 const componentToPngMock = vi.fn();
 
@@ -16,12 +17,13 @@ vi.mock('$app/server', () => ({
 
 import { GET } from './+server.js';
 
-function makeEvent(params: Record<string, string> = {}): Parameters<typeof GET>[0] {
-  const url = new URL('http://localhost/og'); // NOSONAR - localhost test fixture
-  for (const [k, v] of Object.entries(params)) {
-    url.searchParams.set(k, v);
-  }
+function eventFor(url: URL) {
   return { url } as Parameters<typeof GET>[0];
+}
+
+/** A request for a card the way the meta tags link to it. */
+function makeEvent(fields: Partial<OgImageFields> = {}) {
+  return eventFor(new URL(resolveOgImageUrl(new URL('http://localhost/'), fields as OgImageFields))); // NOSONAR - localhost test fixture
 }
 
 beforeEach(() => {
@@ -177,5 +179,36 @@ describe('GET /og', () => {
     }
 
     expect(componentToPngMock).toHaveBeenCalledTimes(2);
+  });
+
+  describe('requests the site did not sign', () => {
+    const fields = { header: 'Official news', page: 'Page', content: 'Content' };
+
+    function tampered(change: (params: URLSearchParams) => void) {
+      const { url } = makeEvent(fields);
+      change(url.searchParams);
+      return eventFor(url);
+    }
+
+    it.each([
+      ['unsigned', () => tampered((params) => params.delete('signature'))],
+      ['tampered', () => tampered((params) => params.set('header', 'Fake news'))],
+      ['wrong-secret', () => eventFor(new URL(resolveOgImageUrl(new URL('http://localhost/'), fields, { secret: 'not-the-secret' })))],
+    ])('answers 404 to an %s request without rendering', async (_, makeRequest) => {
+      componentToPngMock.mockResolvedValue(new Response('png'));
+
+      await expect(GET(makeRequest())).rejects.toMatchObject({ status: 404 });
+      expect(componentToPngMock).not.toHaveBeenCalled();
+    });
+
+    it('answers 404 to a tampered request that only differs past the cut, even when the card is cached', async () => {
+      componentToPngMock.mockResolvedValue(new Response('png'));
+      const event = makeEvent({ header: 'h'.repeat(70) });
+      await GET(event);
+
+      event.url.searchParams.set('header', 'h'.repeat(80));
+
+      await expect(GET(event)).rejects.toMatchObject({ status: 404 });
+    });
   });
 });
