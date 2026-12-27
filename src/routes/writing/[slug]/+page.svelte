@@ -41,7 +41,8 @@
 		/* The text column; markdown/image.svelte sizes images by it */
 		width: 70rem;
 		max-width: 100%;
-		/* On narrow screens the margin beside <main> (7.5vw) is too small for the back-to-top link, so the text makes room */
+		/* The back-to-top link needs 5.6rem beside the text: its 4.4rem, 0.4rem before it and 0.8rem after. The margin
+		   beside <main> (7.5vw, from its 85vw max-width in +layout.svelte) is less on narrow screens, so the text makes room. */
 		padding-right: max(0rem, 5.6rem - 7.5vw);
 	}
 
@@ -71,7 +72,9 @@
 
 	/* Beside the text, level with the article's last line, so it covers neither the text nor the footer */
 	.back-to-top {
+		/* The minimum of .icon-button in global.pcss */
 		--size: 4.4rem;
+		/* Grows with the margin, keeping 0.8rem to the window's edge */
 		--gap: clamp(0.4rem, 7.5vw - 5.2rem, 2.4rem);
 		display: grid;
 		width: var(--size);
@@ -91,6 +94,7 @@
 		}
 	}
 
+	/* The same at both ends: visible from the range's start on, with no fade */
 	@keyframes show {
 		from,
 		to {
