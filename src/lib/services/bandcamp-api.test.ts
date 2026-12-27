@@ -25,11 +25,8 @@ const redisGet = fake.commands.get;
 const redisTtl = fake.commands.ttl;
 const redisSetWithExpiry = fake.commands.set;
 
-vi.mock('#lib/util/retry.ts', () => ({
-  retryWithBackoff: (fn: () => Promise<unknown>) => fn(),
-}));
-
-import { fetchAlbums } from './bandcamp-api';
+// The service keeps module-level state (shared scrape, cool-down), so load a fresh copy per test.
+let fetchAlbums: typeof import('./bandcamp-api').fetchAlbums;
 
 const makeAlbum = () => ({
   url: 'https://bandcamp.com/album/123',
@@ -55,8 +52,19 @@ const collectionItem = ({ url, artwork, title, artist }: TestAlbum) => `
 const pageResponse = (html: string, status = 200) => new Response(html, { status });
 const collectionWith = (...albums: TestAlbum[]) => pageResponse(collectionPage(...albums.map(collectionItem)));
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.resetAllMocks();
+  vi.resetModules();
+  ({ fetchAlbums } = await import('./bandcamp-api'));
+  vi.useFakeTimers();
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe('fetchAlbums', () => {
@@ -118,9 +126,9 @@ describe('fetchAlbums', () => {
 
   it('returns empty albums with no-cache when Bandcamp answers with an error status', async () => {
     redisGet.mockResolvedValueOnce(null);
-    fetchMock.mockResolvedValueOnce(pageResponse('Not found', 404));
+    fetchMock.mockImplementation(async () => pageResponse('Not found', 404));
 
-    const result = await fetchAlbums();
+    const { value: result } = await timed(fetchAlbums());
 
     expect(result.albums).toEqual([]);
     expect(result.cacheControl).toBe('no-cache');
@@ -129,25 +137,116 @@ describe('fetchAlbums', () => {
 
   it('returns empty albums with no-cache when scrape throws', async () => {
     redisGet.mockResolvedValueOnce(null);
-    fetchMock.mockRejectedValueOnce(new Error('network down'));
+    fetchMock.mockRejectedValue(new Error('network down'));
 
-    const result = await fetchAlbums();
+    const { value: result } = await timed(fetchAlbums());
 
     expect(result.albums).toEqual([]);
     expect(result.cacheControl).toBe('no-cache');
   });
 });
 
-describe('fetchAlbums — Redis unavailable', () => {
+describe('fetchAlbums — Bandcamp slow or failing', () => {
   beforeEach(() => {
-    vi.useFakeTimers();
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    redisGet.mockResolvedValue(null);
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
+  it('shares one scrape between concurrent cache misses', async () => {
+    fetchMock.mockImplementation(async () => collectionWith(makeAlbum()));
+
+    const results = await Promise.all([fetchAlbums(), fetchAlbums(), fetchAlbums()]);
+
+    for (const result of results) expect(result).toEqual({ albums: [makeAlbum()], cacheControl: 'max-age=43200' });
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 
+  it('serves an empty collection without contacting Bandcamp for 5 minutes after a failed scrape, then scrapes again', async () => {
+    fetchMock.mockRejectedValue(new Error('network down'));
+    await timed(fetchAlbums());
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(async () => collectionWith(makeAlbum()));
+
+    await vi.advanceTimersByTimeAsync(4 * 60 * 1000);
+    const duringCooldown = await fetchAlbums();
+    expect(duringCooldown).toEqual({ albums: [], cacheControl: 'no-cache' });
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(60 * 1000);
+    const afterCooldown = await fetchAlbums();
+    expect(afterCooldown).toEqual({ albums: [makeAlbum()], cacheControl: 'max-age=43200' });
+    expect(redisSetWithExpiry).toHaveBeenCalledOnce();
+  });
+
+  describe('total time bound', () => {
+    const TOTAL_BOUND_MS = 10_000;
+
+    /** A server that accepts the request but stays silent until the caller gives up. */
+    const neverAnswers = (_url: URL, { signal }: RequestInit) =>
+      new Promise<Response>((_, reject) => {
+        const abort = () => reject(signal?.reason);
+        if (signal?.aborted) abort();
+        signal?.addEventListener('abort', abort);
+      });
+
+    beforeEach(() => {
+      // Vitest's fake clock doesn't drive the native AbortSignal.timeout
+      vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+        const controller = new AbortController();
+        setTimeout(() => controller.abort(new DOMException('The operation was aborted due to timeout', 'TimeoutError')), ms);
+        return controller.signal;
+      });
+    });
+
+    async function resultAtBound() {
+      const settled = vi.fn();
+      fetchAlbums().then(settled);
+      await vi.advanceTimersByTimeAsync(TOTAL_BOUND_MS);
+      return settled;
+    }
+
+    it('gives up within the bound when Bandcamp never answers, then cools down', async () => {
+      fetchMock.mockImplementation(neverAnswers);
+
+      expect(await resultAtBound()).toHaveBeenCalledWith({ albums: [], cacheControl: 'no-cache' });
+      expect(fetchMock).toHaveBeenCalledOnce();
+
+      expect(await fetchAlbums()).toEqual({ albums: [], cacheControl: 'no-cache' });
+      expect(fetchMock).toHaveBeenCalledOnce();
+    });
+
+    it('counts slow failed attempts and the backoff between them toward the bound', async () => {
+      // Fails at 4.5 s, retries at 5 s, fails at 9.5 s: the bound passes during the 1 s backoff
+      fetchMock.mockImplementation(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 4_500));
+        return pageResponse('Unavailable', 503);
+      });
+
+      expect(await resultAtBound()).toHaveBeenCalledWith({ albums: [], cacheControl: 'no-cache' });
+      await vi.runAllTimersAsync();
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('still retries a quick failure', async () => {
+      fetchMock.mockRejectedValueOnce(new Error('connection reset')).mockResolvedValueOnce(collectionWith(makeAlbum()));
+
+      const { value } = await timed(fetchAlbums());
+
+      expect(value.albums).toEqual([makeAlbum()]);
+    });
+  });
+
+  it('still serves cached albums during the cool-down', async () => {
+    fetchMock.mockRejectedValue(new Error('network down'));
+    await timed(fetchAlbums());
+
+    redisGet.mockResolvedValueOnce(JSON.stringify([makeAlbum()]));
+    redisTtl.mockResolvedValueOnce(60);
+
+    expect(await fetchAlbums()).toEqual({ albums: [makeAlbum()], cacheControl: 'max-age=60' });
+  });
+});
+
+describe('fetchAlbums — Redis unavailable', () => {
   for (const [failure, command] of Object.entries(cacheFailures)) {
     it(`scrapes fresh albums within a second when the cache read ${failure}`, async () => {
       redisGet.mockImplementation(command);
