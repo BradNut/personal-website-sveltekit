@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { colorOf } from './helpers/computed-style.ts';
+import { expectWcagAA } from './helpers/axe.ts';
+import { colorOf, resolveColor } from './helpers/computed-style.ts';
 import { ACTIVE_CLASS, expectOnlyCurrentHeaderLink, FOOTER_NAV, HEADER_NAV, registerLayoutNavTests } from './helpers/layout-nav-tests.ts';
 import { WRITING_FIXTURES } from './helpers/writing-fixtures.ts';
 
@@ -372,6 +373,217 @@ test.describe('Reading progress without JavaScript', () => {
     await expect.poll(() => filledShare(page)).toBe(0);
     await scrollToText(page, 'end');
     await expect.poll(() => filledShare(page)).toBeGreaterThan(0.99);
+  });
+});
+
+const backToTop = (page: Page) => page.getByRole('link', { name: 'Back to top' });
+const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
+
+/** Scrolls at once, whatever the page's own scroll behavior, to a number of window heights from the top. */
+async function scrollToScreens(page: Page, screens: number) {
+  await page.evaluate((count) => window.scrollTo({ top: count * window.innerHeight, behavior: 'instant' }), screens);
+}
+
+/** The main content starts at the top of the window and has focus. */
+async function expectAtTop(page: Page) {
+  await expect.poll(() => page.locator('main').evaluate((main) => Math.abs(main.getBoundingClientRect().top))).toBeLessThan(2);
+  await expect(page.locator('main')).toBeFocused();
+  await expect(backToTop(page)).toBeHidden();
+}
+
+/** Uses the link from two screens down and returns the scroll positions seen strictly between there and the top. */
+async function positionsOnTheWayUp(page: Page) {
+  await scrollToScreens(page, 2);
+  const start = await scrollY(page);
+  await expect(backToTop(page)).toBeVisible();
+  await page.evaluate(() => {
+    const positions: number[] = [];
+    Object.assign(window, { scrollPositions: positions });
+    window.addEventListener('scroll', () => positions.push(window.scrollY));
+  });
+  await backToTop(page).click();
+  await expectAtTop(page);
+  const end = await scrollY(page);
+  const positions = await page.evaluate(() => (window as unknown as { scrollPositions: number[] }).scrollPositions);
+  return positions.filter((y) => y < start - 10 && y > end + 10);
+}
+
+/** Safari's Tab skips links unless Option is held. */
+const tabKey = (browserName: string) => (browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+
+async function expectTabContinuesFromTop(page: Page, browserName: string) {
+  await page.keyboard.press(tabKey(browserName));
+  await expect(page.locator('article header').getByRole('link').first()).toBeFocused();
+}
+
+test.describe('Back to top', () => {
+  test('appears after a screen of scrolling and hides again at the top', async ({ page }) => {
+    await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+    await expect(backToTop(page)).toBeHidden();
+    await scrollToScreens(page, 0.9);
+    await expect(backToTop(page)).toBeHidden();
+
+    await scrollToScreens(page, 1.1);
+    await expect(backToTop(page)).toBeInViewport({ ratio: 1 });
+    await scrollToScreens(page, 0);
+    await expect(backToTop(page)).toBeHidden();
+  });
+
+  test('is on Notes too', async ({ page }) => {
+    // Low enough for the fixture Note to be more than two screens long
+    await page.setViewportSize({ width: 360, height: 240 });
+    await page.goto(recentNote.path, { waitUntil: 'networkidle' });
+    await expect(backToTop(page)).toBeHidden();
+    await scrollToScreens(page, 1.1);
+    await expect(backToTop(page)).toBeInViewport({ ratio: 1 });
+  });
+
+  for (const { screen, width, visibleWords } of [
+    { screen: 'phone', width: 360, visibleWords: 'top' },
+    { screen: 'wide screen', width: 1280, visibleWords: 'Back to top' },
+  ]) {
+    test(`on a ${screen} it reads "${visibleWords}", and is named "Back to top"`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+      await scrollToScreens(page, 1.1);
+      await expect(backToTop(page)).toHaveAccessibleName(/^back to top$/i);
+      const prefix = await backToTop(page).getByText('Back to', { exact: true }).boundingBox();
+      expect((prefix?.width ?? 0) > 1).toBe(visibleWords === 'Back to top');
+    });
+  }
+
+  for (const { length, height, scrolls } of [
+    { length: 'too short to scroll', height: 2000, scrolls: false },
+    { length: 'that scrolls less than a screen', height: 500, scrolls: true },
+  ]) {
+    test(`never shows on a Post ${length}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height });
+      await page.goto(plainPost.path, { waitUntil: 'networkidle' });
+      await scrollToScreens(page, 5);
+      expect((await scrollY(page)) > 0).toBe(scrolls);
+      await expect(backToTop(page)).toBeHidden();
+    });
+  }
+
+  test('while hidden, Tab skips it', async ({ page, browserName }) => {
+    await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+    const lastLink = page.getByRole('link', { name: 'All writing' });
+    await lastLink.evaluate((link) => link.focus({ preventScroll: true }));
+    await expect(backToTop(page)).toBeHidden();
+    await page.keyboard.press(tabKey(browserName));
+    await expect(page.locator('footer').getByRole('link').first()).toBeFocused();
+  });
+
+  test('a click scrolls smoothly to the top, and Tab continues from there', async ({ page, browserName }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+    // Twice: the second time, the address already ends in the link's hash
+    expect((await positionsOnTheWayUp(page)).length).toBeGreaterThan(2);
+    expect((await positionsOnTheWayUp(page)).length).toBeGreaterThan(2);
+    await expectTabContinuesFromTop(page, browserName);
+  });
+
+  test('the keyboard reaches it, with a visible focus ring, and Enter returns to the top', async ({ page, browserName }) => {
+    await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+    await scrollToScreens(page, 2);
+    await page.getByRole('link', { name: 'All writing' }).focus();
+    await page.keyboard.press(tabKey(browserName));
+    await expect(backToTop(page)).toBeFocused();
+    await expect(backToTop(page)).toHaveCSS('outline-style', 'solid');
+    await expect(backToTop(page)).toHaveCSS('outline-color', await resolveColor(page, '--focusRing'));
+    await page.keyboard.press('Enter');
+    await expectAtTop(page);
+    await expectTabContinuesFromTop(page, browserName);
+  });
+
+  test('with reduced motion, the page jumps', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+    expect(await positionsOnTheWayUp(page)).toEqual([]);
+  });
+
+  test('Back returns to where the reader was, then to the page before', async ({ page }) => {
+    // Full page loads: the view transition after an in-site one ignores clicks until it ends
+    await page.goto('/writing', { waitUntil: 'networkidle' });
+    await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+    await scrollToScreens(page, 2);
+    const before = await scrollY(page);
+    await backToTop(page).click();
+    await expectAtTop(page);
+    await expect(page).toHaveURL(/#main-content$/);
+
+    await page.goBack();
+    await expect.poll(async () => Math.abs((await scrollY(page)) - before)).toBeLessThan(2);
+    await expect(page).toHaveURL(new RegExp(`${postWithEverything.path}$`));
+    await page.goBack();
+    await expect(page).toHaveURL(/\/writing$/);
+  });
+
+  for (const { name, width, height } of [
+    { name: 'on a 360 px phone', width: 360, height: 800 },
+    { name: 'at 200% zoom', width: 640, height: 400 },
+    { name: 'on a tablet', width: 820, height: 1180 },
+    { name: 'on a screen just wide enough for its words', width: 1100, height: 800 },
+    { name: 'on a wide screen', width: 1920, height: 1080 },
+  ]) {
+    test(`never covers text or the footer ${name}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+      const lastScreen = await page.evaluate(() => (document.documentElement.scrollHeight - window.innerHeight) / window.innerHeight);
+      for (const screens of [1.1, (1.1 + lastScreen) / 2, lastScreen]) {
+        await scrollToScreens(page, screens);
+        const box = await backToTop(page).evaluate((link) => {
+          const { left, right, bottom, width, height } = link.getBoundingClientRect();
+          const rest = [...document.querySelectorAll('article > :not(.back-to-top)')];
+          return {
+            width,
+            height,
+            fromText: left - Math.max(...rest.map((element) => element.getBoundingClientRect().right)),
+            fromEdge: document.documentElement.clientWidth - right,
+            fromFooter: (document.querySelector('footer')?.getBoundingClientRect().top ?? 0) - bottom,
+          };
+        });
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.fromText).toBeGreaterThan(0);
+        expect(box.fromEdge).toBeGreaterThanOrEqual(0);
+        expect(box.fromFooter).toBeGreaterThanOrEqual(0);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
+    });
+  }
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`meets WCAG 2.2 AA while shown in the ${colorScheme} scheme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+      await scrollToScreens(page, 1.1);
+      await expect(backToTop(page)).toBeVisible();
+      await expectWcagAA(page);
+    });
+  }
+});
+
+test.describe('Back to top by touch', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 800 } });
+
+  test('a tap returns to the top', async ({ page }) => {
+    await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+    await scrollToScreens(page, 2);
+    await backToTop(page).tap();
+    await expectAtTop(page);
+  });
+});
+
+test.describe('Back to top without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('appears after scrolling and returns to the top', async ({ page }) => {
+    await page.goto(postWithEverything.path);
+    await expect(backToTop(page)).toBeHidden();
+    await scrollToScreens(page, 2);
+    await backToTop(page).click();
+    await expectAtTop(page);
   });
 });
 
