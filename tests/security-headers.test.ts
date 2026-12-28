@@ -8,11 +8,11 @@ const EXPECTED_BASELINE = {
     'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), display-capture=(), accelerometer=(), gyroscope=(), magnetometer=()',
 };
 
-/** One of each kind of response: a page, an API route, a social image, an error page and a Probe Request 404. */
+/** One of each kind of response with a fixed address: a page, an API route, a refused social image, an error page and a Probe Request 404. */
 const RESPONSES = [
   { path: '/about', status: 200 },
   { path: '/healthz', status: 200 },
-  { path: '/og?header=Test&page=About', status: 200 },
+  { path: '/og?header=Unsigned', status: 404 },
   { path: '/this-page-does-not-exist', status: 404 },
   { path: '/wp-login.php', status: 404 },
 ];
@@ -34,6 +34,19 @@ test.describe('security headers', () => {
       expect(response.headers()['strict-transport-security']).toBeUndefined();
     });
   }
+
+  test('a social image carries the baseline', async ({ page, request }) => {
+    await page.goto('/about');
+    // Only addresses the site signs itself get an image, so use the page's own
+    const image = await page.locator('meta[property="og:image"]').getAttribute('content');
+    const { pathname, search } = new URL(image ?? '');
+
+    const response = await request.get(`${pathname}${search}`);
+
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toBe('image/png');
+    expectBaseline(response);
+  });
 
   test('a page keeps its Content Security Policy', async ({ request }) => {
     const response = await request.get('/about');
