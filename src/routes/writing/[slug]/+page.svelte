@@ -15,6 +15,19 @@
 	let { data }: Props = $props();
 	let piece = $derived(data.piece);
 	let Content = $derived(data.Content);
+
+	/**
+	 * Once the address ends in the link's hash, SvelteKit handles its clicks: it scrolls to <main>, then focuses it, which
+	 * cancels a smooth scroll and, from the footer, stops at the end of <main>. So move focus first, without scrolling.
+	 */
+	function returnToTop(event: MouseEvent) {
+		const opensElsewhere = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+		const main = document.getElementById(MAIN_CONTENT_ID);
+		if (opensElsewhere || !main || location.hash !== `#${MAIN_CONTENT_ID}`) return;
+		event.preventDefault();
+		main.focus({ preventScroll: true });
+		main.scrollIntoView();
+	}
 </script>
 
 <article>
@@ -34,7 +47,7 @@
 	</div>
 	<p class="back"><a href={WRITING_PATH}>All writing</a></p>
 	<!-- The tabindex makes Safari focus it on click too, which the smooth scrolling below needs -->
-	<a class="icon-button back-to-top" href="#{MAIN_CONTENT_ID}" tabindex="0">
+	<a class="icon-button back-to-top" href="#{MAIN_CONTENT_ID}" tabindex="0" onclick={returnToTop}>
 		<ArrowUp size={20} aria-hidden="true" />
 		<span class="label"><span class="prefix">Back to</span> top</span>
 	</a>

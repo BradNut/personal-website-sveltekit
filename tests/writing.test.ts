@@ -483,6 +483,21 @@ test.describe('Back to top', () => {
     await expectTabContinuesFromTop(page, browserName);
   });
 
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test(`returns to the top from the footer every time, with reduced motion set to ${reducedMotion}`, async ({ page, browserName }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
+      // From the second time on, the address already ends in the link's hash
+      for (let time = 1; time <= 3; time++) {
+        await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+        await expect(page.locator('footer')).toBeInViewport();
+        await backToTop(page).click();
+        await expectAtTop(page);
+      }
+      await expectTabContinuesFromTop(page, browserName);
+    });
+  }
+
   test('the keyboard reaches it, with a visible focus ring, and Enter returns to the top', async ({ page, browserName }) => {
     await page.goto(postWithEverything.path, { waitUntil: 'networkidle' });
     await scrollToScreens(page, 2);
