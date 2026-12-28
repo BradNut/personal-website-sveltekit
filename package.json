@@ -13,6 +13,7 @@
     "build": "vite build",
     "start": "varlock run -- node build/index.js",
     "preview": "vite preview",
+    "preview:phone": "node scripts/preview-phone.mjs",
     "test": "npm run test:integration && npm run test:unit",
     "test:ui": "svelte-kit sync && playwright test --ui",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",

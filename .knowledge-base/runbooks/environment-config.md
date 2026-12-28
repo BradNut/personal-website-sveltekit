@@ -52,15 +52,22 @@ their old network settings.
 
 ### Testing from a phone
 
-To open the site on a phone or another machine on the same network, start the dev server with `--host`:
+To open the site on a phone on the same network:
 
 ```bash
-pnpm dev --host   # then open the "Network" URL that Vite prints
+pnpm preview:phone   # builds, then prints the address to open; Ctrl+C stops it
 ```
 
-Everyone on that network can then reach the dev server, so use it only on a network you trust, and stop it when you're
-done. The Docker services stay on localhost: the server still reaches them, but the phone's browser can't, so its errors
-don't show up in Spotlight.
+It serves the production build with the e2e tests' content, fake services and fake secrets, so nothing real is on the
+network. It listens only on this machine's Wi-Fi or Ethernet address. With several, or to use Tailscale, pass the
+address: `pnpm preview:phone 100.x.y.z`. Everyone on that network can open it, so stop it when you're done.
+
+If the phone can't connect, check that a VPN on either device allows local network connections.
+
+For live reload or real content, use `pnpm dev --host` and open the "Network" URL that Vite prints. That puts the dev
+server, with the source code and the real configuration behind it, on every network this machine is on, so use it only on
+a network you trust. The Docker services stay on localhost: the server still reaches them, but the phone's browser
+can't, so its errors don't show up in Spotlight.
 
 ## Unit Testing
 
