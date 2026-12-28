@@ -15,7 +15,7 @@ If you're reading this between November and February, there's a good chance it's
 
 I was looking up the latest Synology release when I saw snow falling on [their DSM 7.4 spec page](https://www.synology.com/en-us/dsm/7.4/software_spec/surveillance_station). I liked the idea of having something for the seasons on my own site, so I adapted it.
 
-If your math is rusty, you're who I'm writing for. A convincing falling effect takes a handful of small formulas, and the hardest one here is a cosine.
+You don't need much math to do the same. A convincing falling effect is a handful of small formulas, and once you can read them, you can turn someone else's snow into your own leaves.
 
 ## What's Synology's and what's mine
 
@@ -138,7 +138,7 @@ What surprised me was how much had to change to go from falling circles to leave
 
 A circle looks the same whichever way up it is, and it can fall more or less straight down. A leaf can't get away with either. It needs an angle, a spin, a side-to-side sway and a place in that sway. It also needs a kind, because there are three colors of leaf and the odd acorn. A flake was 8 values, and a particle is now 13.
 
-The sway is the cosine I warned you about:
+The sway is a cosine, the scariest word in this post:
 
 ```math
 \text{sway} = \text{top speed} \times \cos(\text{phase})
@@ -182,7 +182,9 @@ The pumpkins were the opposite. They needed a drawing, a config entry and two co
 
 ### Draw once, then copy
 
-A leaf has curves, a stalk and veins, which is a lot to redraw for every leaf in every frame. So each kind is drawn once on a small hidden canvas, and every frame copies that picture into place, moved, turned and resized. That's another of Synology's techniques, and they use it for their snow. Here, snow is the exception: a plain circle is as cheap to draw as to copy, so the flakes are drawn fresh every frame.
+There are no image files here: every shape is drawn in code. Snow is a circle. A leaf is two mirrored curves with a stalk, and its veins are cut out so the page shows through. An acorn is a nut with a cap on top. A pumpkin is three overlapping ovals and a stem, with two grooves cut out between them.
+
+Apart from the circle, that's a lot to redraw for every particle in every frame. So each kind is drawn once on a small hidden canvas, and every frame copies that picture into place, moved, turned and resized. That's another of Synology's techniques, and they use it for their snow. Here, snow is the exception: a plain circle is as cheap to draw as to copy, so the flakes are drawn fresh every frame.
 
 The other way to save work is to draw fewer pixels. The canvas picks its scale, the number of canvas pixels per CSS pixel, as the smallest of three numbers:
 
@@ -219,6 +221,6 @@ A few smaller touches are Synology's too: the snow waits until the browser is id
 
 ## What's next
 
-That's six formulas: a division, a subtraction, a bit of Pythagoras, a power, a cosine and a square root. None of them is much on its own, and you don't have to start from nothing either. Find an effect you like, credit the people who made it, and change it until it's yours.
+That's six formulas: a division, a subtraction, a bit of Pythagoras, a power, a cosine and a square root. None of them is much on its own, and you don't have to start from nothing either. Find an effect you like, credit the people who made it, and change it until it fits your site.
 
 As for the calendar, snow falls from November through February, leaves in August and September, and pumpkins in October. March through July has no effect yet.
