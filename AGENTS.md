@@ -5,7 +5,7 @@ Personal website. SvelteKit 3, Svelte 5, TypeScript strict, Bits UI. Styling: Po
 ## Commands
 
 - Use `pnpm` only.
-- `pnpm dev`: Vite dev server with `--inspect`, on localhost only. `pnpm dev --host` opens it to the network ([runbook](.knowledge-base/runbooks/environment-config.md#testing-from-a-phone)).
+- `pnpm dev`: Vite dev server with `--inspect`, on localhost only. `pnpm preview:phone` serves a build with test content to a phone ([runbook](.knowledge-base/runbooks/environment-config.md#testing-from-a-phone)).
 - `pnpm check`: `svelte-kit sync` + `svelte-check` (loads env through varlock).
 - `pnpm lint`: `biome check .`, the same check CI runs. `pnpm format` formats in place.
 - `pnpm test:unit`: Vitest. `pnpm test:integration`: Playwright. `pnpm test:scripts`: repo guard scripts.
