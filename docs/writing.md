@@ -90,6 +90,8 @@ Only when Markdown can't do the job, and only in Posts. Put the component in the
 <Demo />
 ```
 
+`#lib/components/seasonal/push-demo.svelte` is a ready-made one: a box of leaves that shows how the Seasonal Effects push their particles. It starts paused.
+
 ## Add a Writing Tag
 
 Add it to `WRITING_TAGS` in `src/lib/constants/writing.ts`: the key is the URL part, the value is what readers see.
