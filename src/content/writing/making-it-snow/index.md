@@ -4,7 +4,6 @@ title: Making it snow with a little math
 date: 2026-12-27
 description: The snow, leaves and pumpkins on this site run on six small formulas. Here is each one in plain words, with credit to Synology, whose snow I started from.
 tags: [animation, typescript]
-draft: true
 ---
 
 <script>
