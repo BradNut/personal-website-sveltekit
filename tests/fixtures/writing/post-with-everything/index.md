@@ -8,6 +8,7 @@ tags: [svelte, typescript]
 ---
 
 <script>
+	import PushDemo from '#lib/components/seasonal/push-demo.svelte';
 	import DemoCounter from './demo-counter.svelte';
 </script>
 
@@ -59,6 +60,12 @@ A formula that is wider than a phone:
 ## A live demo
 
 <DemoCounter />
+
+## Pushing leaves
+
+<PushDemo />
+
+This paragraph comes right after the push demo.
 
 ## An image
 

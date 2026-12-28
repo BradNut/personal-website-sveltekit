@@ -1,4 +1,4 @@
-import type { ParticleKind } from '#lib/constants/seasonal-effects.ts';
+import type { ParticleConfig, ParticleKind } from '#lib/constants/seasonal-effects.ts';
 import { MAX_PIXEL_RATIO, type Particle } from './particle-physics.ts';
 
 type Context = CanvasRenderingContext2D;
@@ -121,7 +121,7 @@ function drawKind(ctx: Context, kind: Exclude<ParticleKind, { shape: 'circle' }>
 }
 
 /** The sprite for a kind of particle, in the colors `readColor` gives its role tokens. */
-export function createSprite(kind: ParticleKind, maxRadius: number, readColor: (token: string) => string): Sprite {
+function createSprite(kind: ParticleKind, maxRadius: number, readColor: (token: string) => string): Sprite {
   if (kind.shape === 'circle') {
     const color = readColor(kind.color);
     // A filled circle is as cheap to draw as to copy, and stays round at half a pixel
@@ -142,4 +142,17 @@ export function createSprite(kind: ParticleKind, maxRadius: number, readColor: (
     ctx.drawImage(stamp, -reach, -reach, 2 * reach, 2 * reach);
     ctx.restore();
   };
+}
+
+/** What a role token resolves to on the canvas right now. */
+function readColor(canvas: HTMLCanvasElement, token: string): string {
+  canvas.style.color = `var(${token})`;
+  const { color } = getComputedStyle(canvas);
+  canvas.style.removeProperty('color');
+  return color;
+}
+
+/** One sprite per kind of particle, in the order of `kinds`, in the colors their role tokens have on the canvas right now. */
+export function createSprites(canvas: HTMLCanvasElement, { kinds, radius }: ParticleConfig): Sprite[] {
+  return kinds.map((kind) => createSprite(kind, radius.max, (token) => readColor(canvas, token)));
 }

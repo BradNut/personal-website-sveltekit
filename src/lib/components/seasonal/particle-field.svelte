@@ -1,16 +1,27 @@
 <script lang="ts">
 	/*
-	 * A Seasonal Effect: falling particles the pointer pushes aside. Adapted from the canvas snow on Synology's
-	 * DSM 7.4 software spec pages (an inline script on
-	 * https://www.synology.com/en-us/dsm/7.4/software_spec/surveillance_station, December 2026): the particle setup, the drag-and-repel push, the speed cap, the push decay and the canvas
-	 * resolution cap follow theirs. Credit to Synology for the effect.
+	 * A Seasonal Effect: falling particles the pointer pushes aside. Credit to Synology for the effect: it is adapted
+	 * from the canvas snow on their DSM 7.4 software spec pages (an inline script on
+	 * https://www.synology.com/en-us/dsm/7.4/software_spec/surveillance_station, December 2026).
+	 *
+	 * From their script:
+	 * - Snow's numbers: how many flakes on wide and narrow screens and the width that divides them, their size, opacity,
+	 *   fall time and drift, the push's radius, drag, repel, speed cap and decay, the longest frame step, and the highest
+	 *   pixel ratio and canvas size.
+	 * - The techniques: the drag-and-repel push, run once per frame however often the pointer moves; tracking touchmove;
+	 *   wrapping at the sides and starting over above the top; rescaling the particles on resize; drawing a sprite once
+	 *   and copying it; starting when the browser is idle; and the 2 s fade-in.
+	 *
+	 * Added or changed here: other shapes, with sway and spin; a config per effect; colors that follow the Color Scheme;
+	 * the effects menu, with its off switch; and reacting when the reduced-motion setting changes (theirs reads it once).
+	 * Snow is drawn as circles instead of copied from a sprite.
 	 */
 	import { mode } from "mode-watcher";
 	import { type ParticleConfig, SEASONAL_EFFECTS, type SeasonalEffect } from "#lib/constants/seasonal-effects.ts";
 	import { whenIdle } from "#lib/util/when-idle.ts";
+	import { fitCanvas } from "./particle-canvas.ts";
 	import {
 		advanceParticle,
-		canvasScale,
 		createParticle,
 		type Field,
 		fieldSettings,
@@ -19,9 +30,8 @@
 		type Point,
 		pushKept,
 		pushParticles,
-		rescaleParticles,
 	} from "./particle-physics.ts";
-	import { createSprite, type Sprite } from "./particle-sprite.ts";
+	import { createSprites, type Sprite } from "./particle-sprite.ts";
 
 	interface Props {
 		name: SeasonalEffect;
@@ -39,20 +49,18 @@
 	/** One drawing per kind of particle, in the order of the effect's `kinds`. */
 	let sprites: Sprite[] = [];
 
-	/** What a role token resolves to on the canvas right now. */
-	function readColor(element: HTMLCanvasElement, token: string): string {
-		element.style.color = `var(${token})`;
-		const { color } = getComputedStyle(element);
-		element.style.removeProperty("color");
-		return color;
-	}
-
 	// The role tokens resolve through light-dark(), so draw the sprites again whenever the Color Scheme changes
 	$effect(() => {
 		void mode.current;
 		const element = canvas;
 		if (!element) return;
-		sprites = config.kinds.map((kind) => createSprite(kind, config.radius.max, (token) => readColor(element, token)));
+		const recolor = () => {
+			sprites = createSprites(element, config);
+		};
+		recolor();
+		// mode-watcher switches the page to the new scheme one frame after `mode` changes
+		const frame = requestAnimationFrame(recolor);
+		return () => cancelAnimationFrame(frame);
 	});
 
 	$effect(() => {
@@ -70,17 +78,7 @@
 		let frame = 0;
 		let pushRadius = 0;
 
-		function resize() {
-			const next = { width: element.clientWidth, height: element.clientHeight };
-			// Mobile address bars fire resize while scrolling without changing the size
-			if (next.width === field.width && next.height === field.height) return;
-			rescaleParticles(particles, field, next);
-			Object.assign(field, next);
-			const scale = canvasScale(field, devicePixelRatio);
-			element.width = Math.round(field.width * scale);
-			element.height = Math.round(field.height * scale);
-			ctx.setTransform(scale, 0, 0, scale, 0, 0);
-		}
+		const resize = () => fitCanvas(ctx, field, particles);
 
 		function draw(particle: Particle) {
 			ctx.globalAlpha = particle.alpha;
