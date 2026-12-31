@@ -1,4 +1,5 @@
 import { albums, BANDCAMP_USERNAME } from './albums.mjs';
+import { JELU_TOKEN, userBooks } from './books.mjs';
 import { entries, entriesTagged } from './entries.mjs';
 
 /** Articles per page in e2e runs; the Playwright web server pins `PAGE_SIZE` to this. */
@@ -26,4 +27,12 @@ export const FAKE_BANDCAMP = {
   username: BANDCAMP_USERNAME,
   /** The albums the home page shows: the first six of the collection. */
   shownAlbums: albums.slice(0, 6),
+} as const;
+
+/** The fake Jelu the e2e app server reads books from (see `books.mjs`), served by the same server as the fake Wallabag. */
+export const FAKE_JELU = {
+  /** Not `FAKE_WALLABAG.url`: `JELU_URL` is a secret, and Lighthouse pages name that address for the analytics stubs. */
+  url: `http://localhost:${port}`,
+  token: JELU_TOKEN,
+  userBooks,
 } as const;

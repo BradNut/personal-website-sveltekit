@@ -19,7 +19,7 @@ const HEADER_ROUTES = [
 ] as const;
 
 // The footer labels the article list "Favorite Articles" instead of "Articles".
-const FOOTER_LINKS = [...HEADER_ROUTES.map((r) => r.name).filter((name) => name !== 'Articles'), 'Privacy', 'Favorite Articles'];
+const FOOTER_LINKS = [...HEADER_ROUTES.map((r) => r.name).filter((name) => name !== 'Articles'), 'Privacy', 'Favorite Articles', 'Reading'];
 
 type LayoutNavOptions = {
   /** Route the tests start on, e.g. '/about'. */
