@@ -4,6 +4,25 @@ import { FAKE_BANDCAMP } from './helpers/fake-services/fixture.ts';
 import { registerLayoutNavTests } from './helpers/layout-nav-tests';
 import { WRITING_FIXTURES } from './helpers/writing-fixtures.ts';
 
+/**
+ * Opens the home page with one of its lists emptied. The e2e build always has writing and books in progress, so this
+ * empties the list in the data that client-side navigation loads.
+ */
+async function openHomeWithout(page: Page, list: 'latestWriting' | 'currentlyReading') {
+  await page.route('**/__data.json*', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    for (const node of body.nodes ?? []) {
+      const index = node?.data?.[0]?.[list];
+      if (index !== undefined) node.data[index] = [];
+    }
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto('/about');
+  await page.getByRole('navigation', { name: 'header navigation' }).getByRole('link', { name: 'Home' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Currently listening to', exact: true })).toBeVisible();
+}
+
 test.describe('Home page', () => {
   test('has expected main heading', async ({ page }) => {
     await page.goto('/');
@@ -52,6 +71,28 @@ test.describe('Home page', () => {
 
     const [latestBox, socialBox] = await Promise.all([latest.boundingBox(), page.locator('.social-info').boundingBox()]);
     expect(latestBox && socialBox && latestBox.y + latestBox.height <= socialBox.y).toBe(true);
+  });
+
+  test('shows the three most recently updated books in progress, with a link to the rest', async ({ page }) => {
+    await page.goto('/');
+    const reading = page.getByRole('region', { name: 'Currently reading' });
+    await expect(reading.getByRole('heading', { level: 3 })).toContainText(['The Strength of the Few', 'Light Bringer', 'A Book Without a Cover']);
+    await expect(page.getByText('Edgedancer')).toHaveCount(0);
+
+    const covers = reading.locator('img');
+    await expect(covers).toHaveCount(2);
+    for (const cover of await covers.all()) {
+      await expect(cover).toHaveAttribute('loading', 'lazy');
+      await cover.scrollIntoViewIfNeeded();
+      await expect(cover).toHaveJSProperty('naturalWidth', 300);
+    }
+
+    await reading.getByRole('link', { name: "More on what I'm reading" }).click();
+    await expect(page).toHaveURL(/\/reading$/);
+  });
+
+  test('sends the browser no more books than it shows', async ({ request }) => {
+    expect(await (await request.get('/')).text()).not.toContain('Edgedancer');
   });
 
   test('renders the first six Bandcamp albums', async ({ page }) => {
@@ -297,6 +338,8 @@ test.describe('Home page', () => {
         writing: heading('Latest writing'),
         writingList: latest.getByRole('list'),
         allWriting: latest.getByRole('link', { name: 'All writing' }),
+        reading: heading('Currently reading'),
+        moreReading: page.getByRole('link', { name: "More on what I'm reading" }),
         listening: heading('Currently listening to'),
         albums: page.locator('.albumsStyles'),
         articles: heading('Favorite Articles'),
@@ -337,36 +380,48 @@ test.describe('Home page', () => {
     });
 
     for (const width of [390, 800]) {
-      test(`at ${width}px the order is writing, listening, articles, with the larger gap between them`, async ({ page }) => {
+      test(`at ${width}px the order is writing, listening, reading, articles, with the larger gap between them`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
         await page.goto('/');
         const parts = partsOf(page);
-        const [writing, link, listening, albums, articles] = await Promise.all(
-          [parts.writing, parts.allWriting, parts.listening, parts.albums, parts.articles].map(edges),
+        const [writing, allWriting, listening, albums, reading, moreReading, articles] = await Promise.all(
+          [parts.writing, parts.allWriting, parts.listening, parts.albums, parts.reading, parts.moreReading, parts.articles].map(edges),
         );
         expect(writing.top).toBeLessThan(listening.top);
-        expect(listening.top).toBeLessThan(articles.top);
-        expectSectionGap(listening.top - link.bottom);
+        expect(listening.top).toBeLessThan(reading.top);
+        expect(reading.top).toBeLessThan(articles.top);
+        expectSectionGap(listening.top - allWriting.bottom);
+        expectSectionGap(reading.top - albums.bottom);
+        expectSectionGap(articles.top - moreReading.bottom);
+      });
+
+      test(`at ${width}px no gap is left for the books when none are in progress`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await openHomeWithout(page, 'currentlyReading');
+        const parts = partsOf(page);
+        await expect(parts.reading).toHaveCount(0);
+        await expect(parts.moreReading).toHaveCount(0);
+        const [albums, articles] = await Promise.all([parts.albums, parts.articles].map(edges));
         expectSectionGap(articles.top - albums.bottom);
       });
     }
 
+    test('wide screens put the books under the albums in the left column, with the larger gap and no line', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto('/');
+      const parts = partsOf(page);
+      const [listening, albums, reading, articles] = await Promise.all([parts.listening, parts.albums, parts.reading, parts.articles].map(edges));
+      expect(reading.left).toBe(listening.left);
+      expect(reading.left).toBeLessThan(articles.left);
+      expectSectionGap(reading.top - albums.bottom);
+      // The intro's and the writing's, so none between the albums and the books
+      await expect(parts.dividers).toHaveCount(2);
+    });
+
     test('with no published writing, one line separates the intro from the albums', async ({ page }) => {
-      // The e2e build always has writing, so empty the list in the data the client-side navigation loads
-      await page.route('**/__data.json*', async (route) => {
-        const response = await route.fetch();
-        const body = await response.json();
-        for (const node of body.nodes ?? []) {
-          const index = node?.data?.[0]?.latestWriting;
-          if (index !== undefined) node.data[index] = [];
-        }
-        await route.fulfill({ response, json: body });
-      });
-      await page.goto('/about');
-      await page.getByRole('navigation', { name: 'header navigation' }).getByRole('link', { name: 'Home' }).click();
+      await openHomeWithout(page, 'latestWriting');
 
       const parts = partsOf(page);
-      await expect(parts.listening).toBeVisible();
       await expect(parts.writing).toHaveCount(0);
       await expect(parts.dividers).toHaveCount(1);
       const [intro, line, listening] = await Promise.all([page.getByText('Check me out on'), parts.dividers, parts.listening].map(edges));

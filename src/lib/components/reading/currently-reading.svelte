@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from "svelte";
 	import NewTabIndicator from "#lib/components/new-tab-indicator.svelte";
 	import { NEW_TAB_REL, NEW_TAB_TARGET } from "#lib/shared/new-tab.ts";
 	import type { BookSeries, CurrentlyReadingBook } from "#lib/types/reading.ts";
@@ -6,9 +7,11 @@
 
 	interface Props {
 		books: CurrentlyReadingBook[];
+		/** Ends the section, such as a link to more. */
+		children?: Snippet;
 	}
 
-	const { books }: Props = $props();
+	const { books, children }: Props = $props();
 
 	const seriesLabel = ({ name, number }: BookSeries) => (number === null ? name : `${name} #${number}`);
 </script>
@@ -51,6 +54,7 @@
 				</li>
 			{/each}
 		</ul>
+		{@render children?.()}
 	</section>
 {/if}
 
