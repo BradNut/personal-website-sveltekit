@@ -113,6 +113,7 @@ describe('fetchReadingSummary', () => {
         },
       ],
       recentlyFinished: [],
+      favorites: [],
       booksPerYear: [],
     });
     expect(cacheControl).toBe('max-age=43200');
@@ -208,12 +209,15 @@ describe('fetchReadingSummary', () => {
 
     const result = await service.fetchReadingSummary();
 
-    expect(result).toEqual({ summary: { currentlyReading: [], recentlyFinished: [], booksPerYear: [] }, cacheControl: 'max-age=43200' });
+    expect(result).toEqual({
+      summary: { currentlyReading: [], recentlyFinished: [], favorites: [], booksPerYear: [] },
+      cacheControl: 'max-age=43200',
+    });
     expect(fake.commands.set).toHaveBeenCalledExactlyOnceWith(expect.any(String), JSON.stringify(result.summary), 'EX', 43200);
   });
 
   it('serves a cached summary without asking Jelu', async () => {
-    const cached = { currentlyReading: [], recentlyFinished: [], booksPerYear: [] };
+    const cached = { currentlyReading: [], recentlyFinished: [], favorites: [], booksPerYear: [] };
     fake.commands.get.mockResolvedValue(JSON.stringify(cached));
     fake.commands.ttl.mockResolvedValue(600);
 
@@ -321,6 +325,124 @@ describe('fetchReadingSummary of finished books', () => {
     ];
 
     expect((await summaryOf({ events })).recent).toEqual(['Reread', 'Other', 'Older']);
+  });
+});
+
+describe('fetchReadingSummary of favorites', () => {
+  /** A finish of a book, without a date unless one is given. */
+  const finished = (title: string, book: Partial<JeluUserBook['book']>, endDate: string | null = null) => ({
+    eventType: 'FINISHED',
+    endDate,
+    userBook: { id: title, book: { ...userBook().book, series: null, image: `${title.replaceAll(' ', '-')}.jpg`, title, ...book } },
+  });
+  const inSeries = (name: string, numberInSeries?: number | null) => ({ series: [{ name, numberInSeries }] });
+  const cosmere = { tags: [{ name: 'Fantasy' }, { name: 'Cosmere' }], authors: [{ name: 'Brandon Sanderson' }] };
+  const coverOf = (title: string) => `/api/books/covers/${title.replaceAll(' ', '-')}.jpg`;
+
+  const favoritesOf = async (lists: JeluLists) => {
+    jeluHas(lists);
+    return (await service.fetchReadingSummary()).summary?.favorites;
+  };
+  const warnings = () => vi.mocked(console.warn).mock.calls.map(([message]) => message);
+
+  it('describes a Series with its author, finished books and the cover of its lowest-numbered one', async () => {
+    const events = [
+      [finished('Shift', inSeries('Silo', 2), '2025-04-12T12:00:00Z'), finished('A Silo Story', inSeries('Silo', null))],
+      [finished('Wool', inSeries('Silo', 1)), finished('Other', inSeries('Silo Stories', 0))],
+    ];
+
+    expect(await favoritesOf({ events })).toEqual([{ name: 'Silo', authors: ['Pierce Brown'], bookCount: 3, cover: coverOf('Wool') }]);
+  });
+
+  it('describes a Universe by its tag, across Series and standalone books, with the cover of its named book', async () => {
+    const events = [
+      [
+        finished('Elantris', cosmere),
+        finished('The Final Empire', { ...cosmere, ...inSeries('Mistborn', 1) }),
+        finished('The Way of Kings', { ...cosmere, ...inSeries('The Stormlight Archive', 1) }),
+        finished('Untagged', { ...inSeries('Mistborn', 2), tags: null }),
+      ],
+    ];
+
+    expect(await favoritesOf({ events })).toEqual([
+      { name: 'Cosmere', authors: ['Brandon Sanderson'], bookCount: 3, cover: coverOf('The Way of Kings') },
+    ]);
+    expect(warnings().join()).not.toContain('The Way of Kings');
+  });
+
+  it('keeps the order of the list, whatever the order in Jelu', async () => {
+    const names = ['Robot', 'Red Rising', 'Silo', 'The Dark Tower', 'The Lord of the Rings'];
+    const events = [[...names.map((name) => finished(`Book of ${name}`, inSeries(name, 1))), finished('The Way of Kings', cosmere)]];
+
+    expect((await favoritesOf({ events }))?.map(({ name }) => name)).toEqual([
+      'Cosmere',
+      'The Lord of the Rings',
+      'The Dark Tower',
+      'Silo',
+      'Red Rising',
+      'Robot',
+    ]);
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it('counts number 0 and fractions as numbers, and takes the first title when no book has one', async () => {
+    const events = [
+      [
+        finished('First', inSeries('Silo', 1)),
+        finished('Prequel', inSeries('Silo', 0)),
+        finished('Novella', inSeries('Silo', 0.5)),
+        finished('Robot Dreams', inSeries('Robot')),
+        finished('I Robot', inSeries('Robot')),
+      ],
+    ];
+
+    expect((await favoritesOf({ events }))?.map(({ cover }) => cover)).toEqual([coverOf('Prequel'), coverOf('I Robot')]);
+  });
+
+  it('has no cover when its cover book has none, rather than another book of the Series', async () => {
+    const events = [[finished('Wool', { ...inSeries('Silo', 1), image: null }), finished('Shift', inSeries('Silo', 2))]];
+
+    expect(await favoritesOf({ events })).toMatchObject([{ name: 'Silo', bookCount: 2, cover: null }]);
+  });
+
+  it('keeps a Universe whose cover book is not finished, without a cover, and logs it', async () => {
+    expect(await favoritesOf({ events: [[finished('Elantris', cosmere)]] })).toMatchObject([{ name: 'Cosmere', bookCount: 1, cover: null }]);
+    expect(warnings()).toContainEqual(expect.stringMatching(/cover.*Cosmere.*The Way of Kings/));
+  });
+
+  it('counts a book once however often it was finished, and only finished books that were not dropped', async () => {
+    const userBooks = [
+      [
+        userBook({ id: 'In progress', book: { title: 'In progress', ...inSeries('Silo', 0) } }),
+        userBook({ id: 'Dropped', lastReadingEvent: 'DROPPED', book: { title: 'Dropped', ...inSeries('Silo', 1) } }),
+      ],
+    ];
+    const shift = finished('Shift', inSeries('Silo', 2), '2025-01-01T12:00:00Z');
+    const events = [[shift, { ...shift, endDate: null }, finished('Dropped', inSeries('Silo', 1))]];
+
+    expect(await favoritesOf({ userBooks, events })).toMatchObject([{ name: 'Silo', bookCount: 1, cover: coverOf('Shift') }]);
+  });
+
+  it('names the author of most of the books, or everyone tied for that', async () => {
+    const by = (...names: string[]) => ({ authors: names.map((name) => ({ name })) });
+    const events = [
+      [
+        finished('One', { ...inSeries('Silo', 1), ...by('Main') }),
+        finished('Two', { ...inSeries('Silo', 2), ...by('Main', 'Guest') }),
+        finished('Three', { ...inSeries('Robot', 1), ...by('A', 'B') }),
+        finished('Four', { ...inSeries('Red Rising', 1), authors: null }),
+      ],
+    ];
+
+    expect((await favoritesOf({ events }))?.map(({ authors }) => authors)).toEqual([['Main'], [], ['A', 'B']]);
+  });
+
+  it('leaves out favorites without a finished book, and names them in one log line per refresh', async () => {
+    const events = [[finished('Wool', inSeries('Silo', 1)), finished('A Psalm for the Wild-Built', inSeries('Monk and Robot', 1))]];
+
+    expect((await favoritesOf({ events }))?.map(({ name }) => name)).toEqual(['Silo']);
+    expect(warnings()).toEqual([expect.stringMatching(/Cosmere.*The Lord of the Rings.*The Dark Tower.*Red Rising.*Robot/)]);
+    expect(warnings()[0]).not.toContain('Silo');
   });
 });
 

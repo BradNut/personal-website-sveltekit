@@ -46,6 +46,14 @@ _Avoid_: In progress, bookshelf, reading list
 An ordered set of books, as recorded in Jelu. A book can be in several, and its number in one can be missing or a fraction, such as 2.5 for a novella.
 _Avoid_: Collection, saga
 
+**Universe**:
+Several Series and standalone books that share a setting, such as the Cosmere. A tag in Jelu says which books belong to it. A Universe is not a Series.
+_Avoid_: Series, world, franchise
+
+**Favorite**:
+A Series or a Universe that Bradley picked by hand for the Reading page. Never a single book, and never derived from ratings. Unrelated to Favorite Articles.
+_Avoid_: Top Series, best rated, recommendation
+
 ### Appearance
 
 **Color Scheme**:
@@ -73,7 +81,7 @@ The orange accent color that replaces the usual yellow and amber. On October 31,
 _Avoid_: Halloween theme, Halloween mode
 
 **Card**:
-A raised surface that holds one item, such as an article, a Learning Source, a project or an album, so it reads as separate from the page and from its neighbors. Every card shares the same look in both Color Schemes. Each kind of card sets its own content layout.
+A raised surface that holds one item, such as an article, a Learning Source, a project, an album or a Favorite, so it reads as separate from the page and from its neighbors. Every card shares the same look in both Color Schemes. Each kind of card sets its own content layout.
 _Avoid_: Tile, box, panel
 
 ### Attribution

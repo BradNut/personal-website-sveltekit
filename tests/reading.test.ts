@@ -44,7 +44,7 @@ test.describe('Reading page', () => {
 
   test('shows the last three books finished, latest first, after the books in progress', async ({ page }) => {
     await page.goto('/reading');
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Currently reading', 'Recently finished', 'Books per year']);
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Currently reading', 'Recently finished', 'Favorites', 'Books per year']);
 
     const books = page.getByRole('region', { name: 'Recently finished' }).getByRole('listitem');
     await expect(books.getByRole('heading', { level: 3 })).toHaveText(['The Talisman', 'The Naked Sun', 'The Caves of Steel']);
@@ -60,6 +60,43 @@ test.describe('Reading page', () => {
     }
   });
 
+  test('shows the favorite Series and Universes in the order of the list, each with its author, finished books and cover', async ({ page }) => {
+    await page.goto('/reading');
+    const cards = page.getByRole('region', { name: 'Favorites' }).getByRole('listitem');
+
+    await expect(cards.getByRole('heading', { level: 3 })).toHaveText([
+      'Cosmere',
+      'The Lord of the Rings',
+      'The Dark Tower',
+      'Silo',
+      'Red Rising',
+      'Robot',
+    ]);
+    // Neither books in progress nor dropped ones count, but undated finishes do
+    await expect(cards).toContainText([
+      /Brandon Sanderson\s*4 books finished/,
+      /J\.R\.R\. Tolkien\s*3 books finished/,
+      /Stephen King\s*2 books finished/,
+      /Hugh Howey\s*3 books finished/,
+      /Pierce Brown\s*3 books finished/,
+      /Isaac Asimov\s*2 books finished/,
+    ]);
+
+    for (const [index, cover] of [
+      /the-way-of-kings/,
+      /the-fellowship-of-the-ring/,
+      /the-gunslinger/,
+      /wool/,
+      /red-rising/,
+      /the-caves-of-steel/,
+    ].entries()) {
+      const image = cards.nth(index).locator('img');
+      await image.scrollIntoViewIfNeeded();
+      await expect(image).toHaveAttribute('src', cover);
+      await expect(image).toHaveJSProperty('naturalWidth', 300);
+    }
+  });
+
   test('counts the books finished in each year, newest first, without undated or dropped ones', async ({ page }) => {
     await page.goto('/reading');
     const years = page.getByRole('region', { name: 'Books per year' });
@@ -70,11 +107,12 @@ test.describe('Reading page', () => {
   });
 
   for (const { empty, left } of [
-    { empty: [], left: ['Currently reading', 'Recently finished', 'Books per year'] },
-    { empty: ['currentlyReading'], left: ['Recently finished', 'Books per year'] },
-    { empty: ['recentlyFinished'], left: ['Currently reading', 'Books per year'] },
-    { empty: ['booksPerYear'], left: ['Currently reading', 'Recently finished'] },
-    { empty: ['currentlyReading', 'booksPerYear'], left: ['Recently finished'] },
+    { empty: [], left: ['Currently reading', 'Recently finished', 'Favorites', 'Books per year'] },
+    { empty: ['currentlyReading'], left: ['Recently finished', 'Favorites', 'Books per year'] },
+    { empty: ['recentlyFinished'], left: ['Currently reading', 'Favorites', 'Books per year'] },
+    { empty: ['booksPerYear'], left: ['Currently reading', 'Recently finished', 'Favorites'] },
+    { empty: ['favorites'], left: ['Currently reading', 'Recently finished', 'Books per year'] },
+    { empty: ['currentlyReading', 'favorites', 'booksPerYear'], left: ['Recently finished'] },
   ]) {
     test(`has one line between each two of these sections: ${left.join(', ')}`, async ({ page }) => {
       await emptyLists(page, empty);
@@ -104,7 +142,10 @@ test.describe('Reading page', () => {
       await expect(cover).toHaveJSProperty('naturalWidth', 300);
       expect(new URL(await cover.evaluate((img: HTMLImageElement) => img.currentSrc)).origin).toBe(baseURL);
     }
-    const sizes = await page.locator('.cover').evaluateAll((all) => all.map((el) => [el.clientWidth, el.getBoundingClientRect().height]));
+    const sizes = await page
+      .getByRole('region', { name: 'Currently reading' })
+      .locator('.cover')
+      .evaluateAll((all) => all.map((el) => [el.clientWidth, el.getBoundingClientRect().height]));
     expect(new Set(sizes.map(([, height]) => Math.round(height))).size).toBe(1);
   });
 

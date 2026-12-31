@@ -1,3 +1,5 @@
+import type { FavoriteEntry } from '#lib/types/reading.ts';
+
 export const READING_PATH = '/reading';
 
 /** How many books in progress the home page shows. */
@@ -5,6 +7,19 @@ export const HOME_CURRENTLY_READING_COUNT = 3;
 
 /** How many books Recently Finished shows. */
 export const RECENTLY_FINISHED_COUNT = 3;
+
+/**
+ * Bradley's favorite Series and Universes, in the order the Reading page shows them. Every name must match Jelu exactly.
+ * How to edit it: `.knowledge-base/runbooks/jelu.md`.
+ */
+export const FAVORITES: readonly FavoriteEntry[] = [
+  { universe: 'Cosmere', coverBook: 'The Way of Kings' },
+  { series: 'The Lord of the Rings' },
+  { series: 'The Dark Tower' },
+  { series: 'Silo' },
+  { series: 'Red Rising' },
+  { series: 'Robot' },
+];
 
 /** Same-origin route that serves Jelu's covers, so the Jelu address is never published. */
 export const BOOK_COVERS_PATH = '/api/books/covers';

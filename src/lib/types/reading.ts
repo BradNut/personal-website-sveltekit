@@ -19,6 +19,26 @@ export type CurrentlyReadingBook = Book & {
   percentRead: number | null;
 };
 
+/** An entry of the favorites list: a Series by its name in Jelu, or a Universe by its tag there. */
+export type FavoriteEntry =
+  | { series: string }
+  | {
+      universe: string;
+      /** Title in Jelu of the book whose cover stands for the Universe. */
+      coverBook: string;
+    };
+
+/** A favorite Series or Universe with at least one finished book. */
+export type Favorite = {
+  name: string;
+  /** Who wrote most of its finished books: usually one author, several when tied. */
+  authors: string[];
+  /** Finished books, each counted once. */
+  bookCount: number;
+  /** Same-origin path to the proxied cover, or `null` when its cover book has none or isn't finished. */
+  cover: string | null;
+};
+
 /** How many books were finished in a year; there is none for a year without any. */
 export type YearCount = { year: number; count: number };
 
@@ -28,6 +48,8 @@ export type ReadingSummary = {
   currentlyReading: CurrentlyReadingBook[];
   /** The last few books finished, latest first. */
   recentlyFinished: Book[];
+  /** In the order of the favorites list, without those that match no finished book. */
+  favorites: Favorite[];
   /** Newest year first. */
   booksPerYear: YearCount[];
 };

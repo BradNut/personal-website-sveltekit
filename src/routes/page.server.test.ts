@@ -42,6 +42,7 @@ const bookInProgress = (id: string): CurrentlyReadingBook => ({
 const summaryWith = (currentlyReading: CurrentlyReadingBook[]): ReadingSummary => ({
   currentlyReading,
   recentlyFinished: [{ ...bookInProgress('finished'), title: 'Finished book' }],
+  favorites: [],
   booksPerYear: [{ year: 2026, count: 1 }],
 });
 

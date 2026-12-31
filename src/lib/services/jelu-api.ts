@@ -1,15 +1,15 @@
 import { ENV } from 'varlock/env';
 import { BOOK_COVER_MAX_AGE, NO_CACHE, READING_CACHE_TTL_SECONDS } from '#lib/constants/cache-control.ts';
-import { BOOK_COVERS_PATH, COVER_CONTENT_TYPE_PATTERN, COVER_FILE_PATTERN, RECENTLY_FINISHED_COUNT } from '#lib/constants/reading.ts';
+import { BOOK_COVERS_PATH, COVER_CONTENT_TYPE_PATTERN, COVER_FILE_PATTERN, FAVORITES, RECENTLY_FINISHED_COUNT } from '#lib/constants/reading.ts';
 import { REDIS_PREFIXES } from '#lib/server/redis.ts';
 import { createResponseCache } from '#lib/server/response-cache.ts';
 import { createSharedRequest } from '#lib/server/shared-request.ts';
 import type { JeluBook, JeluPage, JeluReadingEvent, JeluUserBook } from '#lib/types/jelu.ts';
-import type { Book, CurrentlyReadingBook, ReadingSummary, YearCount } from '#lib/types/reading.ts';
+import type { Book, CurrentlyReadingBook, Favorite, FavoriteEntry, ReadingSummary, YearCount } from '#lib/types/reading.ts';
 import { retryWithBackoff } from '#lib/util/retry.ts';
 
 /** Change this whenever `ReadingSummary` changes shape, so a new release never reads a summary cached by the old one. */
-const CACHE_KEY = 'summary-2';
+const CACHE_KEY = 'summary-3';
 const summaryCache = createResponseCache<ReadingSummary>({ prefix: REDIS_PREFIXES.READING, ttlSeconds: READING_CACHE_TTL_SECONDS });
 
 export type ReadingResult = {
@@ -100,6 +100,14 @@ function currentlyReading(userBooks: JeluUserBook[]): CurrentlyReadingBook[] {
     });
 }
 
+type FinishedBook = JeluReadingEvent['userBook'];
+
+/** The books of `finishes`, each once and in the order they first appear. */
+function finishedBooks(finishes: JeluReadingEvent[]): FinishedBook[] {
+  // A map keeps the first place it saw a book in, so one finished twice is listed once
+  return [...new Map(finishes.map(({ userBook }) => [userBook.id, userBook])).values()];
+}
+
 type DatedFinish = JeluReadingEvent & { endDate: string };
 
 /** Finishes with a date, latest first. */
@@ -108,9 +116,51 @@ function datedFinishes(finishes: JeluReadingEvent[]): DatedFinish[] {
 }
 
 function recentlyFinished(finishes: DatedFinish[]): Book[] {
-  // A map keeps the first place it saw a book in, so one finished twice is listed once, at its latest finish
-  const userBooks = new Map(finishes.map(({ userBook }) => [userBook.id, userBook]));
-  return [...userBooks.values()].slice(0, RECENTLY_FINISHED_COUNT).map(toBook);
+  // Latest finish first, so a book finished twice is listed at its latest
+  return finishedBooks(finishes).slice(0, RECENTLY_FINISHED_COUNT).map(toBook);
+}
+
+function matchesFavorite(entry: FavoriteEntry, { book }: FinishedBook): boolean {
+  return 'series' in entry
+    ? (book.series ?? []).some(({ name }) => name === entry.series)
+    : (book.tags ?? []).some(({ name }) => name === entry.universe);
+}
+
+/** The lowest-numbered book of a Series. Unnumbered books come last, and ties go by title. */
+function firstInSeries(series: string, books: FinishedBook[]): FinishedBook | undefined {
+  const numberOf = ({ book }: FinishedBook) => book.series?.find(({ name }) => name === series)?.numberInSeries ?? Number.MAX_VALUE;
+  return books.toSorted((a, b) => numberOf(a) - numberOf(b) || a.book.title.localeCompare(b.book.title))[0];
+}
+
+/** Whoever wrote the most of `books`, or everyone tied for that. */
+function mainAuthors(books: FinishedBook[]): string[] {
+  const counts = new Map<string, number>();
+  for (const { name } of books.flatMap(({ book }) => book.authors ?? [])) counts.set(name, (counts.get(name) ?? 0) + 1);
+  const most = Math.max(...counts.values());
+  return [...counts].filter(([, count]) => count === most).map(([name]) => name);
+}
+
+/** The favorites that match a finished book. Logs what doesn't match, at most two lines each time the summary is built. */
+function favorites(finished: FinishedBook[]): Favorite[] {
+  const unmatched: string[] = [];
+  const withoutCoverBook: string[] = [];
+
+  const matched = FAVORITES.flatMap((entry): Favorite[] => {
+    const name = 'series' in entry ? entry.series : entry.universe;
+    const books = finished.filter((book) => matchesFavorite(entry, book));
+    if (books.length === 0) {
+      unmatched.push(name);
+      return [];
+    }
+
+    const coverBook = 'series' in entry ? firstInSeries(entry.series, books) : books.find(({ book }) => book.title === entry.coverBook);
+    if (!coverBook && 'coverBook' in entry) withoutCoverBook.push(`${name} (${entry.coverBook})`);
+    return [{ name, authors: mainAuthors(books), bookCount: books.length, cover: coverPath(coverBook?.book.image) }];
+  });
+
+  if (unmatched.length > 0) console.warn(`Favorites left out, no finished book in Jelu matches: ${unmatched.join(', ')}`);
+  if (withoutCoverBook.length > 0) console.warn(`Favorites whose cover book is not among their finished books: ${withoutCoverBook.join(', ')}`);
+  return matched;
 }
 
 function booksPerYear(finishes: DatedFinish[]): YearCount[] {
@@ -133,12 +183,14 @@ async function refreshSummary(): Promise<ReadingSummary> {
 
   // A dropped book is left out everywhere, even if it was finished before
   const dropped = new Set(userBooks.filter(({ lastReadingEvent }) => lastReadingEvent === 'DROPPED').map(({ id }) => id));
-  const finishes = datedFinishes(finishEvents.filter(({ userBook }) => !dropped.has(userBook.id)));
+  const finishes = finishEvents.filter(({ userBook }) => !dropped.has(userBook.id));
+  const dated = datedFinishes(finishes);
 
   const summary: ReadingSummary = {
     currentlyReading: currentlyReading(userBooks),
-    recentlyFinished: recentlyFinished(finishes),
-    booksPerYear: booksPerYear(finishes),
+    recentlyFinished: recentlyFinished(dated),
+    favorites: favorites(finishedBooks(finishes)),
+    booksPerYear: booksPerYear(dated),
   };
   await summaryCache.write(CACHE_KEY, summary);
   return summary;
