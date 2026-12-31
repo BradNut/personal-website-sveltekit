@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReadingResult } from '#lib/services/jelu-api.ts';
+import type { CurrentlyReadingBook } from '#lib/types/reading.ts';
 
 vi.mock('./$types', () => ({}));
 vi.mock('$app/env', () => ({ dev: false }));
@@ -22,6 +24,19 @@ const fetchArticlesMock = vi.fn();
 vi.mock('#lib/services/articles-api.ts', () => ({
   fetchArticles: (...args: unknown[]) => fetchArticlesMock(...args),
 }));
+
+const fetchReadingSummary = vi.hoisted(() => vi.fn<() => Promise<ReadingResult>>());
+vi.mock('#lib/services/jelu-api.ts', () => ({ fetchReadingSummary }));
+
+const bookInProgress = (id: string): CurrentlyReadingBook => ({
+  id,
+  title: `Book ${id}`,
+  authors: [],
+  series: [],
+  cover: null,
+  url: null,
+  percentRead: null,
+});
 
 import { load } from './+page.server.js';
 
@@ -54,6 +69,7 @@ function makeLoadArgs(originUrl = 'http://localhost') {
 beforeEach(() => {
   vi.clearAllMocks();
   fetchArticlesMock.mockResolvedValue(mockArticles);
+  fetchReadingSummary.mockResolvedValue({ summary: { currentlyReading: [] }, cacheControl: 'max-age=43200' });
 });
 
 describe('load (root page)', () => {
@@ -76,6 +92,37 @@ describe('load (root page)', () => {
     await load(args);
 
     expect(capturedHeaders['cache-control']).toBe('no-cache');
+  });
+
+  it('sends only the first three books in progress', async () => {
+    const currentlyReading = ['1', '2', '3', '4'].map(bookInProgress);
+    fetchReadingSummary.mockResolvedValueOnce({ summary: { currentlyReading }, cacheControl: 'max-age=43200' });
+    const { args, capturedHeaders } = makeLoadArgs();
+    const result = (await load(args)) as Record<string, unknown>;
+
+    expect(result.currentlyReading).toMatchObject([{ id: '1' }, { id: '2' }, { id: '3' }]);
+    expect(JSON.stringify(result)).not.toContain('Book 4');
+    expect(capturedHeaders['cache-control']).toBe('max-age=43200');
+  });
+
+  it('has no books, but everything else, after a Jelu failure, and is not cached', async () => {
+    fetchReadingSummary.mockResolvedValueOnce({ summary: null, cacheControl: 'no-cache' });
+    const { args, capturedHeaders } = makeLoadArgs();
+    const result = (await load(args)) as Record<string, unknown>;
+
+    expect(result.currentlyReading).toEqual([]);
+    expect(result.albums).toEqual(mockAlbums);
+    expect(result.articlesData).toEqual(mockArticles);
+    expect(capturedHeaders['cache-control']).toBe('no-cache');
+  });
+
+  it('has no books but stays cacheable when Jelu is not configured', async () => {
+    fetchReadingSummary.mockResolvedValueOnce({ summary: null, cacheControl: 'max-age=43200' });
+    const { args, capturedHeaders } = makeLoadArgs();
+    const result = (await load(args)) as Record<string, unknown>;
+
+    expect(result.currentlyReading).toEqual([]);
+    expect(capturedHeaders['cache-control']).toBe('max-age=43200');
   });
 
   it('uses PUBLIC_SITE_URL fallback for prerender origin', async () => {

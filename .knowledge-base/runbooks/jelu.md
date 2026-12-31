@@ -1,6 +1,6 @@
 # Jelu (Reading page)
 
-The [Reading page](../../src/routes/reading/+page.server.ts) shows books from a self-hosted [Jelu](https://github.com/bayang/jelu) instance. One service, `src/lib/services/jelu-api.ts`, owns all access to it: it reads the owner's books over Jelu's REST API, builds a reading summary and caches that in Redis for 12 hours. So a change in Jelu can take up to 12 hours to appear.
+The [Reading page](../../src/routes/reading/+page.server.ts) shows books from a self-hosted [Jelu](https://github.com/bayang/jelu) instance. One service, `src/lib/services/jelu-api.ts`, owns all access to it: it reads the owner's books over Jelu's REST API, builds a reading summary and caches that in Redis for 12 hours. So a change in Jelu can take up to 12 hours to appear. The home page shows the three most recently updated books in progress from the same summary.
 
 Covers go through `/api/books/covers/<file>`, so browsers never see the Jelu address. This repo is public: never commit the hostname or the token.
 
@@ -15,7 +15,7 @@ In Jelu, open the API tokens page in your account settings and create a token wi
 | `JELU_API_TOKEN` | Proton Pass item `Development/personal-website-jelu`, field `password`. Read only when `JELU_URL` is set. | Env var |
 | `JELU_URL` | `.env.local`, see below | Env var. Base URL only, e.g. `https://jelu.example.com` |
 
-Both are optional. With either unset, the Reading page says that reading data is unavailable, nothing is logged, and pages stay cacheable. Both are secrets to varlock: they are read at runtime, so a change needs a restart but not a rebuild, and a response that contains one is blocked.
+Both are optional. With either unset, the Reading page says that reading data is unavailable, the home page leaves out Currently Reading, nothing is logged, and pages stay cacheable. Both are secrets to varlock: they are read at runtime, so a change needs a restart but not a rebuild, and a response that contains one is blocked.
 
 To set `JELU_URL` locally, add a custom field named `url` to the Proton Pass item and put this in `.env.local`:
 
@@ -37,6 +37,7 @@ Look for `Jelu unavailable` and `Error fetching the reading summary` in the logs
 | `Jelu answered without a page of results`, or a JSON error | `JELU_URL` has a path, or a login proxy in front of Jelu answers for it |
 | A timeout | Jelu is slow or down. The site waits 10 seconds in total |
 | A book is missing from Currently Reading | Its latest reading event in Jelu must be "currently reading" |
+| No "Currently reading" on the home page | Nothing is in progress, or reading data is unavailable: check `/reading` |
 | No progress bar | Jelu has 0% or nothing recorded |
 | A cover shows as broken | Jelu's `/files/<name>` must answer with an AVIF, GIF, JPEG, PNG or WebP image |
 | An old cover | A replaced cover keeps its file name, and browsers keep it for a week |

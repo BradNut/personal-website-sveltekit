@@ -2,7 +2,9 @@
 	import Articles from "#lib/components/articles.svelte";
 	import Bandcamp from "#lib/components/bandcamp.svelte";
 	import ExternalLink from "#lib/components/external-link.svelte";
+	import CurrentlyReading from "#lib/components/reading/currently-reading.svelte";
 	import LatestWriting from "#lib/components/writing/latest-writing.svelte";
+	import { READING_PATH } from "#lib/constants/reading.ts";
 	import type { Album } from "#lib/types/album.ts";
 	import type { Article, ArticlePageLoad } from "#lib/types/article.ts";
 
@@ -68,6 +70,9 @@
 	<div class="social-info">
 		<div class="activity">
 			<Bandcamp {albums} />
+			<CurrentlyReading books={data.currentlyReading}>
+				<p class="more-reading"><a href={READING_PATH}>More on what I'm reading</a></p>
+			</CurrentlyReading>
 		</div>
 		<Articles data={{ articles, totalArticles, compact: true }} />
 	</div>
@@ -106,5 +111,9 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--sectionGap);
+	}
+
+	.more-reading {
+		margin-top: 1rem;
 	}
 </style>

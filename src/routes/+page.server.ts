@@ -1,7 +1,9 @@
+import { HOME_CURRENTLY_READING_COUNT } from '#lib/constants/reading.ts';
 import { LATEST_WRITING_COUNT } from '#lib/constants/writing.ts';
 import { buildPageMetaTags } from '#lib/server/page-meta.ts';
 import { writing } from '#lib/server/writing/index.ts';
 import { fetchArticles } from '#lib/services/articles-api.ts';
+import { fetchReadingSummary, type ReadingResult } from '#lib/services/jelu-api.ts';
 import { articlesPageCacheControl } from '#lib/shared/articles-cache-control.ts';
 import type { Album } from '#lib/types/album.ts';
 import type { ArticlePageLoad } from '#lib/types/article.ts';
@@ -21,18 +23,20 @@ export const load: PageServerLoad = async ({ fetch, setHeaders, url }) => {
     twitterDescription: 'Home page',
   });
 
-  const [albums, articles]: [Album[], ArticlePageLoad] = await Promise.all([
+  const [albums, articles, reading]: [Album[], ArticlePageLoad, ReadingResult] = await Promise.all([
     (await fetch('/api/bandcamp/albums')).json(),
     fetchArticles({ page: '1', limit: '3' }),
+    fetchReadingSummary(),
   ]);
 
   setHeaders({
-    'cache-control': articlesPageCacheControl(articles.cacheControl),
+    'cache-control': articlesPageCacheControl(articles.cacheControl, reading.cacheControl),
   });
   return {
     metaTagsChild: metaTags,
     albums,
     articlesData: articles,
     latestWriting: writing.latest(LATEST_WRITING_COUNT),
+    currentlyReading: reading.summary?.currentlyReading.slice(0, HOME_CURRENTLY_READING_COUNT) ?? [],
   };
 };
