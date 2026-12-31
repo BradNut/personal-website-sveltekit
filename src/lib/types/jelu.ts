@@ -24,3 +24,10 @@ export type JeluUserBook = {
   percentRead?: number | null;
   book: JeluBook;
 };
+
+/** An item of `GET /api/v1/reading-events/me`. Its user book has no `lastReadingEvent`; the one from the list does. */
+export type JeluReadingEvent = {
+  /** ISO 8601 with an offset, so it starts with the calendar date Jelu shows. `null` when no date was entered. */
+  endDate?: string | null;
+  userBook: Pick<JeluUserBook, 'id' | 'book'>;
+};

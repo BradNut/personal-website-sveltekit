@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { emptyLists } from './helpers/empty-lists.ts';
 import { FAKE_JELU } from './helpers/fake-services/fixture.ts';
 import { ACTIVE_CLASS, FOOTER_NAV, HEADER_NAV } from './helpers/layout-nav-tests.ts';
 
@@ -40,6 +41,58 @@ test.describe('Reading page', () => {
     await expect(bookCalled(NO_COVER).getByRole('link')).toHaveCount(0);
     await expect(bookCalled(NO_COVER).locator('img')).toHaveCount(0);
   });
+
+  test('shows the last three books finished, latest first, after the books in progress', async ({ page }) => {
+    await page.goto('/reading');
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Currently reading', 'Recently finished', 'Books per year']);
+
+    const books = page.getByRole('region', { name: 'Recently finished' }).getByRole('listitem');
+    await expect(books.getByRole('heading', { level: 3 })).toHaveText(['The Talisman', 'The Naked Sun', 'The Caves of Steel']);
+    await expect(books.first()).toContainText('Stephen King, Peter Straub');
+    await expect(books.nth(1)).toContainText('Robot #2');
+    await expect(books.getByRole('progressbar')).toHaveCount(0);
+
+    const covers = books.locator('img');
+    await expect(covers).toHaveCount(2);
+    for (const cover of await covers.all()) {
+      await cover.scrollIntoViewIfNeeded();
+      await expect(cover).toHaveJSProperty('naturalWidth', 300);
+    }
+  });
+
+  test('counts the books finished in each year, newest first, without undated or dropped ones', async ({ page }) => {
+    await page.goto('/reading');
+    const years = page.getByRole('region', { name: 'Books per year' });
+
+    // Dust, finished on December 31, counts for 2025, and The Caves of Steel, on January 1, for 2026
+    await expect(years.locator('dt')).toHaveText(['2026', '2025', '2024', '2023', '2022', '2021']);
+    await expect(years.locator('dd')).toHaveText(['3 books', '3 books', '3 books', '2 books', '1 book', '2 books']);
+  });
+
+  for (const { empty, left } of [
+    { empty: [], left: ['Currently reading', 'Recently finished', 'Books per year'] },
+    { empty: ['currentlyReading'], left: ['Recently finished', 'Books per year'] },
+    { empty: ['recentlyFinished'], left: ['Currently reading', 'Books per year'] },
+    { empty: ['booksPerYear'], left: ['Currently reading', 'Recently finished'] },
+    { empty: ['currentlyReading', 'booksPerYear'], left: ['Recently finished'] },
+  ]) {
+    test(`has one line between each two of these sections: ${left.join(', ')}`, async ({ page }) => {
+      await emptyLists(page, empty);
+      await page.goto('/about');
+      await page.locator(FOOTER_NAV).getByRole('link', { name: 'Reading', exact: true }).click();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Reading');
+      await expect(page.getByRole('heading', { level: 2 })).toHaveText(left);
+
+      const lines = await page.locator('.reading > *').evaluateAll((all) =>
+        all.map((el) => {
+          const { borderTopWidth, borderBottomWidth } = getComputedStyle(el);
+          return [borderTopWidth, borderBottomWidth];
+        }),
+      );
+      // The page's heading, the first section, then the rest
+      expect(lines).toEqual([['0px', '0px'], ['0px', '0px'], ...left.slice(1).map(() => ['1px', '0px'])]);
+    });
+  }
 
   test('loads covers from this site, at the same size as a placeholder', async ({ page, baseURL }) => {
     await page.goto('/reading');

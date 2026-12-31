@@ -19,8 +19,15 @@ export type CurrentlyReadingBook = Book & {
   percentRead: number | null;
 };
 
+/** How many books were finished in a year; there is none for a year without any. */
+export type YearCount = { year: number; count: number };
+
 /** Everything the site shows from Jelu, one field per section. The only reading data that is cached. */
 export type ReadingSummary = {
   /** Books in progress, most recently updated first. */
   currentlyReading: CurrentlyReadingBook[];
+  /** The last few books finished, latest first. */
+  recentlyFinished: Book[];
+  /** Newest year first. */
+  booksPerYear: YearCount[];
 };
