@@ -20,7 +20,7 @@ function isProbeRequest(pathname: string): boolean {
   return ROOT_LEVEL_PHP_PROBE.test(pathname);
 }
 
-/** First in the `handle` sequence: answers Probe Requests with a plain 404 before route resolution or Sentry. */
+/** Runs right after `handleSecurityHeaders`: answers Probe Requests with a plain 404 before route resolution or Sentry. */
 export const handleProbeRequest: Handle = async ({ event, resolve }) => {
   if (!isProbeRequest(event.url.pathname)) {
     return resolve(event);
