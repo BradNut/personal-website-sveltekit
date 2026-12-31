@@ -7,6 +7,7 @@
         "http://localhost:4173/writing",
         "http://localhost:4173/writing/post-with-everything",
         "http://localhost:4173/articles/1",
+        "http://localhost:4173/reading",
         "http://localhost:4173/portfolio",
         "http://localhost:4173/uses",
         "http://localhost:4173/privacy"

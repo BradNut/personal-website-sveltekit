@@ -1,0 +1,13 @@
+export const READING_PATH = '/reading';
+
+/** Same-origin route that serves Jelu's covers, so the Jelu address is never published. */
+export const BOOK_COVERS_PATH = '/api/books/covers';
+
+/** The size covers are laid out at (2:3); Jelu's files vary, so they are cropped to it. */
+export const BOOK_COVER_SIZE = { width: 150, height: 225 } as const;
+
+/** A plain image file name: no path, no leading dot and no SVG, which could carry scripts. Anything else never reaches Jelu. */
+export const COVER_FILE_PATTERN = /^[\w-][\w.-]*\.(?:avif|gif|jpe?g|png|webp)$/i;
+
+/** The image types covers may be served as. */
+export const COVER_CONTENT_TYPE_PATTERN = /^image\/(?:avif|gif|jpeg|png|webp)\b/i;

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ContactHub from "#lib/components/contact-hub.svelte";
-	import { ARTICLES_NAV_LINK, isNavLinkActive, WRITING_NAV_LINK } from "#lib/shared/nav-links.ts";
+	import { ARTICLES_NAV_LINK, isNavLinkActive, READING_NAV_LINK, WRITING_NAV_LINK } from "#lib/shared/nav-links.ts";
 	import { page } from "$app/state";
 
 	const userNames = {
@@ -54,6 +54,12 @@
 			href={ARTICLES_NAV_LINK.href}
 			data-umami-event="Footer Navigation"
 			data-umami-event-page="Favorite Articles">Favorite Articles</a
+		>
+		<a
+			class={{ active: isNavLinkActive(page.url.pathname, READING_NAV_LINK.section) }}
+			href={READING_NAV_LINK.href}
+			data-umami-event="Footer Navigation"
+			data-umami-event-page={READING_NAV_LINK.label}>{READING_NAV_LINK.label}</a
 		>
 	</nav>
 	<p>
