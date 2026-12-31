@@ -1,0 +1,26 @@
+/** The fields used from Jelu's REST API. */
+
+/** One page of a Spring `Page`. */
+export type JeluPage<T> = { content: T[]; totalPages: number };
+
+export type JeluBook = {
+  title: string;
+  isbn10?: string | null;
+  isbn13?: string | null;
+  /** Cover file name under Jelu's `/files/`. */
+  image?: string | null;
+  authors?: { name: string }[] | null;
+  series?: { name: string; numberInSeries?: number | null }[] | null;
+};
+
+export type JeluReadingEventType = 'FINISHED' | 'DROPPED' | 'CURRENTLY_READING';
+
+/** An item of `GET /api/v1/userbooks`: the owner's copy of a book. */
+export type JeluUserBook = {
+  id: string;
+  modificationDate: string;
+  lastReadingEvent?: JeluReadingEventType | null;
+  /** 0 when a book is started, 100 when it is finished. */
+  percentRead?: number | null;
+  book: JeluBook;
+};

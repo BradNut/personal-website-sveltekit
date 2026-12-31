@@ -1,0 +1,157 @@
+import { ENV } from 'varlock/env';
+import { BOOK_COVER_MAX_AGE, NO_CACHE, READING_CACHE_TTL_SECONDS } from '#lib/constants/cache-control.ts';
+import { BOOK_COVERS_PATH, COVER_CONTENT_TYPE_PATTERN, COVER_FILE_PATTERN } from '#lib/constants/reading.ts';
+import { REDIS_PREFIXES } from '#lib/server/redis.ts';
+import { createResponseCache } from '#lib/server/response-cache.ts';
+import { createSharedRequest } from '#lib/server/shared-request.ts';
+import type { JeluBook, JeluPage, JeluUserBook } from '#lib/types/jelu.ts';
+import type { Book, CurrentlyReadingBook, ReadingSummary } from '#lib/types/reading.ts';
+import { retryWithBackoff } from '#lib/util/retry.ts';
+
+/** Change this whenever `ReadingSummary` changes shape, so a new release never reads a summary cached by the old one. */
+const CACHE_KEY = 'summary-1';
+const summaryCache = createResponseCache<ReadingSummary>({ prefix: REDIS_PREFIXES.READING, ttlSeconds: READING_CACHE_TTL_SECONDS });
+
+export type ReadingResult = {
+  /** `null` when reading data is unavailable: Jelu failed with nothing cached, or it isn't configured. */
+  summary: ReadingSummary | null;
+  cacheControl: string;
+};
+
+/** How long building the summary may wait on Jelu in total, all pages, attempts and backoff together (ms). */
+const SUMMARY_TIMEOUT_MS = 10_000;
+const COVER_TIMEOUT_MS = 10_000;
+
+/** Jelu lowers a size above its limit without saying so, so the page count always comes from its answer. */
+const PAGE_SIZE = 200;
+/** Upper bound on pages per list, so a misreported page count can't loop indefinitely. */
+const MAX_PAGES = 50;
+
+class JeluHttpError extends Error {
+  constructor(readonly status: number) {
+    super(`Jelu request failed: ${status}`);
+    this.name = 'JeluHttpError';
+  }
+}
+
+/** A 4xx (rejected token, missing scope) won't change on retry. */
+function isRetryable(error: unknown): boolean {
+  return !(error instanceof JeluHttpError && error.status < 500);
+}
+
+async function fetchPage<T>(path: string, page: number, signal: AbortSignal): Promise<JeluPage<T>> {
+  const url = new URL(path, ENV.JELU_URL);
+  // Sorted by id, which never changes, so an edit in Jelu can't move a book between pages mid-request
+  url.search = new URLSearchParams({ page: `${page}`, size: `${PAGE_SIZE}`, sort: 'id,asc' }).toString();
+
+  return retryWithBackoff(
+    async () => {
+      const response = await fetch(url, {
+        headers: { Authorization: `Bearer ${ENV.JELU_API_TOKEN}`, Accept: 'application/json' },
+        signal,
+      });
+      if (!response.ok) throw new JeluHttpError(response.status);
+
+      const body: Partial<JeluPage<T>> = await response.json();
+      if (!Array.isArray(body.content)) throw new Error('Jelu answered without a page of results');
+      return { content: body.content, totalPages: Number(body.totalPages) || 1 };
+    },
+    3,
+    500,
+    { shouldRetry: isRetryable, signal },
+  );
+}
+
+/** Every item of a paged Jelu list. */
+async function fetchAll<T>(path: string, signal: AbortSignal): Promise<T[]> {
+  const first = await fetchPage<T>(path, 0, signal);
+  const pages = Math.min(first.totalPages, MAX_PAGES);
+  const rest = await Promise.all(Array.from({ length: pages - 1 }, (_, index) => fetchPage<T>(path, index + 1, signal)));
+  return [first, ...rest].flatMap(({ content }) => content);
+}
+
+function coverPath(image: JeluBook['image']): string | null {
+  return image && COVER_FILE_PATTERN.test(image) ? `${BOOK_COVERS_PATH}/${image}` : null;
+}
+
+function toBook({ id, book }: JeluUserBook): Book {
+  const isbn = book.isbn13 || book.isbn10;
+  return {
+    id,
+    title: book.title,
+    authors: (book.authors ?? []).map(({ name }) => name),
+    series: (book.series ?? []).map(({ name, numberInSeries }) => ({ name, number: numberInSeries ?? null })),
+    cover: coverPath(book.image),
+    url: isbn ? `https://openlibrary.org/isbn/${encodeURIComponent(isbn)}` : null,
+  };
+}
+
+function byMostRecentlyUpdated(a: JeluUserBook, b: JeluUserBook): number {
+  return Date.parse(b.modificationDate) - Date.parse(a.modificationDate);
+}
+
+function currentlyReading(userBooks: JeluUserBook[]): CurrentlyReadingBook[] {
+  return userBooks
+    .filter(({ lastReadingEvent }) => lastReadingEvent === 'CURRENTLY_READING')
+    .sort(byMostRecentlyUpdated)
+    .map((userBook) => {
+      const percentRead = Math.min(userBook.percentRead ?? 0, 100);
+      return { ...toBook(userBook), percentRead: percentRead > 0 ? percentRead : null };
+    });
+}
+
+async function refreshSummary(): Promise<ReadingSummary> {
+  const signal = AbortSignal.timeout(SUMMARY_TIMEOUT_MS);
+  const userBooks = await fetchAll<JeluUserBook>('/api/v1/userbooks', signal);
+
+  const summary: ReadingSummary = { currentlyReading: currentlyReading(userBooks) };
+  await summaryCache.write(CACHE_KEY, summary);
+  return summary;
+}
+
+const requestSummary = createSharedRequest('Jelu', refreshSummary);
+
+/** Logs only the message: the error may hold on to the request, and with it the token. */
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : 'unknown error';
+}
+
+/** The reading summary, from the cache or from Jelu. Never throws, so a page can always render without it. */
+export async function fetchReadingSummary(): Promise<ReadingResult> {
+  // Not set up is a lasting answer, not a failure, so pages stay cacheable
+  if (!ENV.JELU_URL || !ENV.JELU_API_TOKEN) return { summary: null, cacheControl: summaryCache.freshCacheControl };
+
+  try {
+    const cached = await summaryCache.read(CACHE_KEY);
+    if (cached) return { summary: cached.value, cacheControl: cached.cacheControl };
+
+    const summary = await requestSummary();
+    return { summary, cacheControl: summary ? summaryCache.freshCacheControl : NO_CACHE };
+  } catch (error) {
+    console.error('Error fetching the reading summary:', describeError(error));
+    return { summary: null, cacheControl: NO_CACHE };
+  }
+}
+
+/** A book cover from Jelu, or `null` for an unsafe file name or anything but an image. */
+export async function fetchCover(file: string): Promise<Response | null> {
+  if (!ENV.JELU_URL || !COVER_FILE_PATTERN.test(file)) return null;
+
+  try {
+    // Covers are public in Jelu, so the token stays out of it
+    const upstream = await fetch(new URL(`/files/${file}`, ENV.JELU_URL), { signal: AbortSignal.timeout(COVER_TIMEOUT_MS) });
+    const contentType = upstream.headers.get('content-type') ?? '';
+    // Jelu answers an unknown file with its own HTML page, not a 404
+    if (!upstream.ok || !COVER_CONTENT_TYPE_PATTERN.test(contentType)) {
+      await upstream.body?.cancel();
+      return null;
+    }
+
+    return new Response(upstream.body, {
+      headers: { 'content-type': contentType, 'cache-control': BOOK_COVER_MAX_AGE, 'x-content-type-options': 'nosniff' },
+    });
+  } catch (error) {
+    console.warn('Error fetching a book cover:', describeError(error));
+    return null;
+  }
+}

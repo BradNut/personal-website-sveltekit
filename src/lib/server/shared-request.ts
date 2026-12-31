@@ -2,7 +2,7 @@
 const COOLDOWN_MS = 5 * 60 * 1000;
 
 /**
- * Wraps a request to an external data source (Wallabag, Bandcamp) so that overlapping callers share one
+ * Wraps a request to an external data source (Wallabag, Bandcamp, Jelu) so that overlapping callers share one
  * in-flight call and a failure starts a cool-down. While cooling down it resolves to `null` without calling the source.
  */
 export function createSharedRequest<T>(source: string, request: () => Promise<T>): () => Promise<T | null> {

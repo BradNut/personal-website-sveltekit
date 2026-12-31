@@ -19,6 +19,8 @@ Start: `pnpm start`, which runs `varlock run -- node build/index.js` (adapter-no
 
 Varlock insists on `OG_IMAGE_SECRET` only when `ENVIRONMENT=production`. Without either, the server signs social image URLs with a random key, so shared ones stop working at each restart.
 
+Optional: `JELU_URL` and `JELU_API_TOKEN` for the Reading page ([Jelu](./jelu.md#settings)).
+
 Full list: [environment-config.md](./environment-config.md).
 
 ## Request Origin

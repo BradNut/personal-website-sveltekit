@@ -6,7 +6,8 @@
 Browser
   └─ SvelteKit SSR (+page.server.ts load)
        ├─ /api/bandcamp/albums  → fetch + htmlparser2/css-select → bandcamp.com → Redis cache
-       └─ /api/articles         → Wallabag API (self-hosted) → Redis cache
+       ├─ /api/articles         → Wallabag API (self-hosted) → Redis cache
+       └─ /reading              → Jelu API (self-hosted) → Redis cache
 ```
 
 Home `load` fires both in parallel via `Promise.all`.
