@@ -78,13 +78,10 @@ export function registerLayoutNavTests({ path, activeLink, hoverLink }: LayoutNa
       await expect(link).toBeVisible();
 
       const before = await link.evaluate((el) => getComputedStyle(el).color);
+      expect(before).not.toBe(accent);
       await link.hover();
-      // Wait for color transition to complete (0.2s ease)
-      await page.waitForTimeout(300);
-      const after = await link.evaluate((el) => getComputedStyle(el).color);
-
-      expect(after).toBe(accent);
-      expect(after).not.toBe(before);
+      // Retries until the color transition is over, however slow the frames are
+      await expect(link).toHaveCSS('color', accent);
     }
   });
 

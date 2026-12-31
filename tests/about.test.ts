@@ -23,13 +23,10 @@ test.describe('About page', () => {
       await expect(link).toBeVisible();
 
       const before = await link.evaluate((el) => getComputedStyle(el as Element).color);
-      await link.hover();
-      // Wait for color transition to complete (0.2s ease)
-      await page.waitForTimeout(300);
-      const after = await link.evaluate((el) => getComputedStyle(el as Element).color);
-
       expect(before).not.toBe(accent);
-      expect(after).toBe(accent);
+      await link.hover();
+      // Retries until the color transition is over, however slow the frames are
+      await expect(link).toHaveCSS('color', accent);
     }
   });
 
