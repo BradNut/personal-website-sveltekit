@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+import { backgroundOf } from './helpers/computed-style.ts';
 import { FAKE_BANDCAMP } from './helpers/fake-services/fixture.ts';
 import { registerLayoutNavTests } from './helpers/layout-nav-tests';
 import { WRITING_FIXTURES } from './helpers/writing-fixtures.ts';
@@ -38,7 +39,7 @@ test.describe('Home page', () => {
 
   test('shows key sections', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 2, name: 'Currently listening to:' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Currently listening to', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Favorite Articles' })).toBeVisible();
   });
 
@@ -149,7 +150,7 @@ test.describe('Home page', () => {
 
   test('hr divider has non-zero rendered height and a visible background color', async ({ page }) => {
     await page.goto('/');
-    const hr = page.locator('.home hr');
+    const hr = page.locator('.home hr').first();
     await expect(hr).toBeVisible();
 
     const styles = await hr.evaluate((el) => {
@@ -169,7 +170,7 @@ test.describe('Home page', () => {
   test('has a visible hr divider between bio block and social-info section', async ({ page }) => {
     await page.goto('/');
     const home = page.locator('.home');
-    const hr = home.locator('hr');
+    const hr = home.locator('hr').first();
     await expect(hr).toBeVisible();
 
     const socialInfo = home.locator('.social-info');
@@ -279,14 +280,99 @@ test.describe('Home page', () => {
     }
   });
 
-  test('stacked layout: social-info gap is reduced at 800px', async ({ page }) => {
-    await page.setViewportSize({ width: 800, height: 900 });
-    await page.goto('/');
-    const socialInfo = page.locator('.social-info');
-    await expect(socialInfo).toBeVisible();
+  test.describe('section spacing', () => {
+    // 4rem at the site's 10px rem, plus up to 2rem for the heading's margin, the 1px divider and the link's line height
+    const SECTION_GAP = { min: 40, max: 60 };
 
-    const gap = await socialInfo.evaluate((el) => getComputedStyle(el).gap);
-    expect(gap).toBe('15px');
+    const edges = async (locator: Locator) => {
+      const box = await locator.boundingBox();
+      if (!box) throw new Error(`Not rendered: ${locator}`);
+      return { top: box.y, bottom: box.y + box.height, left: box.x };
+    };
+
+    const partsOf = (page: Page) => {
+      const heading = (name: string) => page.getByRole('heading', { level: 2, name, exact: true });
+      const latest = page.getByRole('region', { name: 'Latest writing' });
+      return {
+        writing: heading('Latest writing'),
+        writingList: latest.getByRole('list'),
+        allWriting: latest.getByRole('link', { name: 'All writing' }),
+        listening: heading('Currently listening to'),
+        albums: page.locator('.albumsStyles'),
+        articles: heading('Favorite Articles'),
+        dividers: page.locator('.home hr'),
+      };
+    };
+
+    const expectSectionGap = (gap: number) => {
+      expect(gap).toBeGreaterThanOrEqual(SECTION_GAP.min);
+      expect(gap).toBeLessThanOrEqual(SECTION_GAP.max);
+    };
+
+    test('a line in the larger gap separates the writing from the sections below it', async ({ page }) => {
+      await page.goto('/');
+      const parts = partsOf(page);
+      await expect(parts.dividers).toHaveCount(2);
+
+      const [introLine, line, list, link, listening] = await Promise.all(
+        [parts.dividers.nth(0), parts.dividers.nth(1), parts.writingList, parts.allWriting, parts.listening].map(edges),
+      );
+      expect(line.top).toBeGreaterThan(link.bottom);
+      expect(line.bottom).toBeLessThan(listening.top);
+      expect(line.left).toBe(introLine.left);
+      expect(await backgroundOf(parts.dividers.nth(1))).toBe(await backgroundOf(parts.dividers.nth(0)));
+
+      const gapBelowLink = listening.top - link.bottom;
+      expectSectionGap(gapBelowLink);
+      expect(link.top - list.bottom).toBeLessThan(gapBelowLink / 2);
+    });
+
+    test('wide screens keep the albums and articles side by side, starting level', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto('/');
+      const parts = partsOf(page);
+      const [listening, articles] = await Promise.all([edges(parts.listening), edges(parts.articles)]);
+      expect(Math.abs(listening.top - articles.top)).toBeLessThanOrEqual(1);
+      expect(articles.left).toBeGreaterThan(listening.left);
+    });
+
+    for (const width of [390, 800]) {
+      test(`at ${width}px the order is writing, listening, articles, with the larger gap between them`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/');
+        const parts = partsOf(page);
+        const [writing, link, listening, albums, articles] = await Promise.all(
+          [parts.writing, parts.allWriting, parts.listening, parts.albums, parts.articles].map(edges),
+        );
+        expect(writing.top).toBeLessThan(listening.top);
+        expect(listening.top).toBeLessThan(articles.top);
+        expectSectionGap(listening.top - link.bottom);
+        expectSectionGap(articles.top - albums.bottom);
+      });
+    }
+
+    test('with no published writing, one line separates the intro from the albums', async ({ page }) => {
+      // The e2e build always has writing, so empty the list in the data the client-side navigation loads
+      await page.route('**/__data.json*', async (route) => {
+        const response = await route.fetch();
+        const body = await response.json();
+        for (const node of body.nodes ?? []) {
+          const index = node?.data?.[0]?.latestWriting;
+          if (index !== undefined) node.data[index] = [];
+        }
+        await route.fulfill({ response, json: body });
+      });
+      await page.goto('/about');
+      await page.getByRole('navigation', { name: 'header navigation' }).getByRole('link', { name: 'Home' }).click();
+
+      const parts = partsOf(page);
+      await expect(parts.listening).toBeVisible();
+      await expect(parts.writing).toHaveCount(0);
+      await expect(parts.dividers).toHaveCount(1);
+      const [intro, line, listening] = await Promise.all([page.getByText('Check me out on'), parts.dividers, parts.listening].map(edges));
+      expect(line.top).toBeGreaterThan(intro.bottom);
+      expectSectionGap(listening.top - intro.bottom);
+    });
   });
 
   test('mobile layout: albums grid uses max-height and vertical scroll', async ({ page }) => {
