@@ -14,7 +14,7 @@ Personal website. SvelteKit 3, Svelte 5, TypeScript strict, Bits UI. PostCSS + s
 | `/writing/[slug]` | One Post or Note |
 | `/writing/tags/[tag]` | Pieces with a Writing Tag |
 | `/writing/rss.xml` | RSS feed of every published piece |
-| `/reading` | Books in progress, from Jelu |
+| `/reading` | Books in progress, the last three finished and the number finished per year, from Jelu |
 | `/portfolio` | Projects showcase |
 | `/uses` | Hardware, dev tools, privacy tools |
 | `/privacy` | Privacy policy |

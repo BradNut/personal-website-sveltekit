@@ -1,23 +1,13 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { backgroundOf } from './helpers/computed-style.ts';
+import { emptyLists } from './helpers/empty-lists.ts';
 import { FAKE_BANDCAMP } from './helpers/fake-services/fixture.ts';
 import { registerLayoutNavTests } from './helpers/layout-nav-tests';
 import { WRITING_FIXTURES } from './helpers/writing-fixtures.ts';
 
-/**
- * Opens the home page with one of its lists emptied. The e2e build always has writing and books in progress, so this
- * empties the list in the data that client-side navigation loads.
- */
+/** Opens the home page with one of its lists emptied. */
 async function openHomeWithout(page: Page, list: 'latestWriting' | 'currentlyReading') {
-  await page.route('**/__data.json*', async (route) => {
-    const response = await route.fetch();
-    const body = await response.json();
-    for (const node of body.nodes ?? []) {
-      const index = node?.data?.[0]?.[list];
-      if (index !== undefined) node.data[index] = [];
-    }
-    await route.fulfill({ response, json: body });
-  });
+  await emptyLists(page, [list]);
   await page.goto('/about');
   await page.getByRole('navigation', { name: 'header navigation' }).getByRole('link', { name: 'Home' }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Currently listening to', exact: true })).toBeVisible();
@@ -92,7 +82,8 @@ test.describe('Home page', () => {
   });
 
   test('sends the browser no more books than it shows', async ({ request }) => {
-    expect(await (await request.get('/')).text()).not.toContain('Edgedancer');
+    // The fourth book in progress, the last one finished, and the yearly counts
+    expect(await (await request.get('/')).text()).not.toMatch(/Edgedancer|The Talisman|booksPerYear/);
   });
 
   test('renders the first six Bandcamp albums', async ({ page }) => {

@@ -1,15 +1,15 @@
 import { ENV } from 'varlock/env';
 import { BOOK_COVER_MAX_AGE, NO_CACHE, READING_CACHE_TTL_SECONDS } from '#lib/constants/cache-control.ts';
-import { BOOK_COVERS_PATH, COVER_CONTENT_TYPE_PATTERN, COVER_FILE_PATTERN } from '#lib/constants/reading.ts';
+import { BOOK_COVERS_PATH, COVER_CONTENT_TYPE_PATTERN, COVER_FILE_PATTERN, RECENTLY_FINISHED_COUNT } from '#lib/constants/reading.ts';
 import { REDIS_PREFIXES } from '#lib/server/redis.ts';
 import { createResponseCache } from '#lib/server/response-cache.ts';
 import { createSharedRequest } from '#lib/server/shared-request.ts';
-import type { JeluBook, JeluPage, JeluUserBook } from '#lib/types/jelu.ts';
-import type { Book, CurrentlyReadingBook, ReadingSummary } from '#lib/types/reading.ts';
+import type { JeluBook, JeluPage, JeluReadingEvent, JeluUserBook } from '#lib/types/jelu.ts';
+import type { Book, CurrentlyReadingBook, ReadingSummary, YearCount } from '#lib/types/reading.ts';
 import { retryWithBackoff } from '#lib/util/retry.ts';
 
 /** Change this whenever `ReadingSummary` changes shape, so a new release never reads a summary cached by the old one. */
-const CACHE_KEY = 'summary-1';
+const CACHE_KEY = 'summary-2';
 const summaryCache = createResponseCache<ReadingSummary>({ prefix: REDIS_PREFIXES.READING, ttlSeconds: READING_CACHE_TTL_SECONDS });
 
 export type ReadingResult = {
@@ -39,10 +39,10 @@ function isRetryable(error: unknown): boolean {
   return !(error instanceof JeluHttpError && error.status < 500);
 }
 
-async function fetchPage<T>(path: string, page: number, signal: AbortSignal): Promise<JeluPage<T>> {
+async function fetchPage<T>(path: string, filters: Record<string, string>, page: number, signal: AbortSignal): Promise<JeluPage<T>> {
   const url = new URL(path, ENV.JELU_URL);
   // Sorted by id, which never changes, so an edit in Jelu can't move a book between pages mid-request
-  url.search = new URLSearchParams({ page: `${page}`, size: `${PAGE_SIZE}`, sort: 'id,asc' }).toString();
+  url.search = new URLSearchParams({ ...filters, page: `${page}`, size: `${PAGE_SIZE}`, sort: 'id,asc' }).toString();
 
   return retryWithBackoff(
     async () => {
@@ -62,11 +62,11 @@ async function fetchPage<T>(path: string, page: number, signal: AbortSignal): Pr
   );
 }
 
-/** Every item of a paged Jelu list. */
-async function fetchAll<T>(path: string, signal: AbortSignal): Promise<T[]> {
-  const first = await fetchPage<T>(path, 0, signal);
+/** Every item of a paged Jelu list that matches `filters`. */
+async function fetchAll<T>(path: string, filters: Record<string, string>, signal: AbortSignal): Promise<T[]> {
+  const first = await fetchPage<T>(path, filters, 0, signal);
   const pages = Math.min(first.totalPages, MAX_PAGES);
-  const rest = await Promise.all(Array.from({ length: pages - 1 }, (_, index) => fetchPage<T>(path, index + 1, signal)));
+  const rest = await Promise.all(Array.from({ length: pages - 1 }, (_, index) => fetchPage<T>(path, filters, index + 1, signal)));
   return [first, ...rest].flatMap(({ content }) => content);
 }
 
@@ -74,7 +74,7 @@ function coverPath(image: JeluBook['image']): string | null {
   return image && COVER_FILE_PATTERN.test(image) ? `${BOOK_COVERS_PATH}/${image}` : null;
 }
 
-function toBook({ id, book }: JeluUserBook): Book {
+function toBook({ id, book }: JeluReadingEvent['userBook']): Book {
   const isbn = book.isbn13 || book.isbn10;
   return {
     id,
@@ -100,11 +100,46 @@ function currentlyReading(userBooks: JeluUserBook[]): CurrentlyReadingBook[] {
     });
 }
 
+type DatedFinish = JeluReadingEvent & { endDate: string };
+
+/** Finishes with a date, latest first. */
+function datedFinishes(finishes: JeluReadingEvent[]): DatedFinish[] {
+  return finishes.filter((finish): finish is DatedFinish => Boolean(finish.endDate)).sort((a, b) => Date.parse(b.endDate) - Date.parse(a.endDate));
+}
+
+function recentlyFinished(finishes: DatedFinish[]): Book[] {
+  // A map keeps the first place it saw a book in, so one finished twice is listed once, at its latest finish
+  const userBooks = new Map(finishes.map(({ userBook }) => [userBook.id, userBook]));
+  return [...userBooks.values()].slice(0, RECENTLY_FINISHED_COUNT).map(toBook);
+}
+
+function booksPerYear(finishes: DatedFinish[]): YearCount[] {
+  const counts = new Map<number, number>();
+  for (const { endDate } of finishes) {
+    // Read from the text: a Date would move a finish around New Year into this server's time zone
+    const year = Number(endDate.slice(0, 4));
+    counts.set(year, (counts.get(year) ?? 0) + 1);
+  }
+  return [...counts].map(([year, count]) => ({ year, count })).sort((a, b) => b.year - a.year);
+}
+
 async function refreshSummary(): Promise<ReadingSummary> {
   const signal = AbortSignal.timeout(SUMMARY_TIMEOUT_MS);
-  const userBooks = await fetchAll<JeluUserBook>('/api/v1/userbooks', signal);
+  const [userBooks, finishEvents] = await Promise.all([
+    fetchAll<JeluUserBook>('/api/v1/userbooks', {}, signal),
+    // Not the plain /reading-events, which returns every user's
+    fetchAll<JeluReadingEvent>('/api/v1/reading-events/me', { eventTypes: 'FINISHED' }, signal),
+  ]);
 
-  const summary: ReadingSummary = { currentlyReading: currentlyReading(userBooks) };
+  // A dropped book is left out everywhere, even if it was finished before
+  const dropped = new Set(userBooks.filter(({ lastReadingEvent }) => lastReadingEvent === 'DROPPED').map(({ id }) => id));
+  const finishes = datedFinishes(finishEvents.filter(({ userBook }) => !dropped.has(userBook.id)));
+
+  const summary: ReadingSummary = {
+    currentlyReading: currentlyReading(userBooks),
+    recentlyFinished: recentlyFinished(finishes),
+    booksPerYear: booksPerYear(finishes),
+  };
   await summaryCache.write(CACHE_KEY, summary);
   return summary;
 }

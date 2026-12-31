@@ -1,6 +1,7 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReadingResult } from '#lib/services/jelu-api.ts';
+import type { Book, ReadingSummary } from '#lib/types/reading.ts';
 
 vi.mock('./$types', () => ({}));
 const fetchReadingSummary = vi.hoisted(() => vi.fn<() => Promise<ReadingResult>>());
@@ -10,6 +11,11 @@ import { load } from './+page.server.ts';
 import Page from './+page.svelte';
 
 const setHeaders = vi.fn();
+
+const NOTHING: ReadingSummary = { currentlyReading: [], recentlyFinished: [], booksPerYear: [] };
+const book: Book = { id: '1', title: 'Wool', authors: ['Hugh Howey'], series: [], cover: null, url: null };
+
+const headings = (body: string) => [...body.matchAll(/<h2[^>]*>([^<]*)/g)].map(([, text]) => text);
 
 /** What a reader gets for a reading result: the load's headers and the rendered page. */
 async function openPage(result: ReadingResult) {
@@ -30,12 +36,34 @@ describe('/reading', () => {
     expect(setHeaders).toHaveBeenCalledWith({ 'cache-control': 'no-cache' });
   });
 
-  it('shows neither the section nor the message when nothing is in progress', async () => {
-    const body = await openPage({ summary: { currentlyReading: [] }, cacheControl: 'max-age=43200' });
+  it('shows every section in order', async () => {
+    const summary = { currentlyReading: [{ ...book, percentRead: null }], recentlyFinished: [book], booksPerYear: [{ year: 2026, count: 1 }] };
+
+    expect(headings(await openPage({ summary, cacheControl: 'max-age=43200' }))).toEqual([
+      'Currently reading',
+      'Recently finished',
+      'Books per year',
+    ]);
+  });
+
+  it.each<[string, Partial<ReadingSummary>]>([
+    ['Currently reading', { currentlyReading: [{ ...book, percentRead: null }] }],
+    ['Recently finished', { recentlyFinished: [book] }],
+    ['Books per year', { booksPerYear: [{ year: 2026, count: 1 }] }],
+  ])('shows only %s when the other sections are empty', async (heading, sections) => {
+    const body = await openPage({ summary: { ...NOTHING, ...sections }, cacheControl: 'max-age=43200' });
+
+    expect(headings(body)).toEqual([heading]);
+    expect(body).not.toMatch(/unavailable|No books/);
+  });
+
+  it('says there are no books yet, not that Jelu is unavailable, when every section is empty', async () => {
+    const body = await openPage({ summary: NOTHING, cacheControl: 'max-age=43200' });
 
     expect(body).toContain('Reading</h1>');
-    expect(body).not.toContain('Currently reading');
+    expect(body).toContain('No books');
     expect(body).not.toContain('unavailable');
+    expect(headings(body)).toEqual([]);
     expect(setHeaders).toHaveBeenCalledWith({ 'cache-control': 'max-age=43200' });
   });
 });

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { timed } from '#lib/server/testing/fake-ioredis.ts';
-import type { JeluUserBook } from '#lib/types/jelu.ts';
+import type { JeluReadingEvent, JeluUserBook } from '#lib/types/jelu.ts';
 
 const JELU_URL = 'https://jelu.example.test';
 const TOKEN = 'fake-jelu-token';
@@ -46,12 +46,30 @@ const userBook = ({ book, ...overrides }: UserBookOverrides = {}): JeluUserBook 
   },
 });
 
-/** A Jelu that splits `pages` as given and answers any page out of order. */
-function jeluWith(...pages: JeluUserBook[][]) {
-  fetchMock.mockImplementation(async (url: URL) =>
-    Response.json({ content: pages[Number(url.searchParams.get('page'))] ?? [], totalPages: pages.length }),
-  );
+type JeluLists = { userBooks?: JeluUserBook[][]; events?: (JeluReadingEvent & { eventType: string })[][] };
+
+const USER_BOOKS_PATH = '/api/v1/userbooks';
+const EVENTS_PATH = '/api/v1/reading-events/me';
+
+/** A Jelu with these lists, each split into pages as given. It only returns the event types it is asked for. */
+function jeluHas({ userBooks = [], events = [] }: JeluLists) {
+  fetchMock.mockImplementation(async ({ pathname, searchParams }: URL) => {
+    const types = searchParams.getAll('eventTypes');
+    const pages: unknown[][] =
+      pathname === EVENTS_PATH ? events.map((page) => page.filter(({ eventType }) => types.length === 0 || types.includes(eventType))) : userBooks;
+    return Response.json({ content: pages[Number(searchParams.get('page'))] ?? [], totalPages: pages.length });
+  });
 }
+
+const jeluWith = (...userBooks: JeluUserBook[][]) => jeluHas({ userBooks });
+const requestsTo = (path: string) => fetchMock.mock.calls.filter(([url]) => url.pathname === path);
+
+/** A finish of the book called `title`, whose id is its title too. */
+const finish = (title: string, endDate: string | null, eventType = 'FINISHED') => ({
+  eventType,
+  endDate,
+  userBook: { id: title, book: userBook({ book: { title } }).book },
+});
 
 const titles = (summary: { currentlyReading: { title: string }[] } | null) => summary?.currentlyReading.map(({ title }) => title);
 const logged = () => JSON.stringify([vi.mocked(console.error).mock.calls, vi.mocked(console.warn).mock.calls, vi.mocked(console.log).mock.calls]);
@@ -94,6 +112,8 @@ describe('fetchReadingSummary', () => {
           percentRead: 42,
         },
       ],
+      recentlyFinished: [],
+      booksPerYear: [],
     });
     expect(cacheControl).toBe('max-age=43200');
   });
@@ -103,9 +123,11 @@ describe('fetchReadingSummary', () => {
 
     await service.fetchReadingSummary();
 
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(`${url.origin}${url.pathname}`).toBe(`${JELU_URL}/api/v1/userbooks`);
-    expect(new Headers(init.headers).get('authorization')).toBe(`Bearer ${TOKEN}`);
+    const asked = fetchMock.mock.calls.map(([url, init]) => [`${url.origin}${url.pathname}`, new Headers(init.headers).get('authorization')]);
+    expect(asked).toEqual([
+      [`${JELU_URL}${USER_BOOKS_PATH}`, `Bearer ${TOKEN}`],
+      [`${JELU_URL}${EVENTS_PATH}`, `Bearer ${TOKEN}`],
+    ]);
   });
 
   it('follows every page and lists the most recently updated book first', async () => {
@@ -118,7 +140,7 @@ describe('fetchReadingSummary', () => {
     const { summary } = await service.fetchReadingSummary();
 
     expect(titles(summary)).toEqual(['Newest', 'Middle', 'Oldest']);
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(requestsTo(USER_BOOKS_PATH)).toHaveLength(3);
   });
 
   it('leaves out dropped, finished and unread books', async () => {
@@ -181,17 +203,17 @@ describe('fetchReadingSummary', () => {
     },
   );
 
-  it('caches the summary for 12 hours, also when nothing is in progress', async () => {
+  it('caches the summary for 12 hours, also when every section is empty', async () => {
     jeluWith([]);
 
     const result = await service.fetchReadingSummary();
 
-    expect(result).toEqual({ summary: { currentlyReading: [] }, cacheControl: 'max-age=43200' });
+    expect(result).toEqual({ summary: { currentlyReading: [], recentlyFinished: [], booksPerYear: [] }, cacheControl: 'max-age=43200' });
     expect(fake.commands.set).toHaveBeenCalledExactlyOnceWith(expect.any(String), JSON.stringify(result.summary), 'EX', 43200);
   });
 
   it('serves a cached summary without asking Jelu', async () => {
-    const cached = { currentlyReading: [] };
+    const cached = { currentlyReading: [], recentlyFinished: [], booksPerYear: [] };
     fake.commands.get.mockResolvedValue(JSON.stringify(cached));
     fake.commands.ttl.mockResolvedValue(600);
 
@@ -205,7 +227,100 @@ describe('fetchReadingSummary', () => {
     const results = await Promise.all([service.fetchReadingSummary(), service.fetchReadingSummary()]);
 
     expect(results.map(({ summary }) => titles(summary))).toEqual([['Golden Son'], ['Golden Son']]);
-    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(requestsTo(USER_BOOKS_PATH)).toHaveLength(1);
+    expect(requestsTo(EVENTS_PATH)).toHaveLength(1);
+  });
+});
+
+describe('fetchReadingSummary of finished books', () => {
+  const summaryOf = async (lists: JeluLists) => {
+    jeluHas(lists);
+    const { summary } = await service.fetchReadingSummary();
+    return { recent: summary?.recentlyFinished.map(({ title }) => title), perYear: summary?.booksPerYear };
+  };
+
+  it('describes the three latest, by finish date, from every page of events', async () => {
+    const events = [
+      [finish('Second', '2026-03-01T12:00:00Z'), finish('Oldest', '2024-01-01T12:00:00Z')],
+      [finish('Fourth', '2025-05-01T12:00:00Z'), finish('Latest', '2026-04-01T12:00:00Z')],
+      [finish('Third', '2025-06-01T12:00:00Z')],
+    ];
+
+    const { recent, perYear } = await summaryOf({ events });
+
+    expect(recent).toEqual(['Latest', 'Second', 'Third']);
+    expect(perYear).toEqual([
+      { year: 2026, count: 2 },
+      { year: 2025, count: 2 },
+      { year: 2024, count: 1 },
+    ]);
+  });
+
+  it('gives a finished book its cover, authors, Series and link', async () => {
+    jeluHas({ events: [[finish('Golden Son', '2026-03-01T12:00:00Z')]] });
+
+    expect((await service.fetchReadingSummary()).summary?.recentlyFinished).toEqual([
+      {
+        id: 'Golden Son',
+        title: 'Golden Son',
+        authors: ['Pierce Brown'],
+        series: [{ name: 'Red Rising', number: 2 }],
+        cover: '/api/books/covers/golden-son-1a2b.jpg',
+        url: 'https://openlibrary.org/isbn/9780345539816',
+      },
+    ]);
+  });
+
+  it('leaves out finishes without a date', async () => {
+    expect(await summaryOf({ events: [[finish('Undated', null), finish('Dated', '2025-06-01T12:00:00Z')]] })).toEqual({
+      recent: ['Dated'],
+      perYear: [{ year: 2025, count: 1 }],
+    });
+    expect(await summaryOf({ events: [[finish('Undated', null)]] })).toEqual({ recent: [], perYear: [] });
+  });
+
+  it("counts a finish in the year of Jelu's own calendar date, whatever the UTC date", async () => {
+    const events = [
+      [
+        finish('Late on December 31, west of UTC', '2025-12-31T23:30:00-06:00'),
+        finish('Early on January 1, east of UTC', '2025-01-01T00:15:00+09:00'),
+        finish('Noon on January 1', '2024-01-01T12:00:00Z'),
+      ],
+    ];
+
+    expect((await summaryOf({ events })).perYear).toEqual([
+      { year: 2025, count: 2 },
+      { year: 2024, count: 1 },
+    ]);
+  });
+
+  it('lists only years with a finish, so not a new year or a gap', async () => {
+    vi.setSystemTime('2027-01-02T12:00:00Z');
+    const events = [[finish('A', '2026-12-30T12:00:00Z'), finish('B', '2023-02-01T12:00:00Z')]];
+
+    expect((await summaryOf({ events })).perYear).toEqual([
+      { year: 2026, count: 1 },
+      { year: 2023, count: 1 },
+    ]);
+  });
+
+  it('leaves out dropped books, also one finished before it was dropped', async () => {
+    const userBooks = [[userBook({ id: 'Dropped later', lastReadingEvent: 'DROPPED' }), userBook({ id: 'Kept', lastReadingEvent: 'FINISHED' })]];
+    const events = [
+      [finish('Never finished', '2026-05-01T12:00:00Z', 'DROPPED'), finish('Dropped later', '2026-04-01T12:00:00Z')],
+      [finish('Kept', '2026-03-01T12:00:00Z')],
+    ];
+
+    expect(await summaryOf({ userBooks, events })).toEqual({ recent: ['Kept'], perYear: [{ year: 2026, count: 1 }] });
+  });
+
+  it('shows a book finished twice once, at its latest finish', async () => {
+    const events = [
+      [finish('Reread', '2026-04-01T12:00:00Z'), finish('Other', '2026-02-01T12:00:00Z'), finish('Reread', '2026-01-01T12:00:00Z')],
+      [finish('Older', '2025-04-01T12:00:00Z')],
+    ];
+
+    expect((await summaryOf({ events })).recent).toEqual(['Reread', 'Other', 'Older']);
   });
 });
 
@@ -225,25 +340,27 @@ describe('fetchReadingSummary when Jelu fails', () => {
 
     expect(await service.fetchReadingSummary()).toEqual(UNAVAILABLE);
 
-    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(requestsTo(USER_BOOKS_PATH)).toHaveLength(1);
+    expect(requestsTo(EVENTS_PATH)).toHaveLength(1);
     expect(fake.commands.set).not.toHaveBeenCalled();
     expect(logged()).toContain(`${status}`);
     expect(logged()).not.toContain(TOKEN);
   });
 
   it('retries a passing server error', async () => {
+    jeluWith([userBook()]);
     fetchMock.mockResolvedValueOnce(new Response('', { status: 502 }));
-    fetchMock.mockResolvedValueOnce(Response.json({ content: [userBook()], totalPages: 1 }));
 
     const { value } = await timed(service.fetchReadingSummary());
 
     expect(titles(value.summary)).toEqual(['Golden Son']);
   });
 
-  it('is unavailable, not partly filled, when a later page fails', async () => {
-    fetchMock.mockImplementation(async (url: URL) =>
-      url.searchParams.get('page') === '0' ? Response.json({ content: [userBook()], totalPages: 2 }) : new Response('', { status: 404 }),
-    );
+  it.each([USER_BOOKS_PATH, EVENTS_PATH])('is unavailable, not partly filled, when a later page of %s fails', async (path) => {
+    fetchMock.mockImplementation(async ({ pathname, searchParams }: URL) => {
+      if (searchParams.get('page') !== '0') return new Response('', { status: 404 });
+      return Response.json({ content: [], totalPages: pathname === path ? 2 : 1 });
+    });
 
     expect(await service.fetchReadingSummary()).toEqual(UNAVAILABLE);
     expect(fake.commands.set).not.toHaveBeenCalled();
@@ -274,7 +391,8 @@ describe('fetchReadingSummary when Jelu fails', () => {
     await vi.advanceTimersByTimeAsync(10_000);
 
     expect(settled).toHaveBeenCalledWith(UNAVAILABLE);
-    expect(fetchMock).toHaveBeenCalledOnce();
+    // Both lists were asked for at once, so they share the 10 seconds
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('leaves Jelu alone for 5 minutes after a failure, then asks again', async () => {

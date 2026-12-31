@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReadingResult } from '#lib/services/jelu-api.ts';
-import type { CurrentlyReadingBook } from '#lib/types/reading.ts';
+import type { CurrentlyReadingBook, ReadingSummary } from '#lib/types/reading.ts';
 
 vi.mock('./$types', () => ({}));
 vi.mock('$app/env', () => ({ dev: false }));
@@ -38,6 +38,13 @@ const bookInProgress = (id: string): CurrentlyReadingBook => ({
   percentRead: null,
 });
 
+/** A summary with these books in progress, and other sections the home page has no use for. */
+const summaryWith = (currentlyReading: CurrentlyReadingBook[]): ReadingSummary => ({
+  currentlyReading,
+  recentlyFinished: [{ ...bookInProgress('finished'), title: 'Finished book' }],
+  booksPerYear: [{ year: 2026, count: 1 }],
+});
+
 import { load } from './+page.server.js';
 
 const mockAlbums = [{ title: 'Album 1', url: 'https://bandcamp.com/1', artwork: '', artist: 'A' }];
@@ -69,7 +76,7 @@ function makeLoadArgs(originUrl = 'http://localhost') {
 beforeEach(() => {
   vi.clearAllMocks();
   fetchArticlesMock.mockResolvedValue(mockArticles);
-  fetchReadingSummary.mockResolvedValue({ summary: { currentlyReading: [] }, cacheControl: 'max-age=43200' });
+  fetchReadingSummary.mockResolvedValue({ summary: summaryWith([]), cacheControl: 'max-age=43200' });
 });
 
 describe('load (root page)', () => {
@@ -96,12 +103,12 @@ describe('load (root page)', () => {
 
   it('sends only the first three books in progress', async () => {
     const currentlyReading = ['1', '2', '3', '4'].map(bookInProgress);
-    fetchReadingSummary.mockResolvedValueOnce({ summary: { currentlyReading }, cacheControl: 'max-age=43200' });
+    fetchReadingSummary.mockResolvedValueOnce({ summary: summaryWith(currentlyReading), cacheControl: 'max-age=43200' });
     const { args, capturedHeaders } = makeLoadArgs();
     const result = (await load(args)) as Record<string, unknown>;
 
     expect(result.currentlyReading).toMatchObject([{ id: '1' }, { id: '2' }, { id: '3' }]);
-    expect(JSON.stringify(result)).not.toContain('Book 4');
+    expect(JSON.stringify(result)).not.toMatch(/Book 4|Finished book|booksPerYear/);
     expect(capturedHeaders['cache-control']).toBe('max-age=43200');
   });
 
