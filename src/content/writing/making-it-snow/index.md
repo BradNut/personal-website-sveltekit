@@ -1,7 +1,7 @@
 ---
 kind: post
 title: Making it snow with a little math
-date: 2026-12-27
+date: 2026-12-31
 description: I saw snow falling on a Synology page and wanted something like it for my own website. These are the six small formulas that make it work.
 tags: [animation, typescript]
 ---
