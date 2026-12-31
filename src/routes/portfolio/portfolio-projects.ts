@@ -13,7 +13,7 @@ export type TechStackItem = {
 
 /** Outside work copied or adapted for a project and still in use. */
 export type PortfolioCredit = {
-  /** What was used, worded to lead into the first source, e.g. "Turnip icon from". */
+  /** What was used, worded to lead into the first source, e.g. "Falling snow adapted from". */
   text: string;
   /** Who made it, then where it was found if that differs; shown joined by "from". */
   sources: { label: string; href: string }[];
@@ -81,13 +81,6 @@ export const portfolioProjects: PortfolioProject[] = [
     ],
     credits: [
       {
-        text: 'Bee, Shell and Nut icons by',
-        sources: [
-          { label: 'Freepik', href: 'https://www.flaticon.com/authors/freepik' },
-          { label: 'Flaticon', href: 'https://www.flaticon.com/' },
-        ],
-      },
-      {
         text: 'Falling snow adapted from',
         sources: [
           {
@@ -96,7 +89,6 @@ export const portfolioProjects: PortfolioProject[] = [
           },
         ],
       },
-      { text: 'Turnip icon from', sources: [{ label: 'SVG Repo', href: 'https://www.svgrepo.com/' }] },
     ],
   },
   {
