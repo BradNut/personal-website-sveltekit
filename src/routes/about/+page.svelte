@@ -1,12 +1,21 @@
 <script lang="ts">
 	import { AspectRatio, Separator } from "bits-ui";
 	import { learningSources } from "#lib/shared/learning-sources.ts";
+	import doughnut from "../../lib/assets/images/doughnut.svg";
+	import mountRainier from "../../lib/assets/images/mount-rainier.svg";
+	import openBook from "../../lib/assets/images/open-book.svg";
 	import orange_derp from "../../lib/assets/images/orange_derp.jpg?enhanced";
 	import tortie_derp from "../../lib/assets/images/tortie_derp.jpg?enhanced";
-	import turnip from "../../lib/assets/images/turnip.svg?enhanced";
+	import turnip from "../../lib/assets/images/turnip.svg";
 	import Badge from "../../lib/components/badge.svelte";
 	import ExternalLink from "../../lib/components/external-link.svelte";
 	import TechStack from "../../lib/components/tech-stack.svelte";
+
+	const travelHighlights: { image: string; caption: string }[] = [
+		{ image: mountRainier, caption: "Mt. Rainier" },
+		{ image: doughnut, caption: "Blue Star Donuts" },
+		{ image: openBook, caption: "Powell’s Books" },
+	];
 </script>
 
 <div class="about">
@@ -75,8 +84,16 @@
 	<section aria-labelledby="fun-things-heading">
 		<h2 id="fun-things-heading">Other fun things about me&hellip;</h2>
 		<div class="travel-section">
-			<p>Recently visited Taiwan and Japan.</p>
-			<div class="flag-emojis">🇹🇼 🇯🇵 🌸</div>
+			<p>Recently visited Washington and Portland, Oregon.</p>
+			<div class="travel-highlights">
+				{#each travelHighlights as { image, caption } (caption)}
+					<figure>
+						<!-- The caption already names the picture -->
+						<img src={image} alt="" width="80" height="80" />
+						<figcaption>{caption}</figcaption>
+					</figure>
+				{/each}
+			</div>
 		</div>
 		<div>
 			<p class="cat-blurb">Hanging out with these two cats, Turnip and Taco.</p>
@@ -90,7 +107,7 @@
 					<figcaption class="center">
 						Turnip <img
 							class="icon"
-							src={String(turnip)}
+							src={turnip}
 							width="25px"
 							height="25px"
 							alt="Turnip icon"
@@ -211,22 +228,38 @@
 		gap: 1rem;
 	}
 
-	.flag-emojis {
+	.travel-highlights {
 		display: flex;
-		align-items: center;
+		align-items: start;
 		justify-content: center;
-		gap: 1rem;
-		font-size: 5rem;
+		gap: 3rem;
 		padding: 1rem;
 
+		& figure {
+			display: grid;
+			justify-items: center;
+			margin: 0;
+			text-align: center;
+		}
+
+		& img {
+			width: 5rem;
+		}
+
 		@media (max-width: 768px) {
-			font-size: 4rem;
-			gap: 0.8rem;
+			gap: 2rem;
+
+			& img {
+				width: 4rem;
+			}
 		}
 
 		@media (max-width: 480px) {
-			font-size: 3rem;
-			gap: 0.5rem;
+			gap: 1rem;
+
+			& img {
+				width: 3rem;
+			}
 		}
 	}
 

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Open book">
+  <path fill="#2f9490" d="M256 146H34Q14 146 14 166V426Q14 446 34 446H214Q232 446 240 458Q246 466 256 466Z"/>
+  <path fill="#1f6b6e" d="M256 146H478Q498 146 498 166V426Q498 446 478 446H298Q280 446 272 458Q266 466 256 466Z"/>
+  <path fill="#f5f5fa" d="M256 128C206 88 128 76 62 84Q50 86 50 98V390Q50 402 62 401C128 394 206 398 256 432Z"/>
+  <path fill="#d9d9e6" d="M256 128C306 88 384 76 450 84Q462 86 462 98V390Q462 402 450 401C384 394 306 398 256 432Z"/>
+  <g fill="none" stroke-width="20" stroke-linecap="round">
+    <path stroke="#ffb445" d="M98 160Q160 160 210 186M98 226Q160 226 210 252M98 292Q160 292 210 318"/>
+    <path stroke="#ff8f2b" d="M302 252Q352 226 414 226M302 318Q352 292 414 292"/>
+  </g>
+  <path fill="#cf6030" d="M350 91Q374 85 398 83V186L374 166L350 186Z"/></svg>

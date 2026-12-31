@@ -42,6 +42,21 @@ test.describe('About page', () => {
     }
   });
 
+  test('shows the latest travels as captioned pictures that load', async ({ page }) => {
+    await page.goto('/about');
+    await expect(page.getByText('Recently visited Washington and Portland, Oregon.')).toBeVisible();
+
+    const highlights = page.locator('.travel-highlights figure');
+    await expect(highlights).toHaveText(['Mt. Rainier', 'Blue Star Donuts', 'Powell’s Books']);
+    const images = highlights.locator('img');
+    await expect(images).toHaveCount(3);
+    for (const image of await images.all()) {
+      // Decorative: the caption already names the picture
+      await expect(image).toHaveAttribute('alt', '');
+      await expect.poll(() => image.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    }
+  });
+
   test('shows extracurricular learning sources intro', async ({ page }) => {
     await page.goto('/about');
     await expect(page.getByText('Outside of work, I’ve learned from:')).toBeVisible();
