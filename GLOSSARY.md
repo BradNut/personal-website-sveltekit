@@ -36,6 +36,16 @@ _Avoid_: TIL, snippet, short post
 A topic Bradley assigns to a Post or a Note, chosen from a fixed list. Optional, and a piece may have several. Unrelated to the tags on Articles, which come from Wallabag. Readers just see "Tags".
 _Avoid_: Allowed Tag, Tag Slug, category, subject
 
+### Reading
+
+**Currently Reading**:
+The books Bradley has started and neither finished nor dropped, as recorded in Jelu. It names one section, not the page; the page is Reading.
+_Avoid_: In progress, bookshelf, reading list
+
+**Series**:
+An ordered set of books, as recorded in Jelu. A book can be in several, and its number in one can be missing or a fraction, such as 2.5 for a novella.
+_Avoid_: Collection, saga
+
 ### Appearance
 
 **Color Scheme**:
