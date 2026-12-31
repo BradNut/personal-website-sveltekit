@@ -153,7 +153,26 @@ Anyone can post to the endpoint, so it ignores reports over 16 KB and logs at mo
 
 To allow a new origin, add it to `createCspDirectives` with a comment saying what loads from it, and extend `tests/csp.test.ts` if a page starts loading it. Never put a secret or the Wallabag hostname in the directives: the policy is sent to every browser.
 
-Every page carries the policy, so **don't prerender pages**: adapter-node serves prerendered pages as static files, which never get the header (or, later, the #127 security headers). The policy uses `csp.mode: 'hash'` rather than nonces, so a page renders identically on every request and its etag can revalidate. The one inline script of our own, the color scheme first-paint script (`src/lib/shared/color-scheme-script.ts`), is allowed by its SHA-256 hash: `vite.config.ts` passes it to `createCspDirectives({ inlineScripts })` and `hooks.server.ts` inserts the same string, so editing the script needs no manual policy change ([ADR-0003](../../docs/adr/0003-color-scheme-choice-via-mode-watcher.md)). One exception remains: Bits UI 2.21 numbers the NavigationMenu list wrapper with a process-wide counter (`id="bits-<n>"`), so pages with the nav don't get 304s until Bits UI uses `$props.id()` there ([huntabyte/bits-ui#2311](https://github.com/huntabyte/bits-ui/issues/2311)).
+Every page carries the policy, so **don't prerender pages**: adapter-node serves prerendered pages as static files, which never get the header (or the [security headers](#security-headers)). The policy uses `csp.mode: 'hash'` rather than nonces, so a page renders identically on every request and its etag can revalidate. The one inline script of our own, the color scheme first-paint script (`src/lib/shared/color-scheme-script.ts`), is allowed by its SHA-256 hash: `vite.config.ts` passes it to `createCspDirectives({ inlineScripts })` and `hooks.server.ts` inserts the same string, so editing the script needs no manual policy change ([ADR-0003](../../docs/adr/0003-color-scheme-choice-via-mode-watcher.md)). One exception remains: Bits UI 2.21 numbers the NavigationMenu list wrapper with a process-wide counter (`id="bits-<n>"`), so pages with the nav don't get 304s until Bits UI uses `$props.id()` there ([huntabyte/bits-ui#2311](https://github.com/huntabyte/bits-ui/issues/2311)).
+
+## Security Headers
+
+`handleSecurityHeaders` (`src/lib/server/security-headers.ts`) runs first in the `handle` sequence, so every response gets these headers from the app itself, whatever the reverse proxy does: pages, API routes, `/og` images, error pages and Probe Request 404s. The names and values live in `src/lib/constants/security-headers.ts`.
+
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy`, denying features the site never uses (camera, microphone, geolocation, payment and so on)
+- `Strict-Transport-Security: max-age=31536000`, this host only (no `includeSubDomains`/`preload`). Sent **only when `event.url` is https**, and removed otherwise. adapter-node takes the scheme from `ORIGIN` ([deployment](./deployment.md#request-origin)), so a local `ORIGIN=http://localhost:3000` gets no HSTS.
+
+A response with immutable headers (passed straight through from `fetch`) is copied so it can carry them too.
+
+Outside `handle`, and so without these headers: files adapter-node serves directly (`static/` and the `/_app/immutable/` JS and CSS chunks), and SvelteKit's fallback 500 page if a hook itself throws. Add the headers at the proxy if those need them too.
+
+After a deploy, check with:
+
+```bash
+curl -sI https://bradleyshellnut.com/ | grep -iE 'strict-transport|nosniff|referrer-policy|permissions-policy'
+```
 
 ## Related
 
