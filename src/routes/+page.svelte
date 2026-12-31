@@ -20,48 +20,55 @@
 </script>
 
 <div class="home">
-	<div>
-		<h1>Hello! I'm Bradley Shellnut.</h1>
+	<div class="intro">
+		<div>
+			<h1>Hello! I'm Bradley Shellnut.</h1>
+		</div>
+		<p>
+			I'm a full stack software engineer currently working on Java Spring,
+			PostgreSQL, and React / Angular JS.
+		</p>
+		<p>
+			At home you can usually find me learning new things and working with
+			SvelteKit, Next.js, and Gatsby.
+		</p>
+		<p>
+			Or you may find me jamming out to music 🎶, hiking ⛰️, making
+			<ExternalLink
+				linkData={{ href: "https://kindredcocktails.com", ariaLabel: "cocktails" }}
+				textData={{ text: "cocktails", showIcon: false }}
+			/>
+			🍸, or having fun with my cats. 🐈
+		</p>
+		<p>
+			Check me out on
+			<ExternalLink
+				linkData={{
+					href: `https://www.linkedin.com/in/${userNames.linkedIn}`,
+					ariaLabel: "LinkedIn",
+				}}
+				textData={{ text: "LinkedIn", showIcon: false }}
+			/>
+			,
+			<ExternalLink
+				linkData={{
+					href: `https://www.github.com/${userNames.github}`,
+					ariaLabel: "Github",
+				}}
+				textData={{ text: "Github", showIcon: false }}
+			/>
+			, or read more <a href="/about">about me</a>.
+		</p>
 	</div>
-	<p>
-		I'm a full stack software engineer currently working on Java Spring,
-		PostgreSQL, and React / Angular JS.
-	</p>
-	<p>
-		At home you can usually find me learning new things and working with
-		SvelteKit, Next.js, and Gatsby.
-	</p>
-	<p>
-		Or you may find me jamming out to music 🎶, hiking ⛰️, making
-		<ExternalLink
-			linkData={{ href: "https://kindredcocktails.com", ariaLabel: "cocktails" }}
-			textData={{ text: "cocktails", showIcon: false }}
-		/>
-		🍸, or having fun with my cats. 🐈
-	</p>
-	<p>
-		Check me out on
-		<ExternalLink
-			linkData={{
-				href: `https://www.linkedin.com/in/${userNames.linkedIn}`,
-				ariaLabel: "LinkedIn",
-			}}
-			textData={{ text: "LinkedIn", showIcon: false }}
-		/>
-		,
-		<ExternalLink
-			linkData={{
-				href: `https://www.github.com/${userNames.github}`,
-				ariaLabel: "Github",
-			}}
-			textData={{ text: "Github", showIcon: false }}
-		/>
-		, or read more <a href="/about">about me</a>.
-	</p>
 	<hr />
-	<LatestWriting pieces={data.latestWriting} />
+	{#if data.latestWriting.length > 0}
+		<LatestWriting pieces={data.latestWriting} />
+		<hr />
+	{/if}
 	<div class="social-info">
-		<Bandcamp {albums} />
+		<div class="activity">
+			<Bandcamp {albums} />
+		</div>
 		<Articles data={{ articles, totalArticles, compact: true }} />
 	</div>
 </div>
@@ -69,13 +76,21 @@
 <style lang="postcss">
 	.home {
 		display: grid;
+		/* A line sits halfway between sections, so the space on both sides of it adds up to the section gap */
+		gap: calc(var(--sectionGap) / 2);
+	}
+
+	.intro {
+		display: grid;
 		gap: 1.5rem;
 	}
 
 	.social-info {
 		display: grid;
 		grid-template-columns: 1fr 0.5fr;
-		gap: 3rem;
+		gap: var(--sectionGap) 3rem;
+		/* Each column keeps its own height, so a longer one doesn't move the other's heading down */
+		align-items: start;
 
 		@media (max-width: 1000px) {
 			grid-template-columns: 1fr 0.4fr;
@@ -83,7 +98,13 @@
 
 		@media (max-width: 800px) {
 			grid-template-columns: 1fr;
-			gap: 1.5rem;
 		}
+	}
+
+	/* The left column: a stack of sections */
+	.activity {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--sectionGap);
 	}
 </style>
