@@ -1,7 +1,7 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReadingResult } from '#lib/services/jelu-api.ts';
-import type { Book, ReadingSummary } from '#lib/types/reading.ts';
+import type { Book, Favorite, ReadingSummary } from '#lib/types/reading.ts';
 
 vi.mock('./$types', () => ({}));
 const fetchReadingSummary = vi.hoisted(() => vi.fn<() => Promise<ReadingResult>>());
@@ -12,8 +12,9 @@ import Page from './+page.svelte';
 
 const setHeaders = vi.fn();
 
-const NOTHING: ReadingSummary = { currentlyReading: [], recentlyFinished: [], booksPerYear: [] };
+const NOTHING: ReadingSummary = { currentlyReading: [], recentlyFinished: [], favorites: [], booksPerYear: [] };
 const book: Book = { id: '1', title: 'Wool', authors: ['Hugh Howey'], series: [], cover: null, url: null };
+const favorite: Favorite = { name: 'Silo', authors: ['Hugh Howey'], bookCount: 1, cover: null };
 
 const headings = (body: string) => [...body.matchAll(/<h2[^>]*>([^<]*)/g)].map(([, text]) => text);
 
@@ -37,11 +38,17 @@ describe('/reading', () => {
   });
 
   it('shows every section in order', async () => {
-    const summary = { currentlyReading: [{ ...book, percentRead: null }], recentlyFinished: [book], booksPerYear: [{ year: 2026, count: 1 }] };
+    const summary = {
+      currentlyReading: [{ ...book, percentRead: null }],
+      recentlyFinished: [book],
+      favorites: [favorite],
+      booksPerYear: [{ year: 2026, count: 1 }],
+    };
 
     expect(headings(await openPage({ summary, cacheControl: 'max-age=43200' }))).toEqual([
       'Currently reading',
       'Recently finished',
+      'Favorites',
       'Books per year',
     ]);
   });
@@ -49,12 +56,23 @@ describe('/reading', () => {
   it.each<[string, Partial<ReadingSummary>]>([
     ['Currently reading', { currentlyReading: [{ ...book, percentRead: null }] }],
     ['Recently finished', { recentlyFinished: [book] }],
+    ['Favorites', { favorites: [favorite] }],
     ['Books per year', { booksPerYear: [{ year: 2026, count: 1 }] }],
   ])('shows only %s when the other sections are empty', async (heading, sections) => {
     const body = await openPage({ summary: { ...NOTHING, ...sections }, cacheControl: 'max-age=43200' });
 
     expect(headings(body)).toEqual([heading]);
     expect(body).not.toMatch(/unavailable|No books/);
+  });
+
+  it('shows a favorite without a cover or author by its name, and one book as one', async () => {
+    const summary = { ...NOTHING, favorites: [{ ...favorite, authors: [] }] };
+    const body = await openPage({ summary, cacheControl: 'max-age=43200' });
+
+    expect(body).not.toContain('<img');
+    expect(body).toMatch(/class="cover placeholder[^>]*><span[^>]*>Silo</);
+    expect(body).toMatch(/1 book finished/);
+    expect(body).not.toContain('Hugh Howey');
   });
 
   it('says there are no books yet, not that Jelu is unavailable, when every section is empty', async () => {

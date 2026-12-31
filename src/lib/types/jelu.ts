@@ -11,6 +11,7 @@ export type JeluBook = {
   image?: string | null;
   authors?: { name: string }[] | null;
   series?: { name: string; numberInSeries?: number | null }[] | null;
+  tags?: { name: string }[] | null;
 };
 
 export type JeluReadingEventType = 'FINISHED' | 'DROPPED' | 'CURRENTLY_READING';
