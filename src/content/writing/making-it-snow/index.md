@@ -2,7 +2,7 @@
 kind: post
 title: Making it snow with a little math
 date: 2026-12-27
-description: The snow, leaves and pumpkins on this site run on six small formulas. Here is each one in plain words, with credit to Synology, whose snow I started from.
+description: I saw snow falling on a Synology page and wanted something like it for my own website. These are the six small formulas that make it work.
 tags: [animation, typescript]
 ---
 
@@ -10,53 +10,57 @@ tags: [animation, typescript]
 	import PushDemo from '#lib/components/seasonal/push-demo.svelte';
 </script>
 
-If you're reading this between November and February, there's a good chance it's snowing on this page. Move your mouse or swipe through the snow and the flakes get out of the way.
+The snow on this site was adapted from [Synology's DSM 7.4 spec page](https://www.synology.com/en-us/dsm/7.4/software_spec/surveillance_station). I saw it while looking up their latest release and liked the idea of having something for the seasons on my own website.
 
-I was looking up the latest Synology release when I saw snow falling on [their DSM 7.4 spec page](https://www.synology.com/en-us/dsm/7.4/software_spec/surveillance_station). I liked the idea of having something for the seasons on my own site, so I adapted it.
+It runs from November through February, and you can push the flakes around with your mouse or by swiping. I also added leaves and pumpkins for other times of the year.
 
-You don't need much math to do the same. A convincing falling effect is a handful of small formulas, and once you can read them, you can turn someone else's snow into your own leaves.
+All of it uses a handful of small formulas, and below I explain each one along with the code.
 
 ## What's Synology's and what's mine
 
-The snow is Synology's idea, and its numbers are theirs too: how many flakes there are, how big and how see-through they get, how long they take to fall, how far and how hard they're pushed, the speed limit on that push, and how quickly they settle. So is the way the push works, along with several techniques I'll point out as we go.
+The snow is Synology's idea and so are its numbers. That includes the count, size and transparency of the flakes, how long they take to fall, how the push works, and how quickly they settle afterward. They also came up with several of the techniques below and I'll point those out as we go.
 
-What I added is the other shapes, with their sway and spin, a config for each effect, colors that follow the site's light and dark schemes, and a menu to switch effects or turn them off.
+I added the other shapes along with their sway and spin, a config for each effect, colors for light and dark mode, and a menu to switch effects or turn them off.
 
 ## Falling
 
-Every flake has its own speed, but nothing sets that speed directly. Each one gets a fall time, picked at random between 15 and 40 seconds, and the speed follows from it:
+Each flake gets a random fall time between 15 and 40 seconds, and its speed is based on that:
 
 ```math
 \text{fall speed} = \frac{\text{screen height}}{\text{fall time}}
 ```
 
-In words: to cross the whole screen in that many seconds, cover this many pixels each second. In the code, `between` picks a random number in a range:
+So the speed is however many pixels it needs to cover each second to cross the screen in that time. In the code, `between` picks a random number in a range:
 
 ```ts title="particle-physics.ts"
 fall: field.height / between(config.fallSeconds),
 ```
 
-On a screen 900 pixels high, the slowest flake falls at 22.5 pixels per second and the fastest at 60. On a taller screen they all speed up, so a flake takes just as long to cross a phone as a big monitor.
+On a screen that is 900 pixels high the slowest flake falls at 22.5 pixels per second and the fastest at 60. Taller screens have faster flakes, so it takes the same time to cross a phone as it does a big monitor.
 
-Then every frame moves the flake down by its speed times the time since the last frame:
+Each frame then moves the flake down by its speed times the time since the last frame:
 
 ```ts title="particle-physics.ts"
 particle.y += (particle.fall + particle.vy) * step;
 ```
 
-`step` is that time in seconds, and `vy` is any push the flake has picked up. Because the distance depends on time and not on the number of frames, the snow falls at the same speed on a 60 Hz screen and a 120 Hz one. A step never counts as more than 0.05 seconds, so the snow doesn't lurch when you come back to a tab you left open. That limit is Synology's too.
+`step` is that time in seconds and `vy` is any push the flake has picked up. Using time instead of counting frames means the snow falls at the same speed on a 60 Hz and a 120 Hz screen. Synology also caps a step at 0.05 seconds and I kept that, so the snow doesn't jump when you come back to a tab you left open.
 
 ## Pushing
 
-The push only reaches so far. On wide screens it's a circle of 120 pixels around the pointer, and on narrow ones 90. Inside it, the closer a particle is, the harder it's pushed:
+It's easier to see the push than to read about it, so press Play and move your pointer through the leaves:
+
+<PushDemo />
+
+Only particles inside the circle get pushed, and only while the pointer is moving. The circle here has a radius of 60 pixels so it fits in the box. On the full page it's 120 pixels on wide screens and 90 on narrow ones.
+
+The closer a particle is to the pointer the harder it gets pushed:
 
 ```math
 \text{power} = 1 - \frac{\text{distance}}{\text{radius}}
 ```
 
-In words: start at full strength and subtract how far out you are, as a share of the radius. Right under the pointer the power is 1, halfway out it's 0.5, and at the edge it's 0. Because it fades to nothing, you never see a particle cross a hard border.
-
-That power scales two pushes. One drags the particle along with the pointer, and the other shoves it away from the pointer:
+That gives 1 right under the pointer, 0.5 halfway out, and 0 at the edge. The code then uses that power for two things, dragging the particle along with the pointer and shoving it away:
 
 ```ts title="particle-physics.ts"
 const power = 1 - distance / radius;
@@ -66,25 +70,21 @@ particle.vx += movement.x * power * DRAG + (offsetX / away) * power * REPEL;
 particle.vy += movement.y * power * DRAG + (offsetY / away) * power * REPEL;
 ```
 
-`movement` is how far the pointer went since the last frame, and `DRAG` is 3. The offset is how far the particle is from the pointer. Dividing it by the distance leaves only a direction, an arrow one unit long, and `REPEL` stretches that arrow to 10.
+`movement` is how far the pointer moved since the last frame, and dividing the offset by the distance leaves just the direction away from the pointer. `DRAG` is 3 and `REPEL` is 10, and they set how strong each part is.
 
-Press Play and try it here. These leaves use the same push as the whole page, in a smaller circle of 60 pixels so it doesn't fill the box:
-
-<PushDemo />
-
-Hold still inside the circle and nothing gets pushed: only a moving pointer does that.
-
-There's a quirk in the push. It runs once per frame while the pointer moves, as Synology's does, and the shove away doesn't depend on how much time that frame took. So a screen that draws twice as many frames hands out twice as many shoves, and the push is stronger. The drag mostly evens out, because the pointer covers less ground between frames.
+There is one quirk that Synology's version also has. The shove happens once per frame, so a 120 Hz screen gets twice as many as a 60 Hz one and the push is stronger. The drag mostly evens out because the pointer moves less between frames.
 
 ### Too fast
 
-A quick swipe can add a lot of speed in a few frames, enough to fling the snow off the screen. So the push has a speed limit, 250 pixels per second in Synology's snow and in mine. When a particle goes over it:
+A quick swipe can send the snow flying off the screen, so Synology limits the push to 250 pixels per second and mine does too.
+
+Say a particle is pushed 300 pixels per second across and 400 down. Using the Pythagorean theorem its speed is 500, which is twice the limit, so both numbers get cut in half to 150 and 200:
 
 ```math
 \text{new push} = \text{push} \times \frac{250}{\text{speed}}
 ```
 
-In words: if the push is twice as fast as the limit, halve it; if it's three times as fast, keep a third. The speed itself is good old Pythagoras, which JavaScript has built in as `Math.hypot`:
+JavaScript has the Pythagorean theorem built in as `Math.hypot`, so the code is short:
 
 ```ts title="particle-physics.ts"
 const speed = Math.hypot(particle.vx, particle.vy);
@@ -93,17 +93,17 @@ particle.vx *= MAX_PUSH_SPEED / speed;
 particle.vy *= MAX_PUSH_SPEED / speed;
 ```
 
-Say a push is 300 across and 400 down. Its speed is 500, twice the limit, so both numbers are halved to 150 and 200. The particle slows down but keeps its direction. Capping each number separately would have turned it into 250 and 250, and bent its path.
+Both numbers are scaled by the same amount so that the particle keeps its direction. Capping each one at 250 would send the particle off at a different angle.
 
 ### Settling down
 
-After a push, particles glide for a moment and then go back to falling. They do that by losing most of their push every second:
+If a particle is pushed at 250 pixels per second, one second later the push is down to 50, and a second after that it's down to 10. It keeps 20% each second until it's pretty much just falling again:
 
 ```math
 \text{share kept} = 0.2^{\,\text{seconds}}
 ```
 
-In words: after one second a particle keeps 20% of its push, after two seconds 20% of that, and so on. The code asks the same question about the sliver of time since the last frame:
+The code runs every frame and not every second, so it uses the time since the last frame, which is `step`:
 
 ```ts title="particle-physics.ts"
 export function pushKept(step: number): number {
@@ -111,13 +111,13 @@ export function pushKept(step: number): number {
 }
 ```
 
-At 60 frames per second, each frame keeps about 97.4% of the push. At 120, each keeps about 98.7%. Multiply a second's worth of either together and you get the same 20%. The shove counts frames, but the decay uses real time.
+At 60 frames per second each frame keeps about 97.4% of the push, and at 120 it's about 98.7%. Either way there is 20% left after a second, so unlike the shove, this works the same on every screen.
 
-### The swipe that gave up
+### Fixing swipes on my phone
 
-While testing on my own phone, I noticed that a swipe stopped pushing the snow almost as soon as it started.
+I was testing on my phone and noticed that swiping would push the snow for a moment and then stop.
 
-The effect was listening for `pointermove`, which covers both mouse and touch. But once a browser decides that your finger is scrolling the page, it cancels that finger's pointer events. Touch events keep coming, so the heart of the fix was to listen for `touchmove` as well:
+I was only using `pointermove`, since it works for both mouse and touch. The problem is that the browser cancels pointer events once it decides your finger is scrolling the page. It still sends touch events though, so the main fix was to listen for `touchmove` too:
 
 ```ts title="particle-field.svelte"
 window.addEventListener(
@@ -129,21 +129,19 @@ window.addEventListener(
 );
 ```
 
-The `options` mark the listener as passive, which promises the browser that it won't block scrolling. Synology's snow already used `touchmove`.
+The `options` make the listener passive, which tells the browser that it won't block scrolling. Synology's version already used `touchmove`, so this was a bug that I added.
 
 ## From snow to leaves
 
-What surprised me was how much had to change to go from falling circles to leaves.
+I was surprised by how much had to change to go from falling circles to leaves. A circle looks the same from any angle, but a leaf has to turn and sway or it doesn't look right.
 
-A circle looks the same whichever way up it is, and it can fall more or less straight down. A leaf can't get away with either. It needs an angle, a spin, a side-to-side sway and a place in that sway. It also needs a kind, because there are three colors of leaf and the odd acorn. A flake was 8 values, and a particle is now 13.
-
-The sway is a cosine, the scariest word in this post:
+Say a leaf has a top speed of 30 pixels per second. It starts out moving right at 30, slows to a stop after 1 second, is moving left at 30 after 2, and is back to where it started after 4. That is what a cosine does:
 
 ```math
 \text{sway} = \text{top speed} \times \cos(\text{phase})
 ```
 
-In words: as the phase goes around a circle, its cosine slides smoothly from 1 to −1 and back. Multiply that by a top speed and the leaf goes right, slows down, goes left, slows down, and starts again.
+The phase is where the leaf is in its sway, and the code moves it along a little each frame:
 
 ```ts title="particle-physics.ts"
 particle.phase += (step / config.sway.seconds) * FULL_TURN;
@@ -151,11 +149,13 @@ particle.angle += particle.spin * step;
 particle.x += (particle.drift + particle.vx + particle.sway * Math.cos(particle.phase)) * step;
 ```
 
-A full swing takes 4 seconds, and each leaf's top speed is somewhere between 15 and 40 pixels per second. Each one also starts at a random phase. Otherwise they'd all sway together, like a very small stadium wave.
+Each leaf gets a random top speed between 15 and 40 and a random phase to start from, so they don't all sway together.
+
+Between the angle, spin, sway, phase and which kind of leaf or acorn it is, each particle went from 8 values to 13.
 
 ### One config per effect
 
-All of that lives in a config, so an effect is mostly a list of numbers. These are the leaves:
+Each effect has its own config, which is mostly a list of numbers. This is the one for the leaves:
 
 ```ts title="seasonal-effects.ts"
 particles: {
@@ -175,23 +175,23 @@ particles: {
 },
 ```
 
-The weights add up to 10, so about one particle in ten is an acorn. Snow goes through the same code with its sway and spin set to 0.
+The weights add up to 10 so about 1 in 10 particles is an acorn. Snow uses the same code but with the sway and spin set to 0.
 
-The pumpkins were the opposite. They needed a drawing, a config entry and two colors, but no changes at all to the physics or the canvas component.
+After all the changes for the leaves, the pumpkins were a lot easier. I added a drawing, a config and two colors but didn't have to change the physics or the canvas component.
 
 ### Draw once, then copy
 
-There are no image files here: every shape is drawn in code. Snow is a circle. A leaf is two mirrored curves with a stalk, and its veins are cut out so the page shows through. An acorn is a nut with a cap on top. A pumpkin is three overlapping ovals and a stem, with two grooves cut out between them.
+All of the shapes are drawn in code and not loaded from images. A leaf has curves, a stalk and veins, and drawing that up to 40 times every frame is a lot of work. Instead each kind of particle is drawn once on a small hidden canvas and then copied into place each frame.
 
-Apart from the circle, that's a lot to redraw for every particle in every frame. So each kind is drawn once on a small hidden canvas, and every frame copies that picture into place, moved, turned and resized. That's another of Synology's techniques, and they use it for their snow. Here, snow is the exception: a plain circle is as cheap to draw as to copy, so the flakes are drawn fresh every frame.
+Synology does this for their snow. I only do it for the other shapes, since a plain circle is as cheap to draw as it is to copy.
 
-The other way to save work is to draw fewer pixels. The canvas picks its scale, the number of canvas pixels per CSS pixel, as the smallest of three numbers:
+The other way to save work is to draw fewer pixels. Say your browser window is 1920 by 1080 on a screen with a pixel ratio of 2. Drawing at full sharpness would take about 8.3 million pixels every frame. Synology limits it to 4 million and a scale of 2, and I kept both:
 
 ```math
 \text{scale} = \min\left(\text{pixel ratio},\ 2,\ \sqrt{\frac{4{,}000{,}000}{\text{width} \times \text{height}}}\right)
 ```
 
-In words: be as sharp as the screen, but never sharper than 2, and never use more than about 4 million pixels in total. Both limits are Synology's. The square root is there because the scale applies to both width and height, so doubling the scale means four times the pixels.
+For that window the scale works out to about 1.39 and not 2. It uses a square root because the scale applies to both the width and the height, so doubling it means four times the pixels.
 
 ```ts title="particle-physics.ts"
 return Math.min(devicePixelRatio || 1, MAX_PIXEL_RATIO, Math.sqrt(MAX_CANVAS_PIXELS / area));
@@ -199,7 +199,9 @@ return Math.min(devicePixelRatio || 1, MAX_PIXEL_RATIO, Math.sqrt(MAX_CANVAS_PIX
 
 ### Colors for light and dark
 
-White snow would barely show on a light page, so flakes are gray there. The colors in the config are the names of CSS variables, and each has a light and a dark value. A canvas can't use a CSS variable directly, so the code sets it as the canvas element's text color and asks the browser what that came out as:
+If something is falling right now, try switching between light and dark mode in the header. Snow goes from white in dark mode to gray in light mode, since white is hard to see on a light page.
+
+Each color in the config is a CSS variable with a light and a dark value. A canvas can't use those directly, so there is a small workaround. I set the variable as the text color of the canvas element and then read back the color that the browser came up with:
 
 ```ts title="particle-sprite.ts"
 canvas.style.color = `var(${token})`;
@@ -208,18 +210,20 @@ canvas.style.removeProperty('color');
 return color;
 ```
 
-When the color scheme changes, the pictures are drawn again in the new colors. Try the toggle in the header while something is falling.
+When the mode changes, the shapes are drawn again with the new colors.
 
-## Knowing when to stop
+## Turning it off
 
-Some people don't want things moving across their screen, and some feel ill when they do. If your device is set to reduce motion, no snow, leaves or pumpkins fall down the page, and the demo above stays still unless you press Play. Synology's snow respects that setting too. Mine also reacts if you change it while the page is open.
+If you don't want anything falling on the page, you can turn it off in the menu in the header. You can also pick a different effect there, so you can have snow in July if you want.
 
-For everyone else, a menu in the header picks an effect or turns them all off.
+If your device is set to reduce motion then it's already off, since moving things on a screen can make some people feel sick. Synology's snow does this too, and I made mine update if you change the setting while the page is open.
 
-A few smaller touches are Synology's too: the snow waits until the browser is idle, fades in over two seconds, keeps its layout when the window is resized, and wraps around at the sides.
+There are a few smaller things that came from Synology too. The snow waits until the browser is idle to start, fades in over two seconds, adjusts when the window is resized, and wraps around at the sides.
 
 ## What's next
 
-That's six formulas: a division, a subtraction, a bit of Pythagoras, a power, a cosine and a square root. None of them is much on its own, and you don't have to start from nothing either. Find an effect you like, credit the people who made it, and change it until it fits your site.
+Right now the site has snow from November through February, leaves in August and September, and pumpkins in October. That leaves March through July with nothing, so I still need to come up with something for spring and summer.
 
-As for the calendar, snow falls from November through February, leaves in August and September, and pumpkins in October. March through July has no effect yet.
+If you want to try this on your own site, you don't need to start from scratch. I started with Synology's snow and changed it from there. Just make sure to credit the people who made whatever you start with.
+
+The code for all of this is in the [GitHub repository for this site](https://github.com/BradNut/personal-website-sveltekit) if you want to take a look.
