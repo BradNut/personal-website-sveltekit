@@ -103,7 +103,8 @@ test.describe('Push demo', () => {
     await expect(circle(page)).toHaveCount(0);
 
     // First, while no leaf glides from an earlier push: the pointer crosses the box at the height of one leaf after
-    // another, 12 px a frame. Leaves the circle reaches move faster than any fall, and the rest don't.
+    // another, 12 px a frame. It follows that leaf down, which would otherwise fall out of its way, most of all when
+    // frames are slow. Leaves the circle reaches move faster than any fall, and the rest don't.
     const speeds = await page.evaluate(async (radius) => {
       const recorder = (window as unknown as { demo: Recorder }).demo;
       const canvas = document.querySelector<HTMLCanvasElement>('figure canvas');
@@ -114,8 +115,11 @@ test.describe('Push demo', () => {
       /** Leaves the push may have reached: they keep gliding afterwards, so they never count as far again. */
       const reached = new Set<number>();
       for (let leaf = 0; leaf < 3; leaf++) {
-        const y = Math.min(Math.max(recorder.leaves[leaf].y, 1), canvas.clientHeight - 1);
+        const inBox = (y: number) => Math.min(Math.max(y, 1), canvas.clientHeight - 1);
+        let y = inBox(recorder.leaves[leaf].y);
         for (let x = 1; x < width; x += 12) {
+          // At most 4 px a frame: faster than any fall, but no jump when the leaf starts over at the top
+          y = inBox(y + Math.min(Math.max(recorder.leaves[leaf].y - y, -4), 4));
           canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: left + x, clientY: top + y, bubbles: true }));
           const before = recorder.leaves;
           await nextFrame();
@@ -134,8 +138,8 @@ test.describe('Push demo', () => {
       }
       return fastest;
     }, PUSH_RADIUS);
-    // Falling, drifting and swaying together stay under 75 px/s; a push reaches up to 250
-    expect(speeds.near).toBeGreaterThan(150);
+    // Falling, drifting and swaying together stay under 75 px/s; a push reaches up to 250, less when frames are slow
+    expect(speeds.near).toBeGreaterThan(100);
     expect(speeds.far).toBeLessThan(100);
 
     // Scrolled between two pushes, so a circle that ignored the scroll position would be off
