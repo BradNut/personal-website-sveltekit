@@ -83,12 +83,11 @@ test.describe('Portfolio page: credits', () => {
       .filter({ has: page.getByRole('heading', { level: 2, name: 'Personal Website', exact: true }) })
       .locator('section')
       .filter({ has: heading });
-    await expect(credits.getByRole('listitem')).toHaveText([
-      'Bee, Shell and Nut icons by Freepik from Flaticon',
-      'Falling snow adapted from Synology DSM 7.4',
-      'Turnip icon from SVG Repo',
-    ]);
-    await expect(credits.getByRole('link', { name: 'Freepik' })).toHaveAttribute('href', 'https://www.flaticon.com/authors/freepik');
+    await expect(credits.getByRole('listitem')).toHaveText(['Falling snow adapted from Synology DSM 7.4']);
+    await expect(credits.getByRole('link', { name: 'Synology DSM 7.4' })).toHaveAttribute(
+      'href',
+      'https://www.synology.com/en-us/dsm/7.4/software_spec/surveillance_station',
+    );
   });
 });
 
