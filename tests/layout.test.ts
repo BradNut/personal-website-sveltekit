@@ -34,8 +34,8 @@ test.describe('Layout head', () => {
     const head = page.locator('head');
 
     const links = [
-      // The animated GIF must be the only rel="icon": Firefox picks any SVG or ICO icon over it.
-      { selector: 'link[rel="icon"]', contentTypes: ['image/gif'] },
+      { selector: 'link[rel="icon"][type="image/svg+xml"]', contentTypes: ['image/svg+xml'] },
+      { selector: 'link[rel="icon"][type="image/png"]', contentTypes: ['image/png'] },
       { selector: 'link[rel="apple-touch-icon"][sizes="180x180"]', contentTypes: ['image/png'] },
       { selector: 'link[rel="manifest"]', contentTypes: ['application/manifest+json'] },
     ];
