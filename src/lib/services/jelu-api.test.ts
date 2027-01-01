@@ -571,6 +571,50 @@ describe('fetchReadingSummary of the most read', () => {
   });
 });
 
+describe('fetchReadingSummary with a limit on the wait', () => {
+  const MAX_WAIT_MS = 2000;
+  /** Jelu, answering only after `ms`. */
+  const jeluAnswersAfter = (ms: number) =>
+    fetchMock.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+      return Response.json({ content: [], totalPages: 1 });
+    });
+
+  it('is unavailable and not cacheable at the limit, while the request carries on and fills the cache', async () => {
+    jeluAnswersAfter(3000);
+    const settled = vi.fn();
+    service.fetchReadingSummary({ maxWaitMs: MAX_WAIT_MS }).then(settled);
+
+    await vi.advanceTimersByTimeAsync(MAX_WAIT_MS - 1);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toHaveBeenCalledExactlyOnceWith(UNAVAILABLE);
+    expect(fake.commands.set).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fake.commands.set).toHaveBeenCalledExactlyOnceWith(expect.any(String), JSON.stringify(EMPTY_SUMMARY), 'EX', 43200);
+  });
+
+  it('does not shorten the wait of another caller of the same request', async () => {
+    jeluAnswersAfter(3000);
+    const results = Promise.all([service.fetchReadingSummary({ maxWaitMs: MAX_WAIT_MS }), service.fetchReadingSummary()]);
+
+    await vi.advanceTimersByTimeAsync(3000);
+
+    expect(await results).toEqual([UNAVAILABLE, { summary: EMPTY_SUMMARY, cacheControl: 'max-age=43200' }]);
+    expect(requestsTo(USER_BOOKS_PATH)).toHaveLength(1);
+  });
+
+  it('gives a summary that arrives in time, and leaves no timer running', async () => {
+    jeluWith([userBook()]);
+
+    expect(titles((await service.fetchReadingSummary({ maxWaitMs: MAX_WAIT_MS })).summary)).toEqual(['Golden Son']);
+    // The fake Redis keeps a 500 ms timer per command; whatever is left after that is ours
+    await vi.advanceTimersByTimeAsync(500);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
 describe('fetchReadingSummary without Jelu configured', () => {
   it.each(['JELU_URL', 'JELU_API_TOKEN'] as const)('is unavailable but cacheable, and logs nothing, when %s is unset', async (name) => {
     env[name] = undefined;

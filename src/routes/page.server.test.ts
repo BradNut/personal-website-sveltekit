@@ -24,7 +24,7 @@ vi.mock('#lib/services/articles-api.ts', () => ({
   fetchArticles: (...args: unknown[]) => fetchArticlesMock(...args),
 }));
 
-const fetchReadingSummary = vi.hoisted(() => vi.fn<() => Promise<ReadingResult>>());
+const fetchReadingSummary = vi.hoisted(() => vi.fn<(options?: { maxWaitMs?: number }) => Promise<ReadingResult>>());
 vi.mock('#lib/services/jelu-api.ts', () => ({ fetchReadingSummary }));
 
 const bookInProgress = (id: string): CurrentlyReadingBook => ({
@@ -93,6 +93,16 @@ describe('load (root page)', () => {
     expect(result.articlesData).toEqual(mockArticles);
     expect(result.metaTagsChild).toBeDefined();
     expect(result.latestWriting).toMatchObject([{ slug: 'a-post' }, { slug: 'first-note' }]);
+  });
+
+  it('asks for everything at once, and waits at most 2 seconds for the books', async () => {
+    const { args, fetchMock } = makeLoadArgs();
+    fetchMock.mockReset().mockReturnValue(new Promise(() => {}));
+    load(args);
+
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/bandcamp/albums'));
+    expect(fetchArticlesMock).toHaveBeenCalledOnce();
+    expect(fetchReadingSummary).toHaveBeenCalledExactlyOnceWith({ maxWaitMs: 2000 });
   });
 
   it('sends no-cache when the articles result is marked no-cache', async () => {

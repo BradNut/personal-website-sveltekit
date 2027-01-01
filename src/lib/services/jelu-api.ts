@@ -235,8 +235,9 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : 'unknown error';
 }
 
-/** The reading summary, from the cache or from Jelu. Never throws, so a page can always render without it. */
-export async function fetchReadingSummary(): Promise<ReadingResult> {
+const UNAVAILABLE: ReadingResult = { summary: null, cacheControl: NO_CACHE };
+
+async function loadSummary(): Promise<ReadingResult> {
   // Not set up is a lasting answer, not a failure, so pages stay cacheable
   if (!ENV.JELU_URL || !ENV.JELU_API_TOKEN) return { summary: null, cacheControl: summaryCache.freshCacheControl };
 
@@ -248,8 +249,22 @@ export async function fetchReadingSummary(): Promise<ReadingResult> {
     return { summary, cacheControl: summary ? summaryCache.freshCacheControl : NO_CACHE };
   } catch (error) {
     console.error('Error fetching the reading summary:', describeError(error));
-    return { summary: null, cacheControl: NO_CACHE };
+    return UNAVAILABLE;
   }
+}
+
+/**
+ * The reading summary, from the cache or from Jelu. Never throws, so a page can always render without it.
+ * With `maxWaitMs` the summary counts as unavailable after that long, while the request carries on and fills the cache.
+ */
+export async function fetchReadingSummary({ maxWaitMs }: { maxWaitMs?: number } = {}): Promise<ReadingResult> {
+  const result = loadSummary();
+  if (maxWaitMs === undefined) return result;
+
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(UNAVAILABLE), maxWaitMs);
+    result.then(resolve).finally(() => clearTimeout(timer));
+  });
 }
 
 /** A book cover from Jelu, or `null` for an unsafe file name or anything but an image. */
