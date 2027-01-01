@@ -65,10 +65,13 @@ function jeluHas({ userBooks = [], events = [] }: JeluLists) {
 const jeluWith = (...userBooks: JeluUserBook[][]) => jeluHas({ userBooks });
 const requestsTo = (path: string) => fetchMock.mock.calls.filter(([url]) => url.pathname === path);
 
+const RECORDED = '2026-11-01T10:00:00Z';
+
 /** A finish of the book called `title`, whose id is its title too. */
-const finish = (title: string, endDate: string | null, eventType = 'FINISHED') => ({
+const finish = (title: string, endDate: string | null, eventType = 'FINISHED', modificationDate = RECORDED) => ({
   eventType,
   endDate,
+  modificationDate,
   userBook: { id: title, book: userBook({ book: { title } }).book },
 });
 
@@ -156,6 +159,21 @@ describe('fetchReadingSummary', () => {
     ]);
 
     expect(titles((await service.fetchReadingSummary()).summary)).toEqual(['In progress']);
+  });
+
+  it('leaves out a book finished without a date, which Jelu still reports as in progress', async () => {
+    jeluHas({
+      userBooks: [[userBook({ id: 'Finished', book: { title: 'Finished' } }), userBook({ id: 'Reading', book: { title: 'Reading' } })]],
+      events: [[finish('Finished', null)]],
+    });
+
+    expect(titles((await service.fetchReadingSummary()).summary)).toEqual(['Reading']);
+  });
+
+  it('keeps a book that is read again after a finish with a date', async () => {
+    jeluHas({ userBooks: [[userBook({ id: 'Reread', book: { title: 'Reread' } })]], events: [[finish('Reread', '2024-03-01T12:00:00Z')]] });
+
+    expect(titles((await service.fetchReadingSummary()).summary)).toEqual(['Reread']);
   });
 
   it('handles a book without a cover, ISBN, Series, authors or progress', async () => {
@@ -262,6 +280,20 @@ describe('fetchReadingSummary of finished books', () => {
     ]);
   });
 
+  it('orders finishes on one date by when they were recorded, latest first, then by title', async () => {
+    const noon = '2026-03-01T12:00:00Z';
+    const events = [
+      [
+        finish('Recorded first', noon, 'FINISHED', '2026-03-01T18:00:00Z'),
+        finish('B recorded last', noon, 'FINISHED', '2026-03-02T09:00:00.5Z'),
+        finish('A recorded last', noon, 'FINISHED', '2026-03-02T09:00:00.5Z'),
+        finish('Older', '2026-02-28T12:00:00Z', 'FINISHED', '2026-04-01T09:00:00Z'),
+      ],
+    ];
+
+    expect((await summaryOf({ events })).recent).toEqual(['A recorded last', 'B recorded last', 'Recorded first']);
+  });
+
   it('gives a finished book its cover, authors, Series and link', async () => {
     jeluHas({ events: [[finish('Golden Son', '2026-03-01T12:00:00Z')]] });
 
@@ -335,6 +367,7 @@ describe('fetchReadingSummary of favorites', () => {
   const finished = (title: string, book: Partial<JeluUserBook['book']>, endDate: string | null = null) => ({
     eventType: 'FINISHED',
     endDate,
+    modificationDate: RECORDED,
     userBook: { id: title, book: { ...userBook().book, series: null, image: `${title.replaceAll(' ', '-')}.jpg`, title, ...book } },
   });
   const inSeries = (name: string, numberInSeries?: number | null) => ({ series: [{ name, numberInSeries }] });

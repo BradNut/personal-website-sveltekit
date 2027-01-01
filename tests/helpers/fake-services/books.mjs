@@ -155,7 +155,8 @@ export const readingEvents = books.flatMap(({ reading, dropped, finished }, inde
   const { lastReadingEvent: _event, lastReadingEventDate: _date, userAvgRating: _rating, ...userBook } = userBooks[index];
   /** @type {EventType} */
   const eventType = reading ? 'CURRENTLY_READING' : dropped ? 'DROPPED' : 'FINISHED';
-  return [{ id: uuid(3, index), eventType, startDate: null, endDate: dropped ?? finished ?? null, userBook }];
+  const { creationDate, modificationDate } = userBook;
+  return [{ id: uuid(3, index), creationDate, modificationDate, eventType, startDate: null, endDate: dropped ?? finished ?? null, userBook }];
 });
 
 /**

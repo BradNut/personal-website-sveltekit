@@ -35,5 +35,7 @@ export interface JeluUserBook {
 export interface JeluReadingEvent {
   /** ISO 8601 with an offset, so it starts with the calendar date Jelu shows. `null` when no date was entered. */
   endDate?: string | null;
+  /** When the event was last changed. Finishing a book in progress changes its event, whose `creationDate` is the start. */
+  modificationDate: string;
   userBook: Pick<JeluUserBook, 'id' | 'book'>;
 }
