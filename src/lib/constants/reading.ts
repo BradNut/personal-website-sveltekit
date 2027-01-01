@@ -8,6 +8,9 @@ export const HOME_CURRENTLY_READING_COUNT = 3;
 /** How many books Recently Finished shows. */
 export const RECENTLY_FINISHED_COUNT = 3;
 
+/** How many entries each Most Read ranking shows. */
+export const MOST_READ_COUNT = { series: 5, authors: 3 } as const;
+
 /**
  * Bradley's favorite Series and Universes, in the order the Reading page shows them. Every name must match Jelu exactly.
  * How to edit it: `.knowledge-base/runbooks/jelu.md`.

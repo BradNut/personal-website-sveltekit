@@ -43,6 +43,8 @@ const summaryWith = (currentlyReading: CurrentlyReadingBook[]): ReadingSummary =
   currentlyReading,
   recentlyFinished: [{ ...bookInProgress('finished'), title: 'Finished book' }],
   favorites: [],
+  mostReadSeries: [],
+  mostReadAuthors: [],
   booksPerYear: [{ year: 2026, count: 1 }],
 });
 

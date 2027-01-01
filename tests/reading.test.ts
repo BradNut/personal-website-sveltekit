@@ -44,7 +44,13 @@ test.describe('Reading page', () => {
 
   test('shows the last three books finished, latest first, after the books in progress', async ({ page }) => {
     await page.goto('/reading');
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Currently reading', 'Recently finished', 'Favorites', 'Books per year']);
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+      'Currently reading',
+      'Recently finished',
+      'Favorites',
+      'Most read',
+      'Books per year',
+    ]);
 
     const books = page.getByRole('region', { name: 'Recently finished' }).getByRole('listitem');
     await expect(books.getByRole('heading', { level: 3 })).toHaveText(['The Talisman', 'The Naked Sun', 'The Caves of Steel']);
@@ -97,6 +103,39 @@ test.describe('Reading page', () => {
     }
   });
 
+  test('ranks the most-read Series and authors by finished books, ties by rating and then name', async ({ page }) => {
+    await page.goto('/reading');
+    const section = page.getByRole('region', { name: 'Most read' });
+    await expect(section.getByRole('heading', { level: 3 })).toHaveText(['Series', 'Authors']);
+
+    // No Cosmere, which is a Universe. Robot and The Dark Tower are rated the same, so they go by name
+    const series = section.getByRole('list', { name: 'Series' });
+    await expect(series.getByRole('listitem')).toHaveText([
+      'The Lord of the Rings 3 books',
+      'Red Rising 3 books',
+      'Silo 3 books',
+      'The Stormlight Archive 2 books',
+      'Robot 2 books',
+    ]);
+    const authors = section.getByRole('list', { name: 'Authors' });
+    await expect(authors.getByRole('listitem')).toHaveText(['Brandon Sanderson 4 books', 'J.R.R. Tolkien 3 books', 'Pierce Brown 3 books']);
+
+    for (const list of [series, authors]) {
+      expect(await list.evaluate((el) => [el.tagName, getComputedStyle(el).listStyleType])).toEqual(['OL', 'decimal']);
+    }
+    await expect(section.locator('img')).toHaveCount(0);
+  });
+
+  test('leaves out an empty Most Read ranking and keeps the other', async ({ page }) => {
+    await emptyLists(page, ['mostReadSeries']);
+    await page.goto('/about');
+    await page.locator(FOOTER_NAV).getByRole('link', { name: 'Reading', exact: true }).click();
+
+    const section = page.getByRole('region', { name: 'Most read' });
+    await expect(section.getByRole('heading', { level: 3 })).toHaveText(['Authors']);
+    await expect(section.getByRole('list')).toHaveCount(1);
+  });
+
   test('counts the books finished in each year, newest first, without undated or dropped ones', async ({ page }) => {
     await page.goto('/reading');
     const years = page.getByRole('region', { name: 'Books per year' });
@@ -107,12 +146,13 @@ test.describe('Reading page', () => {
   });
 
   for (const { empty, left } of [
-    { empty: [], left: ['Currently reading', 'Recently finished', 'Favorites', 'Books per year'] },
-    { empty: ['currentlyReading'], left: ['Recently finished', 'Favorites', 'Books per year'] },
-    { empty: ['recentlyFinished'], left: ['Currently reading', 'Favorites', 'Books per year'] },
-    { empty: ['booksPerYear'], left: ['Currently reading', 'Recently finished', 'Favorites'] },
-    { empty: ['favorites'], left: ['Currently reading', 'Recently finished', 'Books per year'] },
-    { empty: ['currentlyReading', 'favorites', 'booksPerYear'], left: ['Recently finished'] },
+    { empty: [], left: ['Currently reading', 'Recently finished', 'Favorites', 'Most read', 'Books per year'] },
+    { empty: ['currentlyReading'], left: ['Recently finished', 'Favorites', 'Most read', 'Books per year'] },
+    { empty: ['recentlyFinished'], left: ['Currently reading', 'Favorites', 'Most read', 'Books per year'] },
+    { empty: ['booksPerYear'], left: ['Currently reading', 'Recently finished', 'Favorites', 'Most read'] },
+    { empty: ['favorites'], left: ['Currently reading', 'Recently finished', 'Most read', 'Books per year'] },
+    { empty: ['mostReadSeries', 'mostReadAuthors'], left: ['Currently reading', 'Recently finished', 'Favorites', 'Books per year'] },
+    { empty: ['currentlyReading', 'favorites', 'mostReadSeries', 'mostReadAuthors', 'booksPerYear'], left: ['Recently finished'] },
   ]) {
     test(`has one line between each two of these sections: ${left.join(', ')}`, async ({ page }) => {
       await emptyLists(page, empty);

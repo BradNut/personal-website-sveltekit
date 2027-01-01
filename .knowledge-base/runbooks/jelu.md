@@ -7,9 +7,10 @@ The [Reading page](../../src/routes/reading/+page.server.ts) shows books from a 
 | Currently Reading | The latest reading event is "currently reading". Most recently updated first |
 | Recently Finished | The three latest finishes by finish date |
 | Favorites | The Series and Universes listed in the repo, in that order, with their number of finished books. See [Favorites](#favorites) |
+| Most Read | The five Series and three authors with the most finished books, each book once. Ties go to the higher average of your own ratings, then by name; entries without a rated book come after rated ones. A book counts for each of its Series and authors. Universes are not ranked |
 | Books per Year | Finishes counted by the year of the finish date, as Jelu's API gives it. Years without any are left out |
 
-Finishes without a date are left out of Recently Finished and Books per Year, but count in Favorites. A book whose latest event is "dropped" is left out everywhere, even if it was finished before. A section with nothing to show is left out, and with none left the page says there are no books to show yet.
+Finishes without a date are left out of Recently Finished and Books per Year, but count in Favorites and Most Read. A book whose latest event is "dropped" is left out everywhere, even if it was finished before. Ratings only break ties: they are never shown, cached or sent to the browser. A section with nothing to show is left out, as is an empty Most Read ranking, and with none left the page says there are no books to show yet.
 
 Covers go through `/api/books/covers/<file>`, so browsers never see the Jelu address. This repo is public: never commit the hostname or the token.
 
@@ -68,6 +69,7 @@ Look for `Jelu unavailable` and `Error fetching the reading summary` in the logs
 | `Favorites left out, no finished book in Jelu matches: …` | The name is misspelled in `FAVORITES`, or renamed in Jelu, or none of its books is finished |
 | `Favorites whose cover book is not among their finished books: …` | Check the `coverBook` title, and that the book is finished and has the tag |
 | A Universe counts too few books | A finished book lacks the tag |
+| A Series or author ranks too low in Most Read, or twice | Its books must be finished, and name it the same way in Jelu |
 | A dropped book still shows | Give the dropped event a date: Jelu doesn't treat an undated one as the latest event |
 | No "Currently reading" on the home page | Nothing is in progress, or reading data is unavailable: check `/reading` |
 | No progress bar | Jelu has 0% or nothing recorded |
