@@ -115,7 +115,7 @@ const books = [
 const slug = (title) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
 /** @param {number} group @param {number} index */
-const uuid = (group, index) => `0000000${group}-0000-4000-8000-${`${index}`.padStart(12, '0')}`;
+const uuid = (group, index) => `0000000${group}-0000-4000-8000-${String(index).padStart(12, '0')}`;
 
 /** @param {FakeBook} book @returns {EventType | null} */
 function lastReadingEvent({ reading, dropped, finished }) {
@@ -149,14 +149,29 @@ export const userBooks = books.map((book, index) => {
   };
 });
 
+/** @param {FakeBook} book @returns {EventType} */
+function eventTypeOf({ reading, dropped }) {
+  if (reading) return 'CURRENTLY_READING';
+  return dropped ? 'DROPPED' : 'FINISHED';
+}
+
 /** Every reading event as `GET /api/v1/reading-events/me` returns it; its user book has no rating or last event. */
-export const readingEvents = books.flatMap(({ reading, dropped, finished }, index) => {
+export const readingEvents = books.flatMap((book, index) => {
+  const { reading, dropped, finished } = book;
   if (!reading && !dropped && finished === undefined) return [];
   const { lastReadingEvent: _event, lastReadingEventDate: _date, userAvgRating: _rating, ...userBook } = userBooks[index];
-  /** @type {EventType} */
-  const eventType = reading ? 'CURRENTLY_READING' : dropped ? 'DROPPED' : 'FINISHED';
   const { creationDate, modificationDate } = userBook;
-  return [{ id: uuid(3, index), creationDate, modificationDate, eventType, startDate: null, endDate: dropped ?? finished ?? null, userBook }];
+  return [
+    {
+      id: uuid(3, index),
+      creationDate,
+      modificationDate,
+      eventType: eventTypeOf(book),
+      startDate: null,
+      endDate: dropped ?? finished ?? null,
+      userBook,
+    },
+  ];
 });
 
 /**

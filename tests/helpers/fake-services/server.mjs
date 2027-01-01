@@ -65,24 +65,29 @@ function answerAsJelu(request, response, url) {
   return true;
 }
 
-const server = createServer((request, response) => {
-  const url = new URL(request.url ?? '/', 'http://localhost');
-
+/**
+ * Answers a Wallabag request: a login, or a page of entries for its token. Returns whether it was one.
+ * @param {import('node:http').IncomingMessage} request
+ * @param {import('node:http').ServerResponse} response
+ * @param {URL} url
+ */
+function answerAsWallabag(request, response, url) {
   if (request.method === 'POST' && url.pathname === '/oauth/v2/token') {
     request.resume();
     request.on('end', () => sendJson(response, 200, { access_token: ACCESS_TOKEN, expires_in: 3600, token_type: 'bearer' }));
-    return;
+    return true;
   }
+  if (request.method !== 'GET' || url.pathname !== '/api/entries.json') return false;
 
-  if (request.method === 'GET' && url.pathname === '/api/entries.json') {
-    if (request.headers.authorization !== `Bearer ${ACCESS_TOKEN}`) {
-      sendJson(response, 401, { error: 'invalid_grant' });
-      return;
-    }
-    sendJson(response, 200, entriesPage(url.searchParams));
-    return;
-  }
+  if (request.headers.authorization === `Bearer ${ACCESS_TOKEN}`) sendJson(response, 200, entriesPage(url.searchParams));
+  else sendJson(response, 401, { error: 'invalid_grant' });
+  return true;
+}
 
+const server = createServer((request, response) => {
+  const url = new URL(request.url ?? '/', 'http://localhost');
+
+  if (answerAsWallabag(request, response, url)) return;
   if (request.method === 'GET' && answerAsJelu(request, response, url)) return;
 
   if (request.method === 'GET' && url.pathname === `/${BANDCAMP_USERNAME}`) {
