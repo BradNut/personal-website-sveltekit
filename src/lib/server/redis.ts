@@ -18,6 +18,7 @@ export const REDIS_PREFIXES = {
   ARTICLES: 'articles',
   BANDCAMP_ALBUMS: 'bandcampAlbums',
   PAGE_CACHE: 'pageCache',
+  READING: 'reading',
 } as const;
 
 class RedisService {

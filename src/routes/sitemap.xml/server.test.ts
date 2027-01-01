@@ -42,6 +42,7 @@ describe('GET /sitemap.xml', () => {
     expect(xml).toContain(`<loc>${base}/about</loc>`);
     expect(xml).toContain(`<loc>${base}/articles/1</loc>`);
     expect(xml).toContain(`<loc>${base}/articles/2</loc>`);
+    expect(xml).toContain(`<loc>${base}/reading</loc>`);
     expect(xml).toContain(`<loc>${base}/uses</loc>`);
   });
 

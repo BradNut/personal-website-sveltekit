@@ -1,3 +1,4 @@
+import { READING_PATH } from '#lib/constants/reading.ts';
 import { WRITING_PATH } from '#lib/constants/writing.ts';
 import type { NavLink } from '#lib/types/nav-link.ts';
 
@@ -5,6 +6,9 @@ import type { NavLink } from '#lib/types/nav-link.ts';
 export const ARTICLES_NAV_LINK = { label: 'Articles', href: '/articles/1', section: '/articles' } as const satisfies NavLink;
 
 export const WRITING_NAV_LINK = { label: 'Writing', href: WRITING_PATH, section: WRITING_PATH } as const satisfies NavLink;
+
+/** Only in the footer: the header stays at six links. */
+export const READING_NAV_LINK = { label: 'Reading', href: READING_PATH, section: READING_PATH } as const satisfies NavLink;
 
 /** Sections in the header navigation, in display order. */
 export const HEADER_NAV_LINKS = [

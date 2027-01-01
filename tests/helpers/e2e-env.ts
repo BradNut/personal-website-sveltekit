@@ -1,11 +1,11 @@
-import { ARTICLES_PER_PAGE, FAKE_BANDCAMP, FAKE_WALLABAG } from './fake-services/fixture.ts';
+import { ARTICLES_PER_PAGE, FAKE_BANDCAMP, FAKE_JELU, FAKE_WALLABAG } from './fake-services/fixture.ts';
 
 /** The date the e2e app server picks seasonal effects by (see SEASON_DATE in .env.schema). */
 export const E2E_SEASON_DATE = '2026-12-15';
 
 /**
  * Env for the app server that e2e and Lighthouse runs build and preview. It overrides any shell or CI value, so the
- * app always reads the fake Wallabag's and Bandcamp's fixtures with Redis off. Every other value varlock requires is a
+ * app always reads the fake Wallabag's, Bandcamp's and Jelu's fixtures with Redis off. Every other value varlock requires is a
  * fake, non-secret one (as in CI), so a plain local run needs no vault. Fake secrets stay long and distinct: varlock's
  * leak scan flags any response containing a secret's value, so a short one like `x` would match every page.
  */
@@ -13,6 +13,8 @@ export const E2E_SERVER_ENV = {
   ENVIRONMENT: 'test',
   BANDCAMP_URL: FAKE_BANDCAMP.url,
   BANDCAMP_USERNAME: FAKE_BANDCAMP.username,
+  JELU_URL: FAKE_JELU.url,
+  JELU_API_TOKEN: FAKE_JELU.token,
   PUBLIC_SITE_URL: 'https://example.test',
   PUBLIC_URL: 'https://localhost:5173',
   PUBLIC_SENTRY_URL: 'https://sentry.test',

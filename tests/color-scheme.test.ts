@@ -10,6 +10,7 @@ const PAGES = [
   WRITING_FIXTURES.postWithEverything.path,
   WRITING_FIXTURES.sharedTag.path,
   '/articles/1',
+  '/reading',
   '/portfolio',
   '/uses',
   '/privacy',

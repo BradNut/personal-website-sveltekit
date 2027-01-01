@@ -7,7 +7,7 @@
 </script>
 
 <div>
-	<h2>Currently listening to:</h2>
+	<h2>Currently listening to</h2>
 	<div class="albumsStyles">
 		{#each displayAlbums as album}
 			<BandcampAlbum {album} />

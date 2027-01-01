@@ -5,7 +5,7 @@ import { redisService } from '#lib/server/redis.ts';
 export type CachedResponse<T> = { value: T; cacheControl: string };
 
 /**
- * Cached JSON payloads for one external data source (Wallabag articles, Bandcamp albums).
+ * Cached JSON payloads for one external data source (Wallabag articles, Bandcamp albums, Jelu books).
  * Owns the cache-control policy for cached responses so every source handles TTLs alike.
  * Redis stays optional: a disabled or unreachable cache reads as a miss and skips writes.
  */

@@ -46,3 +46,6 @@ coverage/*
 
 # Lighthouse CI reports
 .lighthouseci
+
+# CodeGraph index
+.codegraph/
