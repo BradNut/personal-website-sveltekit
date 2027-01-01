@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { YearCount } from "#lib/types/reading.ts";
+	import { bookCountLabel } from "./book-count.ts";
 
 	interface Props {
 		years: YearCount[];
@@ -15,7 +16,7 @@
 			{#each years as { year, count } (year)}
 				<div>
 					<dt>{year}</dt>
-					<dd>{count} {count === 1 ? "book" : "books"}</dd>
+					<dd>{bookCountLabel(count)}</dd>
 				</div>
 			{/each}
 		</dl>

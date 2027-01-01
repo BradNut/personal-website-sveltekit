@@ -5,6 +5,9 @@ export const READING_PATH = '/reading';
 /** How many books in progress the home page shows. */
 export const HOME_CURRENTLY_READING_COUNT = 3;
 
+/** How long the home page waits for the reading summary before it renders without books (ms). */
+export const HOME_READING_MAX_WAIT_MS = 2_000;
+
 /** How many books Recently Finished shows. */
 export const RECENTLY_FINISHED_COUNT = 3;
 

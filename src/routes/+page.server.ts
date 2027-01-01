@@ -1,12 +1,13 @@
-import { HOME_CURRENTLY_READING_COUNT } from '#lib/constants/reading.ts';
+import { HOME_CURRENTLY_READING_COUNT, HOME_READING_MAX_WAIT_MS } from '#lib/constants/reading.ts';
 import { LATEST_WRITING_COUNT } from '#lib/constants/writing.ts';
 import { buildPageMetaTags } from '#lib/server/page-meta.ts';
 import { writing } from '#lib/server/writing/index.ts';
 import { fetchArticles } from '#lib/services/articles-api.ts';
-import { fetchReadingSummary, type ReadingResult } from '#lib/services/jelu-api.ts';
-import { articlesPageCacheControl } from '#lib/shared/articles-cache-control.ts';
+import { fetchReadingSummary } from '#lib/services/jelu-api.ts';
+import { pageCacheControl } from '#lib/shared/page-cache-control.ts';
 import type { Album } from '#lib/types/album.ts';
 import type { ArticlePageLoad } from '#lib/types/article.ts';
+import type { ReadingResult } from '#lib/types/reading.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ fetch, setHeaders, url }) => {
@@ -24,13 +25,13 @@ export const load: PageServerLoad = async ({ fetch, setHeaders, url }) => {
   });
 
   const [albums, articles, reading]: [Album[], ArticlePageLoad, ReadingResult] = await Promise.all([
-    (await fetch('/api/bandcamp/albums')).json(),
+    fetch('/api/bandcamp/albums').then((response) => response.json()),
     fetchArticles({ page: '1', limit: '3' }),
-    fetchReadingSummary(),
+    fetchReadingSummary({ maxWaitMs: HOME_READING_MAX_WAIT_MS }),
   ]);
 
   setHeaders({
-    'cache-control': articlesPageCacheControl(articles.cacheControl, reading.cacheControl),
+    'cache-control': pageCacheControl(articles.cacheControl, reading.cacheControl),
   });
   return {
     metaTagsChild: metaTags,

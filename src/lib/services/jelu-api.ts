@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { ENV } from 'varlock/env';
 import { BOOK_COVER_MAX_AGE, NO_CACHE, READING_CACHE_TTL_SECONDS } from '#lib/constants/cache-control.ts';
 import {
@@ -12,18 +13,14 @@ import { REDIS_PREFIXES } from '#lib/server/redis.ts';
 import { createResponseCache } from '#lib/server/response-cache.ts';
 import { createSharedRequest } from '#lib/server/shared-request.ts';
 import type { JeluBook, JeluPage, JeluReadingEvent, JeluUserBook } from '#lib/types/jelu.ts';
-import type { Book, CurrentlyReadingBook, Favorite, FavoriteEntry, ReadCount, ReadingSummary, YearCount } from '#lib/types/reading.ts';
+import type { Book, CurrentlyReadingBook, Favorite, FavoriteEntry, ReadCount, ReadingResult, ReadingSummary, YearCount } from '#lib/types/reading.ts';
 import { retryWithBackoff } from '#lib/util/retry.ts';
 
 /** Change this whenever `ReadingSummary` changes shape, so a new release never reads a summary cached by the old one. */
-const CACHE_KEY = 'summary-4';
+const SUMMARY_VERSION = 4;
+/** Includes a hash of the favorites list, so an edited list shows as soon as it is released. */
+const CACHE_KEY = `summary-${SUMMARY_VERSION}-${createHash('sha256').update(JSON.stringify(FAVORITES)).digest('hex').slice(0, 12)}`;
 const summaryCache = createResponseCache<ReadingSummary>({ prefix: REDIS_PREFIXES.READING, ttlSeconds: READING_CACHE_TTL_SECONDS });
-
-export type ReadingResult = {
-  /** `null` when reading data is unavailable: Jelu failed with nothing cached, or it isn't configured. */
-  summary: ReadingSummary | null;
-  cacheControl: string;
-};
 
 /** How long building the summary may wait on Jelu in total, all pages, attempts and backoff together (ms). */
 const SUMMARY_TIMEOUT_MS = 10_000;
@@ -97,9 +94,11 @@ function byMostRecentlyUpdated(a: JeluUserBook, b: JeluUserBook): number {
   return Date.parse(b.modificationDate) - Date.parse(a.modificationDate);
 }
 
-function currentlyReading(userBooks: JeluUserBook[]): CurrentlyReadingBook[] {
+function currentlyReading(userBooks: JeluUserBook[], finishes: JeluReadingEvent[]): CurrentlyReadingBook[] {
+  // Jelu doesn't update `lastReadingEvent` for a finish without a date, so such a book would look in progress forever
+  const finishedUndated = new Set(finishes.filter(({ endDate }) => !endDate).map(({ userBook }) => userBook.id));
   return userBooks
-    .filter(({ lastReadingEvent }) => lastReadingEvent === 'CURRENTLY_READING')
+    .filter(({ id, lastReadingEvent }) => lastReadingEvent === 'CURRENTLY_READING' && !finishedUndated.has(id))
     .sort(byMostRecentlyUpdated)
     .map((userBook) => {
       const percentRead = Math.min(userBook.percentRead ?? 0, 100);
@@ -117,9 +116,21 @@ function finishedBooks(finishes: JeluReadingEvent[]): FinishedBook[] {
 
 type DatedFinish = JeluReadingEvent & { endDate: string };
 
+/** The calendar date Jelu shows. Read from the text: a `Date` would move a late finish into this server's time zone. */
+const calendarDate = ({ endDate }: DatedFinish) => endDate.slice(0, 10);
+
+/** Latest date first. Jelu sets every date to noon, so ties on a date go to the finish recorded last, then by title. */
+function byLatestFinish(a: DatedFinish, b: DatedFinish): number {
+  return (
+    calendarDate(b).localeCompare(calendarDate(a)) ||
+    Date.parse(b.modificationDate) - Date.parse(a.modificationDate) ||
+    a.userBook.book.title.localeCompare(b.userBook.book.title)
+  );
+}
+
 /** Finishes with a date, latest first. */
 function datedFinishes(finishes: JeluReadingEvent[]): DatedFinish[] {
-  return finishes.filter((finish): finish is DatedFinish => Boolean(finish.endDate)).sort((a, b) => Date.parse(b.endDate) - Date.parse(a.endDate));
+  return finishes.filter((finish): finish is DatedFinish => Boolean(finish.endDate)).sort(byLatestFinish);
 }
 
 function recentlyFinished(finishes: DatedFinish[]): Book[] {
@@ -198,9 +209,8 @@ function mostRead(books: FinishedBook[], ratings: Map<string, number>, namesOf: 
 
 function booksPerYear(finishes: DatedFinish[]): YearCount[] {
   const counts = new Map<number, number>();
-  for (const { endDate } of finishes) {
-    // Read from the text: a Date would move a finish around New Year into this server's time zone
-    const year = Number(endDate.slice(0, 4));
+  for (const finish of finishes) {
+    const year = Number(calendarDate(finish).slice(0, 4));
     counts.set(year, (counts.get(year) ?? 0) + 1);
   }
   return [...counts].map(([year, count]) => ({ year, count })).sort((a, b) => b.year - a.year);
@@ -223,7 +233,7 @@ async function refreshSummary(): Promise<ReadingSummary> {
   const ratings = new Map(userBooks.flatMap(({ id, userAvgRating }) => (typeof userAvgRating === 'number' ? [[id, userAvgRating] as const] : [])));
 
   const summary: ReadingSummary = {
-    currentlyReading: currentlyReading(userBooks),
+    currentlyReading: currentlyReading(userBooks, finishes),
     recentlyFinished: recentlyFinished(dated),
     favorites: favorites(finished),
     mostReadSeries: mostRead(finished, ratings, ({ series }) => (series ?? []).map(({ name }) => name), MOST_READ_COUNT.series),
@@ -241,8 +251,9 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : 'unknown error';
 }
 
-/** The reading summary, from the cache or from Jelu. Never throws, so a page can always render without it. */
-export async function fetchReadingSummary(): Promise<ReadingResult> {
+const UNAVAILABLE: ReadingResult = { summary: null, cacheControl: NO_CACHE };
+
+async function loadSummary(): Promise<ReadingResult> {
   // Not set up is a lasting answer, not a failure, so pages stay cacheable
   if (!ENV.JELU_URL || !ENV.JELU_API_TOKEN) return { summary: null, cacheControl: summaryCache.freshCacheControl };
 
@@ -254,8 +265,22 @@ export async function fetchReadingSummary(): Promise<ReadingResult> {
     return { summary, cacheControl: summary ? summaryCache.freshCacheControl : NO_CACHE };
   } catch (error) {
     console.error('Error fetching the reading summary:', describeError(error));
-    return { summary: null, cacheControl: NO_CACHE };
+    return UNAVAILABLE;
   }
+}
+
+/**
+ * The reading summary, from the cache or from Jelu. Never throws, so a page can always render without it.
+ * With `maxWaitMs` the summary counts as unavailable after that long, while the request carries on and fills the cache.
+ */
+export async function fetchReadingSummary({ maxWaitMs }: { maxWaitMs?: number } = {}): Promise<ReadingResult> {
+  const result = loadSummary();
+  if (maxWaitMs === undefined) return result;
+
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(UNAVAILABLE), maxWaitMs);
+    result.then(resolve).finally(() => clearTimeout(timer));
+  });
 }
 
 /** A book cover from Jelu, or `null` for an unsafe file name or anything but an image. */

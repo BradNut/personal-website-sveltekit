@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Favorite } from "#lib/types/reading.ts";
+	import { bookCountLabel } from "./book-count.ts";
 	import BookCover from "./book-cover.svelte";
 
 	interface Props {
@@ -21,7 +22,7 @@
 						{#if authors.length > 0}
 							<p>{authors.join(", ")}</p>
 						{/if}
-						<p>{bookCount} {bookCount === 1 ? "book" : "books"} finished</p>
+						<p>{bookCountLabel(bookCount)} finished</p>
 					</div>
 				</li>
 			{/each}

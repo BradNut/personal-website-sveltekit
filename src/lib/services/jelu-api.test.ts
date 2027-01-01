@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { timed } from '#lib/server/testing/fake-ioredis.ts';
 import type { JeluReadingEvent, JeluUserBook } from '#lib/types/jelu.ts';
+import type { FavoriteEntry } from '#lib/types/reading.ts';
 
 const JELU_URL = 'https://jelu.example.test';
 const TOKEN = 'fake-jelu-token';
@@ -65,10 +66,13 @@ function jeluHas({ userBooks = [], events = [] }: JeluLists) {
 const jeluWith = (...userBooks: JeluUserBook[][]) => jeluHas({ userBooks });
 const requestsTo = (path: string) => fetchMock.mock.calls.filter(([url]) => url.pathname === path);
 
+const RECORDED = '2026-11-01T10:00:00Z';
+
 /** A finish of the book called `title`, whose id is its title too. */
-const finish = (title: string, endDate: string | null, eventType = 'FINISHED') => ({
+const finish = (title: string, endDate: string | null, eventType = 'FINISHED', modificationDate = RECORDED) => ({
   eventType,
   endDate,
+  modificationDate,
   userBook: { id: title, book: userBook({ book: { title } }).book },
 });
 
@@ -158,6 +162,21 @@ describe('fetchReadingSummary', () => {
     expect(titles((await service.fetchReadingSummary()).summary)).toEqual(['In progress']);
   });
 
+  it('leaves out a book finished without a date, which Jelu still reports as in progress', async () => {
+    jeluHas({
+      userBooks: [[userBook({ id: 'Finished', book: { title: 'Finished' } }), userBook({ id: 'Reading', book: { title: 'Reading' } })]],
+      events: [[finish('Finished', null)]],
+    });
+
+    expect(titles((await service.fetchReadingSummary()).summary)).toEqual(['Reading']);
+  });
+
+  it('keeps a book that is read again after a finish with a date', async () => {
+    jeluHas({ userBooks: [[userBook({ id: 'Reread', book: { title: 'Reread' } })]], events: [[finish('Reread', '2024-03-01T12:00:00Z')]] });
+
+    expect(titles((await service.fetchReadingSummary()).summary)).toEqual(['Reread']);
+  });
+
   it('handles a book without a cover, ISBN, Series, authors or progress', async () => {
     jeluWith([userBook({ percentRead: null, book: { image: null, isbn10: null, isbn13: '', series: null, authors: null } })]);
 
@@ -227,6 +246,30 @@ describe('fetchReadingSummary', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('caches under another key once the favorites list changes, and under the same key until then', async () => {
+    const keyWith = async (edit: (favorites: readonly FavoriteEntry[]) => readonly FavoriteEntry[]) => {
+      vi.resetModules();
+      vi.doMock('#lib/constants/reading.ts', async (importOriginal) => {
+        const original = await importOriginal<typeof import('#lib/constants/reading.ts')>();
+        return { ...original, FAVORITES: edit(original.FAVORITES) };
+      });
+      jeluWith([]);
+      fake.commands.set.mockClear();
+      await (await import('./jelu-api')).fetchReadingSummary();
+      return fake.commands.set.mock.calls[0][0];
+    };
+
+    try {
+      const key = await keyWith((favorites) => favorites);
+
+      expect(await keyWith((favorites) => [...favorites])).toBe(key);
+      expect(await keyWith((favorites) => favorites.slice(1))).not.toBe(key);
+      expect(await keyWith((favorites) => favorites.toReversed())).not.toBe(key);
+    } finally {
+      vi.doUnmock('#lib/constants/reading.ts');
+    }
+  });
+
   it('shares one request between concurrent callers', async () => {
     jeluWith([userBook()]);
 
@@ -260,6 +303,20 @@ describe('fetchReadingSummary of finished books', () => {
       { year: 2025, count: 2 },
       { year: 2024, count: 1 },
     ]);
+  });
+
+  it('orders finishes on one date by when they were recorded, latest first, then by title', async () => {
+    const noon = '2026-03-01T12:00:00Z';
+    const events = [
+      [
+        finish('Recorded first', noon, 'FINISHED', '2026-03-01T18:00:00Z'),
+        finish('B recorded last', noon, 'FINISHED', '2026-03-02T09:00:00.5Z'),
+        finish('A recorded last', noon, 'FINISHED', '2026-03-02T09:00:00.5Z'),
+        finish('Older', '2026-02-28T12:00:00Z', 'FINISHED', '2026-04-01T09:00:00Z'),
+      ],
+    ];
+
+    expect((await summaryOf({ events })).recent).toEqual(['A recorded last', 'B recorded last', 'Recorded first']);
   });
 
   it('gives a finished book its cover, authors, Series and link', async () => {
@@ -335,6 +392,7 @@ describe('fetchReadingSummary of favorites', () => {
   const finished = (title: string, book: Partial<JeluUserBook['book']>, endDate: string | null = null) => ({
     eventType: 'FINISHED',
     endDate,
+    modificationDate: RECORDED,
     userBook: { id: title, book: { ...userBook().book, series: null, image: `${title.replaceAll(' ', '-')}.jpg`, title, ...book } },
   });
   const inSeries = (name: string, numberInSeries?: number | null) => ({ series: [{ name, numberInSeries }] });
@@ -568,6 +626,50 @@ describe('fetchReadingSummary of the most read', () => {
 
     expect(result.summary?.mostReadSeries).toHaveLength(1);
     expect(JSON.stringify([result, fake.commands.set.mock.calls])).not.toMatch(/7\.125|rating/i);
+  });
+});
+
+describe('fetchReadingSummary with a limit on the wait', () => {
+  const MAX_WAIT_MS = 2000;
+  /** Jelu, answering only after `ms`. */
+  const jeluAnswersAfter = (ms: number) =>
+    fetchMock.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+      return Response.json({ content: [], totalPages: 1 });
+    });
+
+  it('is unavailable and not cacheable at the limit, while the request carries on and fills the cache', async () => {
+    jeluAnswersAfter(3000);
+    const settled = vi.fn();
+    service.fetchReadingSummary({ maxWaitMs: MAX_WAIT_MS }).then(settled);
+
+    await vi.advanceTimersByTimeAsync(MAX_WAIT_MS - 1);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toHaveBeenCalledExactlyOnceWith(UNAVAILABLE);
+    expect(fake.commands.set).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fake.commands.set).toHaveBeenCalledExactlyOnceWith(expect.any(String), JSON.stringify(EMPTY_SUMMARY), 'EX', 43200);
+  });
+
+  it('does not shorten the wait of another caller of the same request', async () => {
+    jeluAnswersAfter(3000);
+    const results = Promise.all([service.fetchReadingSummary({ maxWaitMs: MAX_WAIT_MS }), service.fetchReadingSummary()]);
+
+    await vi.advanceTimersByTimeAsync(3000);
+
+    expect(await results).toEqual([UNAVAILABLE, { summary: EMPTY_SUMMARY, cacheControl: 'max-age=43200' }]);
+    expect(requestsTo(USER_BOOKS_PATH)).toHaveLength(1);
+  });
+
+  it('gives a summary that arrives in time, and leaves no timer running', async () => {
+    jeluWith([userBook()]);
+
+    expect(titles((await service.fetchReadingSummary({ maxWaitMs: MAX_WAIT_MS })).summary)).toEqual(['Golden Son']);
+    // The fake Redis keeps a 500 ms timer per command; whatever is left after that is ours
+    await vi.advanceTimersByTimeAsync(500);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 

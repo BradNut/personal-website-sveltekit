@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { ReadCount } from "#lib/types/reading.ts";
+	import { bookCountLabel } from "./book-count.ts";
 
 	interface Props {
 		series: ReadCount[];
@@ -25,7 +26,7 @@
 					<h3 {id}>{heading}</h3>
 					<ol aria-labelledby={id}>
 						{#each entries as { name, bookCount } (name)}
-							<li>{name} <span>{bookCount} {bookCount === 1 ? "book" : "books"}</span></li>
+							<li>{name} <span>{bookCountLabel(bookCount)}</span></li>
 						{/each}
 					</ol>
 				</div>

@@ -178,6 +178,7 @@ curl -sI https://bradleyshellnut.com/ | grep -iE 'strict-transport|nosniff|refer
 
 - [Environment Configuration](./environment-config.md)
 - [Deployment](./deployment.md)
+- [Jelu](./jelu.md)
 
 ---
 
@@ -192,6 +193,7 @@ Key pattern: `personal-website:<prefix>:<key>`. Namespace isolates from other pr
 ```typescript
 REDIS_PREFIXES.ARTICLES        // articles — query param strings, TTL 12h
 REDIS_PREFIXES.BANDCAMP_ALBUMS // bandcampAlbums — key 'albums', TTL 12h
+REDIS_PREFIXES.READING         // reading — one reading summary, TTL 12h
 REDIS_PREFIXES.PAGE_CACHE      // pageCache — reserved, not yet used
 ```
 
@@ -210,7 +212,7 @@ Graceful degradation: all ops no-op if `USE_REDIS_CACHE !== 'true'` or Redis is 
 
 ### Response cache
 
-External data services (`articlesApi`, `bandcampApi`) cache through `src/lib/server/response-cache.ts`, not `redisService` directly:
+External data services (`articles-api.ts`, `bandcamp-api.ts`, `jelu-api.ts`) cache through `src/lib/server/response-cache.ts`, not `redisService` directly:
 
 ```typescript
 const cache = createResponseCache<Payload>({ prefix: REDIS_PREFIXES.X, ttlSeconds: 43200 });
@@ -219,6 +221,6 @@ await cache.write(key, value)  // JSON with the cache TTL as expiry
 cache.freshCacheControl        // `max-age=<ttlSeconds>`
 ```
 
-On a miss, both services call their source through `createSharedRequest` (`src/lib/server/shared-request.ts`): overlapping requests share one call, and a failure starts the 5-minute cooldown.
+On a miss, each service calls its source through `createSharedRequest` (`src/lib/server/shared-request.ts`): overlapping requests share one call, and a failure starts the 5-minute cooldown.
 
 A hit sends `max-age=<remaining TTL>`. If the TTL is 0 or negative (expired, no expiry, lookup failed), it sends `no-cache`, never a zero or negative `max-age`.
