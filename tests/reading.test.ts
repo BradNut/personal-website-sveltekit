@@ -230,6 +230,10 @@ test.describe('Reading page', () => {
     await expect(link).toHaveAttribute('href', '/reading');
   });
 
+  test('is a page browsers may keep', async ({ request }) => {
+    expect((await request.get('/reading')).headers()['cache-control']).toMatch(/^max-age=\d+$/);
+  });
+
   test('never sends the Jelu address or token to the browser', async ({ request }) => {
     const response = await request.get('/reading');
     const sent = `${JSON.stringify(response.headers())}${await response.text()}`;

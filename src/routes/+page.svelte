@@ -70,7 +70,8 @@
 	<div class="social-info">
 		<div class="activity">
 			<Bandcamp {albums} />
-			<CurrentlyReading books={data.currentlyReading}>
+			<!-- Browsers may still hold page data from before the site had books, for up to 12 hours after that release -->
+			<CurrentlyReading books={data.currentlyReading ?? []}>
 				<p class="more-reading"><a href={READING_PATH}>More on what I'm reading</a></p>
 			</CurrentlyReading>
 		</div>

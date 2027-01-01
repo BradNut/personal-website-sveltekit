@@ -15,3 +15,6 @@ export const BOOK_COVER_MAX_AGE = 'max-age=604800';
 
 /** Cache-control header for responses that must not be cached. */
 export const NO_CACHE = 'no-cache';
+
+/** Cache-control header for page data, which only fits the release that sent it. */
+export const PAGE_DATA_CACHE_CONTROL = 'private, no-store';
