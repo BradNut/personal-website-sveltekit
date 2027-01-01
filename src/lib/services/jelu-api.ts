@@ -277,10 +277,15 @@ export async function fetchReadingSummary({ maxWaitMs }: { maxWaitMs?: number } 
   const result = loadSummary();
   if (maxWaitMs === undefined) return result;
 
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(UNAVAILABLE), maxWaitMs);
-    result.then(resolve).finally(() => clearTimeout(timer));
+  let timer: NodeJS.Timeout | undefined;
+  const timeUp = new Promise<ReadingResult>((resolve) => {
+    timer = setTimeout(() => resolve(UNAVAILABLE), maxWaitMs);
   });
+  try {
+    return await Promise.race([result, timeUp]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** A book cover from Jelu, or `null` for an unsafe file name or anything but an image. */
