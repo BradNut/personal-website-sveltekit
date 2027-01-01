@@ -24,7 +24,7 @@ export const FAVORITES: readonly FavoriteEntry[] = [
 /** Same-origin route that serves Jelu's covers, so the Jelu address is never published. */
 export const BOOK_COVERS_PATH = '/api/books/covers';
 
-/** The size covers are laid out at (2:3); Jelu's files vary, so they are cropped to it. */
+/** The size covers are laid out at (2:3); Jelu's files vary, so each is fitted inside it, uncropped. */
 export const BOOK_COVER_SIZE = { width: 150, height: 225 } as const;
 
 /** A plain image file name: no path, no leading dot and no SVG, which could carry scripts. Anything else never reaches Jelu. */

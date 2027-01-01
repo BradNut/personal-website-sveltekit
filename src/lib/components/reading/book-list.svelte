@@ -47,18 +47,26 @@
 </ul>
 
 <style lang="postcss">
+	/* One row for any number of books, so the last ones never wrap onto a part-filled row. It scrolls when they don't fit. */
 	ul {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-		gap: 3rem 2rem;
-		margin: 1.5rem 0 0;
-		padding: 0;
+		grid-auto-columns: minmax(13.5rem, 17rem);
+		grid-auto-flow: column;
+		justify-content: start;
+		gap: 2rem;
+		/* The padding keeps focus outlines inside the scroll box; the margin puts the covers back in line with the heading */
+		margin: 1rem -0.5rem 0;
+		padding: 0.5rem;
+		overflow-x: auto;
 		list-style: none;
+		scroll-padding-inline: 0.5rem;
+		scroll-snap-type: x proximity;
 	}
 
 	li {
-		max-width: 20rem;
+		min-width: 0;
 		overflow-wrap: break-word;
+		scroll-snap-align: start;
 	}
 
 	a {
@@ -78,6 +86,8 @@
 
 		/* Raised by default, which would push the title's last line down */
 		& :global(.new-tab-indicator) {
+			/* Takes up no width, so it can't wrap onto a line of its own */
+			margin-right: -0.8em;
 			vertical-align: top;
 		}
 	}

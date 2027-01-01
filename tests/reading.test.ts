@@ -155,6 +155,29 @@ test.describe('Reading page', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
 
+  for (const width of [390, 1280]) {
+    test(`keeps the books of a list on one row at ${width}px, scrolling only when they do not fit`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/reading');
+      const books = page.getByRole('region', { name: 'Currently reading' }).getByRole('listitem');
+      await expect(books).toHaveCount(IN_PROGRESS.length);
+
+      const tops = await books.evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().top)));
+      expect(new Set(tops).size).toBe(1);
+      const scrolls = await books.first().evaluate((el) => (el.parentElement?.scrollWidth ?? 0) > (el.parentElement?.clientWidth ?? 0));
+      expect(scrolls).toBe(width === 390);
+      await books.last().scrollIntoViewIfNeeded();
+      await expect(books.last()).toBeInViewport({ ratio: 0.5 });
+    });
+  }
+
+  test('shows whole covers instead of cropping them, since audiobook covers are square', async ({ page }) => {
+    await page.goto('/reading');
+    const fits = await page.locator('img.cover').evaluateAll((all) => all.map((el) => getComputedStyle(el).objectFit));
+    expect(fits.length).toBeGreaterThan(0);
+    expect(new Set(fits)).toEqual(new Set(['contain']));
+  });
+
   test('is linked in the footer, highlighted there, and not in the header', async ({ page }) => {
     await page.goto('/reading');
     await expect(page.locator(FOOTER_NAV).getByRole('link', { name: 'Reading', exact: true })).toHaveClass(ACTIVE_CLASS);

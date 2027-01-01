@@ -27,6 +27,8 @@
 <style lang="postcss">
 	.reading {
 		display: grid;
+		/* Lets a wide row of books scroll inside the page instead of widening it */
+		grid-template-columns: minmax(0, 1fr);
 		/* As on the home page: half the section gap on each side of the line between two sections */
 		gap: calc(var(--sectionGap) / 2);
 		width: 110rem;

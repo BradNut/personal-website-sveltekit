@@ -33,7 +33,9 @@
 		height: auto;
 		aspect-ratio: 2 / 3;
 		border-radius: var(--borderRadius);
-		object-fit: cover;
+		/* Shows the whole cover: audiobook covers are square, and cropping them cuts off the title */
+		background: var(--cardBg);
+		object-fit: contain;
 	}
 
 	.placeholder {
