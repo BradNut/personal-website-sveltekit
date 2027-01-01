@@ -12,7 +12,14 @@ import Page from './+page.svelte';
 
 const setHeaders = vi.fn();
 
-const NOTHING: ReadingSummary = { currentlyReading: [], recentlyFinished: [], favorites: [], booksPerYear: [] };
+const NOTHING: ReadingSummary = {
+  currentlyReading: [],
+  recentlyFinished: [],
+  favorites: [],
+  mostReadSeries: [],
+  mostReadAuthors: [],
+  booksPerYear: [],
+};
 const book: Book = { id: '1', title: 'Wool', authors: ['Hugh Howey'], series: [], cover: null, url: null };
 const favorite: Favorite = { name: 'Silo', authors: ['Hugh Howey'], bookCount: 1, cover: null };
 
@@ -42,6 +49,8 @@ describe('/reading', () => {
       currentlyReading: [{ ...book, percentRead: null }],
       recentlyFinished: [book],
       favorites: [favorite],
+      mostReadSeries: [{ name: 'Silo', bookCount: 1 }],
+      mostReadAuthors: [{ name: 'Hugh Howey', bookCount: 1 }],
       booksPerYear: [{ year: 2026, count: 1 }],
     };
 
@@ -49,6 +58,7 @@ describe('/reading', () => {
       'Currently reading',
       'Recently finished',
       'Favorites',
+      'Most read',
       'Books per year',
     ]);
   });
@@ -57,6 +67,8 @@ describe('/reading', () => {
     ['Currently reading', { currentlyReading: [{ ...book, percentRead: null }] }],
     ['Recently finished', { recentlyFinished: [book] }],
     ['Favorites', { favorites: [favorite] }],
+    ['Most read', { mostReadSeries: [{ name: 'Silo', bookCount: 1 }] }],
+    ['Most read', { mostReadAuthors: [{ name: 'Hugh Howey', bookCount: 1 }] }],
     ['Books per year', { booksPerYear: [{ year: 2026, count: 1 }] }],
   ])('shows only %s when the other sections are empty', async (heading, sections) => {
     const body = await openPage({ summary: { ...NOTHING, ...sections }, cacheControl: 'max-age=43200' });
@@ -73,6 +85,17 @@ describe('/reading', () => {
     expect(body).toMatch(/class="cover placeholder[^>]*><span[^>]*>Silo</);
     expect(body).toMatch(/1 book finished/);
     expect(body).not.toContain('Hugh Howey');
+  });
+
+  it.each<[string, Partial<ReadingSummary>]>([
+    ['Series', { mostReadSeries: [{ name: 'Silo', bookCount: 1 }] }],
+    ['Authors', { mostReadAuthors: [{ name: 'Hugh Howey', bookCount: 1 }] }],
+  ])('shows only the %s ranking when the other is empty, and one book as one', async (subheading, ranking) => {
+    const body = await openPage({ summary: { ...NOTHING, ...ranking }, cacheControl: 'max-age=43200' });
+
+    expect([...body.matchAll(/<h3[^>]*>([^<]*)/g)].map(([, text]) => text)).toEqual([subheading]);
+    expect(body.match(/<ol/g)).toHaveLength(1);
+    expect(body).toMatch(/1 book</);
   });
 
   it('says there are no books yet, not that Jelu is unavailable, when every section is empty', async () => {

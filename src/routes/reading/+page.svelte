@@ -2,6 +2,7 @@
 	import BooksPerYear from "#lib/components/reading/books-per-year.svelte";
 	import CurrentlyReading from "#lib/components/reading/currently-reading.svelte";
 	import Favorites from "#lib/components/reading/favorites.svelte";
+	import MostRead from "#lib/components/reading/most-read.svelte";
 	import RecentlyFinished from "#lib/components/reading/recently-finished.svelte";
 	import type { PageProps } from "./$types";
 
@@ -20,6 +21,7 @@
 		<CurrentlyReading books={data.reading.currentlyReading} />
 		<RecentlyFinished books={data.reading.recentlyFinished} />
 		<Favorites favorites={data.reading.favorites} />
+		<MostRead series={data.reading.mostReadSeries} authors={data.reading.mostReadAuthors} />
 		<BooksPerYear years={data.reading.booksPerYear} />
 	{/if}
 </div>

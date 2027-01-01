@@ -22,6 +22,7 @@ vi.mock('ioredis', () => ({ Redis: fake.Redis }));
 vi.mock('$app/env', () => ({ building: false }));
 
 const fetchMock = vi.fn();
+const EMPTY_SUMMARY = { currentlyReading: [], recentlyFinished: [], favorites: [], mostReadSeries: [], mostReadAuthors: [], booksPerYear: [] };
 const UNAVAILABLE = { summary: null, cacheControl: 'no-cache' };
 
 // The service keeps module-level state (shared request, cool-down), so load a fresh copy per test.
@@ -114,6 +115,8 @@ describe('fetchReadingSummary', () => {
       ],
       recentlyFinished: [],
       favorites: [],
+      mostReadSeries: [],
+      mostReadAuthors: [],
       booksPerYear: [],
     });
     expect(cacheControl).toBe('max-age=43200');
@@ -210,18 +213,17 @@ describe('fetchReadingSummary', () => {
     const result = await service.fetchReadingSummary();
 
     expect(result).toEqual({
-      summary: { currentlyReading: [], recentlyFinished: [], favorites: [], booksPerYear: [] },
+      summary: EMPTY_SUMMARY,
       cacheControl: 'max-age=43200',
     });
     expect(fake.commands.set).toHaveBeenCalledExactlyOnceWith(expect.any(String), JSON.stringify(result.summary), 'EX', 43200);
   });
 
   it('serves a cached summary without asking Jelu', async () => {
-    const cached = { currentlyReading: [], recentlyFinished: [], favorites: [], booksPerYear: [] };
-    fake.commands.get.mockResolvedValue(JSON.stringify(cached));
+    fake.commands.get.mockResolvedValue(JSON.stringify(EMPTY_SUMMARY));
     fake.commands.ttl.mockResolvedValue(600);
 
-    expect(await service.fetchReadingSummary()).toEqual({ summary: cached, cacheControl: 'max-age=600' });
+    expect(await service.fetchReadingSummary()).toEqual({ summary: EMPTY_SUMMARY, cacheControl: 'max-age=600' });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -443,6 +445,129 @@ describe('fetchReadingSummary of favorites', () => {
     expect((await favoritesOf({ events }))?.map(({ name }) => name)).toEqual(['Silo']);
     expect(warnings()).toEqual([expect.stringMatching(/Cosmere.*The Lord of the Rings.*The Dark Tower.*Red Rising.*Robot/)]);
     expect(warnings()[0]).not.toContain('Silo');
+  });
+});
+
+describe('fetchReadingSummary of the most read', () => {
+  type ReadBook = { series?: string[]; authors?: string[]; rating?: number | null; tags?: string[]; endDate?: string | null };
+
+  /** A Jelu where these books, by title, are finished: without a date unless given one, and unrated unless rated. */
+  const finishedBooks = (books: Record<string, ReadBook>) => ({
+    userBooks: [Object.entries(books).map(([id, { rating }]) => userBook({ id, lastReadingEvent: null, userAvgRating: rating }))],
+    events: [
+      Object.entries(books).map(([title, { series = [], authors = [], tags = [], endDate = null }]) => {
+        const event = finish(title, endDate);
+        const names = { series: series.map((name) => ({ name })), authors: authors.map((name) => ({ name })), tags: tags.map((name) => ({ name })) };
+        return { ...event, userBook: { ...event.userBook, book: { ...event.userBook.book, ...names } } };
+      }),
+    ],
+  });
+
+  const mostRead = async (lists: JeluLists) => {
+    jeluHas(lists);
+    const { summary } = await service.fetchReadingSummary();
+    return { series: summary?.mostReadSeries, authors: summary?.mostReadAuthors };
+  };
+  const names = (ranking?: { name: string }[]) => ranking?.map(({ name }) => name);
+
+  it('ranks Series and authors by their finished books, with or without a date', async () => {
+    const lists = finishedBooks({
+      Wool: { series: ['Silo'], authors: ['Hugh Howey'], rating: 10 },
+      'Red Rising': { series: ['Red Rising'], authors: ['Pierce Brown'], endDate: '2024-01-20T12:00:00Z' },
+      'Golden Son': { series: ['Red Rising'], authors: ['Pierce Brown'] },
+    });
+
+    expect(await mostRead(lists)).toEqual({
+      series: [
+        { name: 'Red Rising', bookCount: 2 },
+        { name: 'Silo', bookCount: 1 },
+      ],
+      authors: [
+        { name: 'Pierce Brown', bookCount: 2 },
+        { name: 'Hugh Howey', bookCount: 1 },
+      ],
+    });
+  });
+
+  it('stops at five Series and three authors', async () => {
+    const lists = finishedBooks(Object.fromEntries(['F', 'E', 'D', 'C', 'B', 'A'].map((name) => [name, { series: [name], authors: [name] }])));
+
+    const { series, authors } = await mostRead(lists);
+
+    expect(names(series)).toEqual(['A', 'B', 'C', 'D', 'E']);
+    expect(names(authors)).toEqual(['A', 'B', 'C']);
+  });
+
+  it('breaks ties by the average rating of the rated books, then by name, with unrated entries last', async () => {
+    const lists = finishedBooks({
+      'Unrated 1': { series: ['A unrated'] },
+      'Unrated 2': { series: ['A unrated'], rating: null },
+      'Low 1': { series: ['B low'], rating: 0 },
+      'Low 2': { series: ['B low'], rating: 0 },
+      'Same 1': { series: ['D same'], rating: 7 },
+      'Same 2': { series: ['D same'], rating: 9 },
+      'Tied 1': { series: ['C tied'], rating: 8 },
+      'Tied 2': { series: ['C tied'], rating: 8 },
+      // Its average is 9, not 4.5: an unrated book doesn't count against it
+      'Half rated 1': { series: ['E half rated'], rating: 9 },
+      'Half rated 2': { series: ['E half rated'] },
+    });
+
+    expect(names((await mostRead(lists)).series)).toEqual(['E half rated', 'C tied', 'D same', 'B low', 'A unrated']);
+  });
+
+  it('puts more books before a better rating', async () => {
+    const lists = finishedBooks({
+      One: { authors: ['Prolific'], rating: 2 },
+      Two: { authors: ['Prolific'], rating: 2 },
+      Three: { authors: ['Brilliant'], rating: 10 },
+    });
+
+    expect(names((await mostRead(lists)).authors)).toEqual(['Prolific', 'Brilliant']);
+  });
+
+  it('counts a book once for each of its Series and authors, however often it was finished', async () => {
+    const { userBooks, events } = finishedBooks({
+      'The Talisman': { series: ['Jack Sawyer', 'Castle Rock'], authors: ['Stephen King', 'Peter Straub'] },
+      'The Gunslinger': { authors: ['Stephen King', 'Stephen King'] },
+    });
+
+    expect(await mostRead({ userBooks, events: [...events, ...events] })).toEqual({
+      series: [
+        { name: 'Castle Rock', bookCount: 1 },
+        { name: 'Jack Sawyer', bookCount: 1 },
+      ],
+      authors: [
+        { name: 'Stephen King', bookCount: 2 },
+        { name: 'Peter Straub', bookCount: 1 },
+      ],
+    });
+  });
+
+  it('leaves out Universes, and books that are dropped, in progress or unread', async () => {
+    const { userBooks, events } = finishedBooks({
+      Elantris: { authors: ['Brandon Sanderson'], tags: ['Cosmere'] },
+      Dropped: { series: ['Dropped'], authors: ['Dropped'] },
+    });
+    const others = [
+      userBook({ id: 'Dropped', lastReadingEvent: 'DROPPED' }),
+      userBook({ id: 'In progress' }),
+      userBook({ id: 'Unread', lastReadingEvent: null }),
+    ];
+
+    expect(await mostRead({ userBooks: [...userBooks, others], events })).toEqual({
+      series: [],
+      authors: [{ name: 'Brandon Sanderson', bookCount: 1 }],
+    });
+  });
+
+  it('never caches or returns a rating', async () => {
+    jeluHas(finishedBooks({ Wool: { series: ['Silo'], authors: ['Hugh Howey'], rating: 7.125 } }));
+
+    const result = await service.fetchReadingSummary();
+
+    expect(result.summary?.mostReadSeries).toHaveLength(1);
+    expect(JSON.stringify([result, fake.commands.set.mock.calls])).not.toMatch(/7\.125|rating/i);
   });
 });
 

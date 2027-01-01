@@ -1,15 +1,22 @@
 import { ENV } from 'varlock/env';
 import { BOOK_COVER_MAX_AGE, NO_CACHE, READING_CACHE_TTL_SECONDS } from '#lib/constants/cache-control.ts';
-import { BOOK_COVERS_PATH, COVER_CONTENT_TYPE_PATTERN, COVER_FILE_PATTERN, FAVORITES, RECENTLY_FINISHED_COUNT } from '#lib/constants/reading.ts';
+import {
+  BOOK_COVERS_PATH,
+  COVER_CONTENT_TYPE_PATTERN,
+  COVER_FILE_PATTERN,
+  FAVORITES,
+  MOST_READ_COUNT,
+  RECENTLY_FINISHED_COUNT,
+} from '#lib/constants/reading.ts';
 import { REDIS_PREFIXES } from '#lib/server/redis.ts';
 import { createResponseCache } from '#lib/server/response-cache.ts';
 import { createSharedRequest } from '#lib/server/shared-request.ts';
 import type { JeluBook, JeluPage, JeluReadingEvent, JeluUserBook } from '#lib/types/jelu.ts';
-import type { Book, CurrentlyReadingBook, Favorite, FavoriteEntry, ReadingSummary, YearCount } from '#lib/types/reading.ts';
+import type { Book, CurrentlyReadingBook, Favorite, FavoriteEntry, ReadCount, ReadingSummary, YearCount } from '#lib/types/reading.ts';
 import { retryWithBackoff } from '#lib/util/retry.ts';
 
 /** Change this whenever `ReadingSummary` changes shape, so a new release never reads a summary cached by the old one. */
-const CACHE_KEY = 'summary-3';
+const CACHE_KEY = 'summary-4';
 const summaryCache = createResponseCache<ReadingSummary>({ prefix: REDIS_PREFIXES.READING, ttlSeconds: READING_CACHE_TTL_SECONDS });
 
 export type ReadingResult = {
@@ -163,6 +170,32 @@ function favorites(finished: FinishedBook[]): Favorite[] {
   return matched;
 }
 
+/** The mean of `ratings`, or below every possible rating when there are none. */
+function averageRating(ratings: number[]): number {
+  return ratings.length > 0 ? ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length : -1;
+}
+
+/** The `limit` names with the most `books`. Ties go to the better average rating, unrated names last, then by name. */
+function mostRead(books: FinishedBook[], ratings: Map<string, number>, namesOf: (book: JeluBook) => string[], limit: number): ReadCount[] {
+  const entries = new Map<string, { bookCount: number; ratings: number[] }>();
+  for (const { id, book } of books) {
+    const rating = ratings.get(id);
+    // A set, so a name Jelu lists twice on one book counts once
+    for (const name of new Set(namesOf(book))) {
+      const entry = entries.get(name) ?? { bookCount: 0, ratings: [] };
+      entry.bookCount += 1;
+      if (rating !== undefined) entry.ratings.push(rating);
+      entries.set(name, entry);
+    }
+  }
+
+  return [...entries]
+    .map(([name, { bookCount, ratings }]) => ({ name, bookCount, rating: averageRating(ratings) }))
+    .sort((a, b) => b.bookCount - a.bookCount || b.rating - a.rating || a.name.localeCompare(b.name))
+    .slice(0, limit)
+    .map(({ name, bookCount }) => ({ name, bookCount }));
+}
+
 function booksPerYear(finishes: DatedFinish[]): YearCount[] {
   const counts = new Map<number, number>();
   for (const { endDate } of finishes) {
@@ -185,11 +218,16 @@ async function refreshSummary(): Promise<ReadingSummary> {
   const dropped = new Set(userBooks.filter(({ lastReadingEvent }) => lastReadingEvent === 'DROPPED').map(({ id }) => id));
   const finishes = finishEvents.filter(({ userBook }) => !dropped.has(userBook.id));
   const dated = datedFinishes(finishes);
+  const finished = finishedBooks(finishes);
+  // Reading events carry no ratings
+  const ratings = new Map(userBooks.flatMap(({ id, userAvgRating }) => (typeof userAvgRating === 'number' ? [[id, userAvgRating] as const] : [])));
 
   const summary: ReadingSummary = {
     currentlyReading: currentlyReading(userBooks),
     recentlyFinished: recentlyFinished(dated),
-    favorites: favorites(finishedBooks(finishes)),
+    favorites: favorites(finished),
+    mostReadSeries: mostRead(finished, ratings, ({ series }) => (series ?? []).map(({ name }) => name), MOST_READ_COUNT.series),
+    mostReadAuthors: mostRead(finished, ratings, ({ authors }) => (authors ?? []).map(({ name }) => name), MOST_READ_COUNT.authors),
     booksPerYear: booksPerYear(dated),
   };
   await summaryCache.write(CACHE_KEY, summary);

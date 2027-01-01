@@ -39,6 +39,9 @@ export type Favorite = {
   cover: string | null;
 };
 
+/** A Series or author of the most read, and how many finished books it has, each counted once. */
+export type ReadCount = { name: string; bookCount: number };
+
 /** How many books were finished in a year; there is none for a year without any. */
 export type YearCount = { year: number; count: number };
 
@@ -50,6 +53,10 @@ export type ReadingSummary = {
   recentlyFinished: Book[];
   /** In the order of the favorites list, without those that match no finished book. */
   favorites: Favorite[];
+  /** The Series with the most finished books, most first. */
+  mostReadSeries: ReadCount[];
+  /** The authors with the most finished books, most first. */
+  mostReadAuthors: ReadCount[];
   /** Newest year first. */
   booksPerYear: YearCount[];
 };
