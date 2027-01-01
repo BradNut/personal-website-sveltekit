@@ -6,7 +6,7 @@ Personal website. SvelteKit 3, Svelte 5, TypeScript strict, Bits UI. PostCSS + s
 
 | Route | Description |
 |---|---|
-| `/` | Home — latest writing, currently listening albums + favorite articles preview |
+| `/` | Home — latest writing, currently listening albums, up to three books in progress + favorite articles preview |
 | `/about` | Bio, tech stack, courses |
 | `/articles` | Paginated articles list from Wallabag |
 | `/articles/[page]` | Paginated articles page |
@@ -33,7 +33,7 @@ Personal website. SvelteKit 3, Svelte 5, TypeScript strict, Bits UI. PostCSS + s
 
 - **Wallabag** (self-hosted) — reads tagged articles for the Favorite Articles section
 - **Bandcamp** — scrapes user collection for Currently Listening section
-- **Jelu** (self-hosted, optional) — reads books for the Reading page ([runbook](runbooks/jelu.md))
+- **Jelu** (self-hosted, optional) — reads books for the Reading page and the home page's Currently Reading ([runbook](runbooks/jelu.md))
 - **Redis** — caching layer for Wallabag, Bandcamp and Jelu responses (always on in prod)
 - **Sentry** — error tracking (browser + node)
 - **Umami** — privacy-friendly analytics

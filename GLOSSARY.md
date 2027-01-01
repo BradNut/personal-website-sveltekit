@@ -40,7 +40,7 @@ _Avoid_: Allowed Tag, Tag Slug, category, subject
 
 **Currently Reading**:
 The books Bradley has started and neither finished nor dropped, as recorded in Jelu. It names one section, not the page; the page is Reading.
-_Avoid_: In progress, bookshelf, reading list
+_Avoid_: Bookshelf, reading list
 
 **Series**:
 An ordered set of books, as recorded in Jelu. A book can be in several, and its number in one can be missing or a fraction, such as 2.5 for a novella.
