@@ -1,7 +1,6 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ReadingResult } from '#lib/services/jelu-api.ts';
-import type { Book, Favorite, ReadingSummary } from '#lib/types/reading.ts';
+import type { Book, Favorite, ReadingResult, ReadingSummary } from '#lib/types/reading.ts';
 
 vi.mock('./$types', () => ({}));
 const fetchReadingSummary = vi.hoisted(() => vi.fn<() => Promise<ReadingResult>>());

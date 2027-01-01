@@ -1,9 +1,12 @@
 /** The fields used from Jelu's REST API. */
 
 /** One page of a Spring `Page`. */
-export type JeluPage<T> = { content: T[]; totalPages: number };
+export interface JeluPage<T> {
+  content: T[];
+  totalPages: number;
+}
 
-export type JeluBook = {
+export interface JeluBook {
   title: string;
   isbn10?: string | null;
   isbn13?: string | null;
@@ -12,12 +15,12 @@ export type JeluBook = {
   authors?: { name: string }[] | null;
   series?: { name: string; numberInSeries?: number | null }[] | null;
   tags?: { name: string }[] | null;
-};
+}
 
 export type JeluReadingEventType = 'FINISHED' | 'DROPPED' | 'CURRENTLY_READING';
 
 /** An item of `GET /api/v1/userbooks`: the owner's copy of a book. */
-export type JeluUserBook = {
+export interface JeluUserBook {
   id: string;
   modificationDate: string;
   lastReadingEvent?: JeluReadingEventType | null;
@@ -26,11 +29,11 @@ export type JeluUserBook = {
   /** The owner's average rating from 0 to 10, or `null` when unrated. Private: only used to break ties. */
   userAvgRating?: number | null;
   book: JeluBook;
-};
+}
 
 /** An item of `GET /api/v1/reading-events/me`. Its user book has no `lastReadingEvent` or rating; the one from the list does. */
-export type JeluReadingEvent = {
+export interface JeluReadingEvent {
   /** ISO 8601 with an offset, so it starts with the calendar date Jelu shows. `null` when no date was entered. */
   endDate?: string | null;
   userBook: Pick<JeluUserBook, 'id' | 'book'>;
-};
+}

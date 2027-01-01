@@ -12,18 +12,12 @@ import { REDIS_PREFIXES } from '#lib/server/redis.ts';
 import { createResponseCache } from '#lib/server/response-cache.ts';
 import { createSharedRequest } from '#lib/server/shared-request.ts';
 import type { JeluBook, JeluPage, JeluReadingEvent, JeluUserBook } from '#lib/types/jelu.ts';
-import type { Book, CurrentlyReadingBook, Favorite, FavoriteEntry, ReadCount, ReadingSummary, YearCount } from '#lib/types/reading.ts';
+import type { Book, CurrentlyReadingBook, Favorite, FavoriteEntry, ReadCount, ReadingResult, ReadingSummary, YearCount } from '#lib/types/reading.ts';
 import { retryWithBackoff } from '#lib/util/retry.ts';
 
 /** Change this whenever `ReadingSummary` changes shape, so a new release never reads a summary cached by the old one. */
 const CACHE_KEY = 'summary-4';
 const summaryCache = createResponseCache<ReadingSummary>({ prefix: REDIS_PREFIXES.READING, ttlSeconds: READING_CACHE_TTL_SECONDS });
-
-export type ReadingResult = {
-  /** `null` when reading data is unavailable: Jelu failed with nothing cached, or it isn't configured. */
-  summary: ReadingSummary | null;
-  cacheControl: string;
-};
 
 /** How long building the summary may wait on Jelu in total, all pages, attempts and backoff together (ms). */
 const SUMMARY_TIMEOUT_MS = 10_000;

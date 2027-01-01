@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ReadingResult } from '#lib/services/jelu-api.ts';
-import type { CurrentlyReadingBook, ReadingSummary } from '#lib/types/reading.ts';
+import type { CurrentlyReadingBook, ReadingResult, ReadingSummary } from '#lib/types/reading.ts';
 
 vi.mock('./$types', () => ({}));
 vi.mock('$app/env', () => ({ dev: false }));
