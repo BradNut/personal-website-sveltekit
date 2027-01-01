@@ -19,6 +19,28 @@ test.describe('Home page', () => {
     await expect(page.locator('h1')).toHaveText("Hello! I'm Bradley Shellnut.");
   });
 
+  test('still opens with page data a browser kept from before the site had reading data', async ({ page }) => {
+    await page.route('**/__data.json*', async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replaceAll('"currentlyReading":', '"unknownToThisRelease":');
+      await route.fulfill({ response, body });
+    });
+    await page.goto('/about');
+    await page.getByRole('navigation', { name: 'header navigation' }).getByRole('link', { name: 'Home' }).click();
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText("Hello! I'm Bradley Shellnut.");
+    await expect(page.getByRole('heading', { name: 'Favorite Articles' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Currently reading' })).toHaveCount(0);
+  });
+
+  for (const path of ['', '/reading', '/articles/1']) {
+    test(`browsers keep no data of ${path || '/'}, which a later release may not understand`, async ({ request }) => {
+      const data = await request.get(`${path}/__data.json`);
+      expect(data.status()).toBe(200);
+      expect(data.headers()['cache-control']).toBe('private, no-store');
+    });
+  }
+
   registerLayoutNavTests({ path: '/', activeLink: 'Home', hoverLink: 'Portfolio' });
 
   test('header navigation uses bits-ui navigation-menu structure', async ({ page }) => {

@@ -224,3 +224,5 @@ cache.freshCacheControl        // `max-age=<ttlSeconds>`
 On a miss, each service calls its source through `createSharedRequest` (`src/lib/server/shared-request.ts`): overlapping requests share one call, and a failure starts the 5-minute cooldown.
 
 A hit sends `max-age=<remaining TTL>`. If the TTL is 0 or negative (expired, no expiry, lookup failed), it sends `no-cache`, never a zero or negative `max-age`.
+
+That header is for pages only. Page data (`__data.json`) is always sent with `private, no-store` (`src/lib/server/page-data-cache.ts`), because data kept by a browser can outlive the release whose code understands it.

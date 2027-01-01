@@ -4,6 +4,7 @@ import { ENV } from 'varlock/env';
 import { SENTRY_DATA_COLLECTION } from '#lib/constants/sentry-data-collection.ts';
 import { handleColorSchemeScript } from '#lib/server/color-scheme-script-handle.ts';
 import { handleHalloweenAccent } from '#lib/server/halloween-accent-handle.ts';
+import { handlePageDataCache } from '#lib/server/page-data-cache.ts';
 import { handleProbeRequest } from '#lib/server/probe-request.ts';
 import { handleSecurityHeaders } from '#lib/server/security-headers.ts';
 import { reportError } from '#lib/shared/error-reporter.ts';
@@ -20,6 +21,7 @@ Sentry.init({
 export const handle: Handle = sequence(
   handleSecurityHeaders,
   handleProbeRequest,
+  handlePageDataCache,
   handleColorSchemeScript,
   handleHalloweenAccent,
   Sentry.sentryHandle(),
