@@ -4,8 +4,8 @@ The [Reading page](../../src/routes/reading/+page.server.ts) shows books from a 
 
 | Section | Rule |
 |---|---|
-| Currently Reading | The latest reading event is "currently reading". Most recently updated first |
-| Recently Finished | The three latest finishes by finish date |
+| Currently Reading | The latest reading event is "currently reading", and no finish without a date is recorded. Most recently updated first |
+| Recently Finished | The three latest finishes by finish date. On the same date, the one recorded or edited last comes first, then by title |
 | Favorites | The Series and Universes listed in the repo, in that order, with their number of finished books. See [Favorites](#favorites) |
 | Most Read | The five Series and three authors with the most finished books, each book once. Ties go to the higher average of your own ratings, then by name; entries without a rated book come after rated ones. A book counts for each of its Series and authors. Universes are not ranked |
 | Books per Year | Finishes counted by the year of the finish date, as Jelu's API gives it. Years without any are left out |
@@ -24,7 +24,7 @@ Covers go through `/api/books/covers/<file>`, so browsers never see the Jelu add
 ```
 
 - `series` is the name of a Series in Jelu, `universe` a tag and `coverBook` a book title. All must match Jelu exactly, including capitals: "Robot" doesn't match "Monk and Robot". The Card shows the Series name or the tag.
-- When you change the list, also change `CACHE_KEY` in `src/lib/services/jelu-api.ts`, or the old list can stay for up to 12 hours.
+- A changed list takes effect on release: the cache key includes a hash of it, so the summary is rebuilt. Browsers may still keep the page they have for up to 12 hours.
 - **A Universe's books** are those with its tag. In Jelu, edit each book and add the tag, for example `Cosmere`, also when you add a new one later. That needs no change in the repo.
 - **Count:** finished books, with or without a date, each once.
 - **Cover:** a Series uses its lowest-numbered finished book, or the first by title when none has a number. A Universe uses its `coverBook`, which must be finished and have the tag. If that book has no cover, the Card shows the favorite's name instead.
@@ -63,15 +63,15 @@ Look for `Jelu unavailable` and `Error fetching the reading summary` in the logs
 | `Jelu request failed: 401` | The token is wrong, expired or revoked. Create a new one, then update Proton Pass and Coolify |
 | `Jelu request failed: 403` | The token lacks `reading:read` |
 | `Jelu answered without a page of results`, or a JSON error | `JELU_URL` has a path, or a login proxy in front of Jelu answers for it |
-| A timeout | Jelu is slow or down. The site waits 10 seconds in total |
-| A book is missing from Currently Reading | Its latest reading event in Jelu must be "currently reading" |
+| A timeout | Jelu is slow or down. The site waits 10 seconds in total; the home page renders without books after 2 |
+| A book is missing from Currently Reading | Its latest reading event in Jelu must be "currently reading", and it must have no finished event without a date: Jelu keeps reporting such a book as in progress, so the site counts it as finished. To show a reread, give the earlier finish a date |
 | A finished book is missing from Recently Finished or Books per Year | Its finished event needs an end date, and its latest event must not be "dropped" |
 | `Favorites left out, no finished book in Jelu matches: …` | The name is misspelled in `FAVORITES`, or renamed in Jelu, or none of its books is finished |
 | `Favorites whose cover book is not among their finished books: …` | Check the `coverBook` title, and that the book is finished and has the tag |
 | A Universe counts too few books | A finished book lacks the tag |
 | A Series or author ranks too low in Most Read, or twice | Its books must be finished, and name it the same way in Jelu |
 | A dropped book still shows | Give the dropped event a date: Jelu doesn't treat an undated one as the latest event |
-| No "Currently reading" on the home page | Nothing is in progress, or reading data is unavailable: check `/reading` |
+| No "Currently reading" on the home page | Nothing is in progress, or reading data is unavailable or took over 2 seconds to load: check `/reading`, which also fills the cache |
 | No progress bar | Jelu has 0% or nothing recorded |
 | A cover shows as broken | Jelu's `/files/<name>` must answer with an AVIF, GIF, JPEG, PNG or WebP image |
 | An old cover | A replaced cover keeps its file name, and browsers keep it for a week |

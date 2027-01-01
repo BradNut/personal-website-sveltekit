@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { timed } from '#lib/server/testing/fake-ioredis.ts';
 import type { JeluReadingEvent, JeluUserBook } from '#lib/types/jelu.ts';
+import type { FavoriteEntry } from '#lib/types/reading.ts';
 
 const JELU_URL = 'https://jelu.example.test';
 const TOKEN = 'fake-jelu-token';
@@ -243,6 +244,30 @@ describe('fetchReadingSummary', () => {
 
     expect(await service.fetchReadingSummary()).toEqual({ summary: EMPTY_SUMMARY, cacheControl: 'max-age=600' });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('caches under another key once the favorites list changes, and under the same key until then', async () => {
+    const keyWith = async (edit: (favorites: readonly FavoriteEntry[]) => readonly FavoriteEntry[]) => {
+      vi.resetModules();
+      vi.doMock('#lib/constants/reading.ts', async (importOriginal) => {
+        const original = await importOriginal<typeof import('#lib/constants/reading.ts')>();
+        return { ...original, FAVORITES: edit(original.FAVORITES) };
+      });
+      jeluWith([]);
+      fake.commands.set.mockClear();
+      await (await import('./jelu-api')).fetchReadingSummary();
+      return fake.commands.set.mock.calls[0][0];
+    };
+
+    try {
+      const key = await keyWith((favorites) => favorites);
+
+      expect(await keyWith((favorites) => [...favorites])).toBe(key);
+      expect(await keyWith((favorites) => favorites.slice(1))).not.toBe(key);
+      expect(await keyWith((favorites) => favorites.toReversed())).not.toBe(key);
+    } finally {
+      vi.doUnmock('#lib/constants/reading.ts');
+    }
   });
 
   it('shares one request between concurrent callers', async () => {

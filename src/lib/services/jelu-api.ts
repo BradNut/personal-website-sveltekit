@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { ENV } from 'varlock/env';
 import { BOOK_COVER_MAX_AGE, NO_CACHE, READING_CACHE_TTL_SECONDS } from '#lib/constants/cache-control.ts';
 import {
@@ -16,7 +17,9 @@ import type { Book, CurrentlyReadingBook, Favorite, FavoriteEntry, ReadCount, Re
 import { retryWithBackoff } from '#lib/util/retry.ts';
 
 /** Change this whenever `ReadingSummary` changes shape, so a new release never reads a summary cached by the old one. */
-const CACHE_KEY = 'summary-4';
+const SUMMARY_VERSION = 4;
+/** Includes a hash of the favorites list, so an edited list shows as soon as it is released. */
+const CACHE_KEY = `summary-${SUMMARY_VERSION}-${createHash('sha256').update(JSON.stringify(FAVORITES)).digest('hex').slice(0, 12)}`;
 const summaryCache = createResponseCache<ReadingSummary>({ prefix: REDIS_PREFIXES.READING, ttlSeconds: READING_CACHE_TTL_SECONDS });
 
 /** How long building the summary may wait on Jelu in total, all pages, attempts and backoff together (ms). */
