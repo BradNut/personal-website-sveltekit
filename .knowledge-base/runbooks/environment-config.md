@@ -33,6 +33,8 @@ Reference: `.env.schema` (varlock; types and validation for every variable below
 | `PUBLIC_UMAMI_DO_NOT_TRACK` | Set `true` to disable tracking in dev. |
 | `WALLABAG_MAX_ARTICLES` | Max articles per Wallabag request. Default `30`. |
 | `WALLABAG_MAX_PAGES` | Max pages to fetch from Wallabag. Default `5`. |
+| `JELU_URL` | Self-hosted Jelu base URL for the Reading page. Unset: the page says reading data is unavailable. Local: `.env.local`. Prod: Coolify env var. Never commit the real hostname. See [Jelu](./jelu.md#settings). |
+| `JELU_API_TOKEN` | Jelu API token with only the `reading:read` scope. Local: Proton Pass `personal-website-jelu` field `password`, read only when `JELU_URL` is set. Prod: Coolify env var. See [Jelu](./jelu.md#token). |
 | `SEASON_DATE` | `YYYY-MM-DD` the server picks the Seasonal Effect and the Halloween Accent by instead of today. Inlined at build. Set only by e2e and Lighthouse runs (`tests/helpers/e2e-env.ts`) so they don't depend on the date; never set it in production. |
 | `WRITING_FIXTURES` | `true` builds the site with the test Posts and Notes in `tests/fixtures/writing` instead of the real ones. Set only by e2e and Lighthouse runs; never set it in production. |
 | `ENVIRONMENT` | `development`, `staging`, `production`, or `test`. Controls which `.env.[env]` file varlock loads. |
@@ -107,3 +109,4 @@ restructure the code so the dependency is injectable (e.g., pass `pageSize` as a
 
 - [Deployment](./deployment.md)
 - [Infrastructure](./infrastructure.md)
+- [Jelu](./jelu.md)

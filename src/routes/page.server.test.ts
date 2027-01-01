@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CurrentlyReadingBook, ReadingResult, ReadingSummary } from '#lib/types/reading.ts';
 
 vi.mock('./$types', () => ({}));
 vi.mock('$app/env', () => ({ dev: false }));
@@ -22,6 +23,29 @@ const fetchArticlesMock = vi.fn();
 vi.mock('#lib/services/articles-api.ts', () => ({
   fetchArticles: (...args: unknown[]) => fetchArticlesMock(...args),
 }));
+
+const fetchReadingSummary = vi.hoisted(() => vi.fn<(options?: { maxWaitMs?: number }) => Promise<ReadingResult>>());
+vi.mock('#lib/services/jelu-api.ts', () => ({ fetchReadingSummary }));
+
+const bookInProgress = (id: string): CurrentlyReadingBook => ({
+  id,
+  title: `Book ${id}`,
+  authors: [],
+  series: [],
+  cover: null,
+  url: null,
+  percentRead: null,
+});
+
+/** A summary with these books in progress, and other sections the home page has no use for. */
+const summaryWith = (currentlyReading: CurrentlyReadingBook[]): ReadingSummary => ({
+  currentlyReading,
+  recentlyFinished: [{ ...bookInProgress('finished'), title: 'Finished book' }],
+  favorites: [],
+  mostReadSeries: [],
+  mostReadAuthors: [],
+  booksPerYear: [{ year: 2026, count: 1 }],
+});
 
 import { load } from './+page.server.js';
 
@@ -54,6 +78,7 @@ function makeLoadArgs(originUrl = 'http://localhost') {
 beforeEach(() => {
   vi.clearAllMocks();
   fetchArticlesMock.mockResolvedValue(mockArticles);
+  fetchReadingSummary.mockResolvedValue({ summary: summaryWith([]), cacheControl: 'max-age=43200' });
 });
 
 describe('load (root page)', () => {
@@ -70,12 +95,53 @@ describe('load (root page)', () => {
     expect(result.latestWriting).toMatchObject([{ slug: 'a-post' }, { slug: 'first-note' }]);
   });
 
+  it('asks for everything at once, and waits at most 2 seconds for the books', async () => {
+    const { args, fetchMock } = makeLoadArgs();
+    fetchMock.mockReset().mockReturnValue(new Promise(() => {}));
+    load(args);
+
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/bandcamp/albums'));
+    expect(fetchArticlesMock).toHaveBeenCalledOnce();
+    expect(fetchReadingSummary).toHaveBeenCalledExactlyOnceWith({ maxWaitMs: 2000 });
+  });
+
   it('sends no-cache when the articles result is marked no-cache', async () => {
     fetchArticlesMock.mockResolvedValueOnce(emptyNoCacheArticles);
     const { args, capturedHeaders } = makeLoadArgs();
     await load(args);
 
     expect(capturedHeaders['cache-control']).toBe('no-cache');
+  });
+
+  it('sends only the first three books in progress', async () => {
+    const currentlyReading = ['1', '2', '3', '4'].map(bookInProgress);
+    fetchReadingSummary.mockResolvedValueOnce({ summary: summaryWith(currentlyReading), cacheControl: 'max-age=43200' });
+    const { args, capturedHeaders } = makeLoadArgs();
+    const result = (await load(args)) as Record<string, unknown>;
+
+    expect(result.currentlyReading).toMatchObject([{ id: '1' }, { id: '2' }, { id: '3' }]);
+    expect(JSON.stringify(result)).not.toMatch(/Book 4|Finished book|booksPerYear/);
+    expect(capturedHeaders['cache-control']).toBe('max-age=43200');
+  });
+
+  it('has no books, but everything else, after a Jelu failure, and is not cached', async () => {
+    fetchReadingSummary.mockResolvedValueOnce({ summary: null, cacheControl: 'no-cache' });
+    const { args, capturedHeaders } = makeLoadArgs();
+    const result = (await load(args)) as Record<string, unknown>;
+
+    expect(result.currentlyReading).toEqual([]);
+    expect(result.albums).toEqual(mockAlbums);
+    expect(result.articlesData).toEqual(mockArticles);
+    expect(capturedHeaders['cache-control']).toBe('no-cache');
+  });
+
+  it('has no books but stays cacheable when Jelu is not configured', async () => {
+    fetchReadingSummary.mockResolvedValueOnce({ summary: null, cacheControl: 'max-age=43200' });
+    const { args, capturedHeaders } = makeLoadArgs();
+    const result = (await load(args)) as Record<string, unknown>;
+
+    expect(result.currentlyReading).toEqual([]);
+    expect(capturedHeaders['cache-control']).toBe('max-age=43200');
   });
 
   it('uses PUBLIC_SITE_URL fallback for prerender origin', async () => {

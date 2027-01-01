@@ -1,13 +1,45 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+import { backgroundOf } from './helpers/computed-style.ts';
+import { emptyLists } from './helpers/empty-lists.ts';
 import { FAKE_BANDCAMP } from './helpers/fake-services/fixture.ts';
 import { registerLayoutNavTests } from './helpers/layout-nav-tests';
 import { WRITING_FIXTURES } from './helpers/writing-fixtures.ts';
+
+/** Opens the home page with one of its lists emptied. */
+async function openHomeWithout(page: Page, list: 'latestWriting' | 'currentlyReading') {
+  await emptyLists(page, [list]);
+  await page.goto('/about');
+  await page.getByRole('navigation', { name: 'header navigation' }).getByRole('link', { name: 'Home' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Currently listening to', exact: true })).toBeVisible();
+}
 
 test.describe('Home page', () => {
   test('has expected main heading', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('h1')).toHaveText("Hello! I'm Bradley Shellnut.");
   });
+
+  test('still opens with page data a browser kept from before the site had reading data', async ({ page }) => {
+    await page.route('**/__data.json*', async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replaceAll('"currentlyReading":', '"unknownToThisRelease":');
+      await route.fulfill({ response, body });
+    });
+    await page.goto('/about');
+    await page.getByRole('navigation', { name: 'header navigation' }).getByRole('link', { name: 'Home' }).click();
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText("Hello! I'm Bradley Shellnut.");
+    await expect(page.getByRole('heading', { name: 'Favorite Articles' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Currently reading' })).toHaveCount(0);
+  });
+
+  for (const path of ['', '/reading', '/articles/1']) {
+    test(`browsers keep no data of ${path || '/'}, which a later release may not understand`, async ({ request }) => {
+      const data = await request.get(`${path}/__data.json`);
+      expect(data.status()).toBe(200);
+      expect(data.headers()['cache-control']).toBe('private, no-store');
+    });
+  }
 
   registerLayoutNavTests({ path: '/', activeLink: 'Home', hoverLink: 'Portfolio' });
 
@@ -38,7 +70,7 @@ test.describe('Home page', () => {
 
   test('shows key sections', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 2, name: 'Currently listening to:' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Currently listening to', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Favorite Articles' })).toBeVisible();
   });
 
@@ -51,6 +83,29 @@ test.describe('Home page', () => {
 
     const [latestBox, socialBox] = await Promise.all([latest.boundingBox(), page.locator('.social-info').boundingBox()]);
     expect(latestBox && socialBox && latestBox.y + latestBox.height <= socialBox.y).toBe(true);
+  });
+
+  test('shows the three most recently updated books in progress, with a link to the rest', async ({ page }) => {
+    await page.goto('/');
+    const reading = page.getByRole('region', { name: 'Currently reading' });
+    await expect(reading.getByRole('heading', { level: 3 })).toContainText(['The Strength of the Few', 'Light Bringer', 'A Book Without a Cover']);
+    await expect(page.getByText('Edgedancer')).toHaveCount(0);
+
+    const covers = reading.locator('img');
+    await expect(covers).toHaveCount(2);
+    for (const cover of await covers.all()) {
+      await expect(cover).toHaveAttribute('loading', 'lazy');
+      await cover.scrollIntoViewIfNeeded();
+      await expect(cover).toHaveJSProperty('naturalWidth', 300);
+    }
+
+    await reading.getByRole('link', { name: "More on what I'm reading" }).click();
+    await expect(page).toHaveURL(/\/reading$/);
+  });
+
+  test('sends the browser no more books than it shows', async ({ request }) => {
+    // The fourth book in progress, the last one finished, and the yearly counts
+    expect(await (await request.get('/')).text()).not.toMatch(/Edgedancer|The Talisman|booksPerYear/);
   });
 
   test('renders the first six Bandcamp albums', async ({ page }) => {
@@ -149,7 +204,7 @@ test.describe('Home page', () => {
 
   test('hr divider has non-zero rendered height and a visible background color', async ({ page }) => {
     await page.goto('/');
-    const hr = page.locator('.home hr');
+    const hr = page.locator('.home hr').first();
     await expect(hr).toBeVisible();
 
     const styles = await hr.evaluate((el) => {
@@ -169,7 +224,7 @@ test.describe('Home page', () => {
   test('has a visible hr divider between bio block and social-info section', async ({ page }) => {
     await page.goto('/');
     const home = page.locator('.home');
-    const hr = home.locator('hr');
+    const hr = home.locator('hr').first();
     await expect(hr).toBeVisible();
 
     const socialInfo = home.locator('.social-info');
@@ -279,14 +334,113 @@ test.describe('Home page', () => {
     }
   });
 
-  test('stacked layout: social-info gap is reduced at 800px', async ({ page }) => {
-    await page.setViewportSize({ width: 800, height: 900 });
-    await page.goto('/');
-    const socialInfo = page.locator('.social-info');
-    await expect(socialInfo).toBeVisible();
+  test.describe('section spacing', () => {
+    // 4rem at the site's 10px rem, plus up to 2rem for the heading's margin, the 1px divider and the link's line height
+    const SECTION_GAP = { min: 40, max: 60 };
 
-    const gap = await socialInfo.evaluate((el) => getComputedStyle(el).gap);
-    expect(gap).toBe('15px');
+    const edges = async (locator: Locator) => {
+      const box = await locator.boundingBox();
+      if (!box) throw new Error(`Not rendered: ${locator}`);
+      return { top: box.y, bottom: box.y + box.height, left: box.x };
+    };
+
+    const partsOf = (page: Page) => {
+      const heading = (name: string) => page.getByRole('heading', { level: 2, name, exact: true });
+      const latest = page.getByRole('region', { name: 'Latest writing' });
+      return {
+        writing: heading('Latest writing'),
+        writingList: latest.getByRole('list'),
+        allWriting: latest.getByRole('link', { name: 'All writing' }),
+        reading: heading('Currently reading'),
+        moreReading: page.getByRole('link', { name: "More on what I'm reading" }),
+        listening: heading('Currently listening to'),
+        albums: page.locator('.albumsStyles'),
+        articles: heading('Favorite Articles'),
+        dividers: page.locator('.home hr'),
+      };
+    };
+
+    const expectSectionGap = (gap: number) => {
+      expect(gap).toBeGreaterThanOrEqual(SECTION_GAP.min);
+      expect(gap).toBeLessThanOrEqual(SECTION_GAP.max);
+    };
+
+    test('a line in the larger gap separates the writing from the sections below it', async ({ page }) => {
+      await page.goto('/');
+      const parts = partsOf(page);
+      await expect(parts.dividers).toHaveCount(2);
+
+      const [introLine, line, list, link, listening] = await Promise.all(
+        [parts.dividers.nth(0), parts.dividers.nth(1), parts.writingList, parts.allWriting, parts.listening].map(edges),
+      );
+      expect(line.top).toBeGreaterThan(link.bottom);
+      expect(line.bottom).toBeLessThan(listening.top);
+      expect(line.left).toBe(introLine.left);
+      expect(await backgroundOf(parts.dividers.nth(1))).toBe(await backgroundOf(parts.dividers.nth(0)));
+
+      const gapBelowLink = listening.top - link.bottom;
+      expectSectionGap(gapBelowLink);
+      expect(link.top - list.bottom).toBeLessThan(gapBelowLink / 2);
+    });
+
+    test('wide screens keep the albums and articles side by side, starting level', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto('/');
+      const parts = partsOf(page);
+      const [listening, articles] = await Promise.all([edges(parts.listening), edges(parts.articles)]);
+      expect(Math.abs(listening.top - articles.top)).toBeLessThanOrEqual(1);
+      expect(articles.left).toBeGreaterThan(listening.left);
+    });
+
+    for (const width of [390, 800]) {
+      test(`at ${width}px the order is writing, listening, reading, articles, with the larger gap between them`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/');
+        const parts = partsOf(page);
+        const [writing, allWriting, listening, albums, reading, moreReading, articles] = await Promise.all(
+          [parts.writing, parts.allWriting, parts.listening, parts.albums, parts.reading, parts.moreReading, parts.articles].map(edges),
+        );
+        expect(writing.top).toBeLessThan(listening.top);
+        expect(listening.top).toBeLessThan(reading.top);
+        expect(reading.top).toBeLessThan(articles.top);
+        expectSectionGap(listening.top - allWriting.bottom);
+        expectSectionGap(reading.top - albums.bottom);
+        expectSectionGap(articles.top - moreReading.bottom);
+      });
+
+      test(`at ${width}px no gap is left for the books when none are in progress`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await openHomeWithout(page, 'currentlyReading');
+        const parts = partsOf(page);
+        await expect(parts.reading).toHaveCount(0);
+        await expect(parts.moreReading).toHaveCount(0);
+        const [albums, articles] = await Promise.all([parts.albums, parts.articles].map(edges));
+        expectSectionGap(articles.top - albums.bottom);
+      });
+    }
+
+    test('wide screens put the books under the albums in the left column, with the larger gap and no line', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto('/');
+      const parts = partsOf(page);
+      const [listening, albums, reading, articles] = await Promise.all([parts.listening, parts.albums, parts.reading, parts.articles].map(edges));
+      expect(reading.left).toBe(listening.left);
+      expect(reading.left).toBeLessThan(articles.left);
+      expectSectionGap(reading.top - albums.bottom);
+      // The intro's and the writing's, so none between the albums and the books
+      await expect(parts.dividers).toHaveCount(2);
+    });
+
+    test('with no published writing, one line separates the intro from the albums', async ({ page }) => {
+      await openHomeWithout(page, 'latestWriting');
+
+      const parts = partsOf(page);
+      await expect(parts.writing).toHaveCount(0);
+      await expect(parts.dividers).toHaveCount(1);
+      const [intro, line, listening] = await Promise.all([page.getByText('Check me out on'), parts.dividers, parts.listening].map(edges));
+      expect(line.top).toBeGreaterThan(intro.bottom);
+      expectSectionGap(listening.top - intro.bottom);
+    });
   });
 
   test('mobile layout: albums grid uses max-height and vertical scroll', async ({ page }) => {

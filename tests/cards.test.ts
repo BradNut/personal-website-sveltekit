@@ -6,6 +6,7 @@ const CARD_KINDS = [
   { kind: 'article', path: '/', selector: 'section.articles article.card' },
   { kind: 'learning source', path: '/about', selector: 'ul.learning-sources > li.source-card' },
   { kind: 'portfolio project', path: '/portfolio', selector: '[data-tabs-content]:not([hidden]) .portfolio' },
+  { kind: 'favorite', path: '/reading', selector: 'section[aria-labelledby="favorites"] li' },
   { kind: 'album', path: '/', selector: '.albumsStyles .albumStyles' },
 ] as const;
 

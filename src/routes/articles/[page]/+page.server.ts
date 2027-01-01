@@ -1,6 +1,6 @@
 import { buildPageMetaTags } from '#lib/server/page-meta.ts';
 import { fetchArticles } from '#lib/services/articles-api.ts';
-import { articlesPageCacheControl } from '#lib/shared/articles-cache-control.ts';
+import { pageCacheControl } from '#lib/shared/page-cache-control.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, setHeaders, url, parent }) => {
@@ -23,7 +23,7 @@ export const load: PageServerLoad = async ({ params, setHeaders, url, parent }) 
   });
 
   setHeaders({
-    'cache-control': articlesPageCacheControl(layoutCacheControl, cacheControl),
+    'cache-control': pageCacheControl(layoutCacheControl, cacheControl),
   });
 
   return {

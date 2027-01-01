@@ -6,7 +6,7 @@ Personal website. SvelteKit 3, Svelte 5, TypeScript strict, Bits UI. PostCSS + s
 
 | Route | Description |
 |---|---|
-| `/` | Home — latest writing, currently listening albums + favorite articles preview |
+| `/` | Home — latest writing, currently listening albums, up to three books in progress + favorite articles preview |
 | `/about` | Bio, tech stack, courses |
 | `/articles` | Paginated articles list from Wallabag |
 | `/articles/[page]` | Paginated articles page |
@@ -14,6 +14,7 @@ Personal website. SvelteKit 3, Svelte 5, TypeScript strict, Bits UI. PostCSS + s
 | `/writing/[slug]` | One Post or Note |
 | `/writing/tags/[tag]` | Pieces with a Writing Tag |
 | `/writing/rss.xml` | RSS feed of every published piece |
+| `/reading` | Books in progress, the last three finished, favorite Series and Universes, the most-read Series and authors, and the number finished per year, from Jelu |
 | `/portfolio` | Projects showcase |
 | `/uses` | Hardware, dev tools, privacy tools |
 | `/privacy` | Privacy policy |
@@ -26,11 +27,13 @@ Personal website. SvelteKit 3, Svelte 5, TypeScript strict, Bits UI. PostCSS + s
 |---|---|
 | `/api/articles` | Fetches articles from Wallabag with Redis cache |
 | `/api/bandcamp/albums` | Scrapes Bandcamp collection with Redis cache |
+| `/api/books/covers/[file]` | Serves book covers from Jelu, so its address stays private |
 
 ## External Services
 
 - **Wallabag** (self-hosted) — reads tagged articles for the Favorite Articles section
 - **Bandcamp** — scrapes user collection for Currently Listening section
-- **Redis** — caching layer for Wallabag + Bandcamp responses (always on in prod)
+- **Jelu** (self-hosted, optional) — reads books for the Reading page and the home page's Currently Reading ([runbook](runbooks/jelu.md))
+- **Redis** — caching layer for Wallabag, Bandcamp and Jelu responses (always on in prod)
 - **Sentry** — error tracking (browser + node)
 - **Umami** — privacy-friendly analytics

@@ -1,4 +1,5 @@
 import type { RequestHandler } from '@sveltejs/kit';
+import { READING_PATH } from '#lib/constants/reading.ts';
 import { WRITING_PATH } from '#lib/constants/writing.ts';
 import { writing } from '#lib/server/writing/index.ts';
 import { fetchArticles } from '#lib/services/articles-api.ts';
@@ -40,6 +41,7 @@ export const GET: RequestHandler = async function GET({ setHeaders }) {
     ),
     { path: '/articles', changefreq: 'weekly', priority: 1 },
     ...Array.from({ length: totalPages }, (_, i): SitemapEntry => ({ path: `/articles/${i + 1}`, changefreq: 'weekly', priority: 0.8 })),
+    { path: READING_PATH, changefreq: 'weekly', priority: 0.8 },
     { path: '/portfolio', changefreq: 'monthly', priority: 0.4 },
     { path: '/privacy', changefreq: 'monthly', priority: 0.1 },
     { path: '/uses', changefreq: 'monthly', priority: 0.4 },
