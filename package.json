@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@12.31.0",
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
@@ -42,7 +42,7 @@
     "@sveltejs/adapter-node": "^6.0.9",
     "@sveltejs/enhanced-img": "^1.0.2",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "@varlock/bitwarden-plugin": "^2.0.4",
     "@varlock/proton-pass-plugin": "^2.0.3",
     "@varlock/vite-integration": "^1.5.7",

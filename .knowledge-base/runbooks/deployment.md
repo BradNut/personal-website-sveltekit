@@ -2,7 +2,7 @@
 
 ## Method
 
-Coolify (4.x) + Railpack, configured by `railpack.json` (Node 24, start command `pnpm start`). Push to `master` → Coolify auto-builds → replaces container.
+Coolify (4.x) + Railpack, configured by `railpack.json` (Node 26, start command `pnpm start`). Push to `master` → Coolify auto-builds → replaces container.
 
 ## Build
 
