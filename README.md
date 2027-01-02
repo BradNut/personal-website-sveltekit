@@ -6,7 +6,7 @@ This is a work in progress to get the site on par with my old one and eventually
 
 ## Developing
 
-Requires Node 24+ and pnpm. Env comes through varlock (`.env.schema`); see the [environment runbook](.knowledge-base/runbooks/environment-config.md).
+Requires Node 26+ and pnpm. Env comes through varlock (`.env.schema`); see the [environment runbook](.knowledge-base/runbooks/environment-config.md).
 
 ```bash
 pnpm install

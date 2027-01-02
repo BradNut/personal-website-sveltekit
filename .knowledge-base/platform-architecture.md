@@ -50,4 +50,4 @@ Stories colocated with components (`src/**/*.stories.svelte`); config in `.story
 
 ## Deployment
 
-Coolify + Railpack (`railpack.json`, Node 24). `pnpm build` → `pnpm start` (`varlock run -- node build/index.js`). Port 3000. See [deployment runbook](./runbooks/deployment.md).
+Coolify + Railpack (`railpack.json`, Node 26). `pnpm build` → `pnpm start` (`varlock run -- node build/index.js`). Port 3000. See [deployment runbook](./runbooks/deployment.md).
